@@ -306,7 +306,8 @@ function ProInstall({ item, t, seePricing }: { item: Item; t: Messages["block"];
             <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-fg" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m5 12 4.5 4.5L19 7" />
             </svg>
-            {t.proTerms(prices.pro)}
+            {/* 區塊頁是建置時產生的靜態頁，會留到買斷停賣之後，所以只寫訂閱 */}
+            {t.proTermsSubs(prices.monthly, prices.yearly)}
           </p>
         </div>
         <Link

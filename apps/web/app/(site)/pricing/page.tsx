@@ -13,6 +13,7 @@ import { checkoutCopy } from "@/lib/checkout-copy";
 import { anyCheckoutReady, paymentOptions } from "@/lib/payments";
 import { shoplineRecurringReady } from "@/lib/shopline";
 import {
+  buyoutOnSale,
   foundingState,
   foundingWindow,
   planPrice,
@@ -36,7 +37,7 @@ const PRICE_TONES = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getI18n();
-  return { title: m.pricing.metaTitle, description: m.pricing.metaDescription };
+  return { title: m.pricing.metaTitle, description: buyoutOnSale() ? m.pricing.metaDescription : m.pricing.metaDescriptionSubs };
 }
 
 // Founding member 的開賣狀態依日期變化，每小時重新產生
@@ -56,6 +57,10 @@ export default async function PricingPage() {
   const pay = paymentOptions();
   // 訂閱要能綁卡自動扣款：新台幣要有 SHOPLINE_CLIENT_KEY（內嵌式 SDK），美金要有 Polar；都沒有時訂閱按鈕導到候補，不要點了才被擋
   const canSubscribe = (pay.twd && shoplineRecurringReady()) || pay.usd;
+  // 團隊年訂的美金要另外在 Polar 建商品；還沒建時只剩新台幣
+  const canSubscribeTeam = (pay.twd && shoplineRecurringReady()) || paymentOptions("teamYearly").usd;
+  // 買斷只賣到 Founding 結束（2027-01-12），之後整頁只剩訂閱
+  const buyout = buyoutOnSale();
   const proCount = getItems("pro").length;
   const freeItems = getItems("free");
   // 動效庫一組含十幾種效果，和一般 block 分開列（見 reports/免費與付費切分規劃-2026-11-05.md）
@@ -106,6 +111,7 @@ export default async function PricingPage() {
   const subscriptionFeatures = [...sub.features, t.pro.features[2], t.pro.features[3]];
   const monthly = planPrice("monthly", locale);
   const yearly = planPrice("yearly", locale);
+  const teamYearly = planPrice("teamYearly", locale);
   const subscriptionCards: Plan[] = [
     freePlan,
     {
@@ -128,9 +134,19 @@ export default async function PricingPage() {
       features: subscriptionFeatures,
       cta: canSubscribe ? { label: sub.cta, href: "/go/checkout/yearly" } : waitlistCta,
     },
+    {
+      name: t.team.name,
+      price: teamYearly.primary,
+      per: sub.perYear,
+      secondary: teamYearly.secondary,
+      note: t.teamYearly.note,
+      // 團隊的四條（5 把授權碼、可單獨換碼、優先支援）加上訂閱的「取消後已安裝的照常可用」
+      features: [...t.team.features, sub.features[2]],
+      cta: canSubscribeTeam ? { label: t.teamYearly.cta, href: "/go/checkout/teamYearly" } : waitlistCta,
+    },
   ];
 
-  const oneTimeCards: Plan[] = [
+  const oneTimeCards: Plan[] = !buyout ? [] : [
     freePlan,
     {
       name: t.pro.name,
@@ -156,27 +172,34 @@ export default async function PricingPage() {
     },
   ];
 
-  // 方案比較表：五個方案並排，順序和切換鈕一致（訂閱在前、買斷在後）
+  // 方案比較表：訂閱在前、買斷在後（買斷停賣後只剩前四欄）
   const cmp = t.compare;
   const v = cmp.values;
+  const good = (text: string) => ({ text, good: true as const });
   const compareColumns = [
     { name: t.free.name, price: freePlan.price },
     { name: planName.monthly, price: monthly.primary, per: sub.perMonth },
     { name: planName.yearly, price: yearly.primary, per: sub.perYear, highlight: true },
-    { name: t.pro.name, price: proPrice.primary, highlight: true },
-    { name: t.team.name, price: teamPrice.primary },
+    { name: planName.teamYearly, price: teamYearly.primary, per: sub.perYear },
+    ...(buyout
+      ? [
+          { name: t.pro.name, price: proPrice.primary },
+          { name: t.team.name, price: teamPrice.primary },
+        ]
+      : []),
   ];
+  // 每列：免費、月訂、年訂、團隊年訂，再加上買斷的 Pro、團隊（停賣後切掉）
+  const row = (cells: CompareRow["cells"]) => (buyout ? cells : cells.slice(0, 4));
   // 比較好的值上色（good），每個方案都一樣的項目不進表格，放到下方「所有方案都包含」
-  const good = (text: string) => ({ text, good: true as const });
   const compareRows: CompareRow[] = [
-    { label: cmp.rows.billing, cells: [v.free, v.monthly, v.yearly, v.once, v.once] },
-    { label: cmp.rows.seats, cells: [good(v.anyone), "1", "1", "1", good(String(prices.teamSeats))] },
-    { label: cmp.rows.proBlocks, cells: [false, true, true, true, true] },
-    { label: cmp.rows.future, cells: [false, v.whileActive, v.whileActive, good(v.forever), good(v.forever)] },
-    { label: cmp.rows.registry, cells: [false, true, true, true, true] },
-    { label: cmp.rows.term, cells: [good(v.mit), v.afterEnd, v.afterEnd, good(v.forever), good(v.forever)] },
-    { label: cmp.rows.keySwap, cells: [false, false, false, false, true] },
-    { label: cmp.rows.support, cells: [false, false, false, false, true] },
+    { label: cmp.rows.billing, cells: row([v.free, v.monthly, v.yearly, v.yearly, v.once, v.once]) },
+    { label: cmp.rows.seats, cells: row([good(v.anyone), "1", "1", good(String(prices.teamSeats)), "1", good(String(prices.teamSeats))]) },
+    { label: cmp.rows.proBlocks, cells: row([false, true, true, true, true, true]) },
+    { label: cmp.rows.future, cells: row([false, v.whileActive, v.whileActive, v.whileActive, good(v.forever), good(v.forever)]) },
+    { label: cmp.rows.registry, cells: row([false, true, true, true, true, true]) },
+    { label: cmp.rows.term, cells: row([good(v.mit), v.afterEnd, v.afterEnd, v.afterEnd, good(v.forever), good(v.forever)]) },
+    { label: cmp.rows.keySwap, cells: row([false, false, false, true, false, true]) },
+    { label: cmp.rows.support, cells: row([false, false, false, true, false, true]) },
   ];
 
   const closesLabel = dateFormat.format(
@@ -198,10 +221,10 @@ export default async function PricingPage() {
 
       <header className="mx-auto max-w-2xl text-center">
         <h1 className="text-4xl font-semibold tracking-[-0.03em] text-balance sm:text-6xl">
-          {t.title}
+          {buyout ? t.title : t.titleSubs}
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-lg text-pretty text-subtle">
-          {t.lead}
+          {buyout ? t.lead : t.leadSubs}
         </p>
       </header>
 
@@ -265,6 +288,7 @@ export default async function PricingPage() {
         subscription={subscriptionCards}
         oneTime={oneTimeCards}
         subscriptionNote={sub.lead}
+        oneTimeNote={t.oneTimeUntil(closesLabel)}
         labels={{
           group: t.billingToggle.label,
           subscription: t.billingToggle.subscription,
@@ -289,7 +313,7 @@ export default async function PricingPage() {
         allPlans={{ label: cmp.allPlans, items: [cmp.rows.freeBlocks, cmp.rows.projects] }}
       />
 
-      <SavingsCalculator price={prices.pro} locale={locale} t={t.calculator} />
+      <SavingsCalculator price={prices.yearly} locale={locale} t={t.calculator} />
 
       {!foundingHasForm && (
         <section

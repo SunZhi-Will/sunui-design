@@ -8,7 +8,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { intlLocale } from "@/lib/messages";
 import { getOrder, ORDER_COOKIE } from "@/lib/orders";
 import { shoplineSdkConfig } from "@/lib/shopline";
-import { addTerm, isSubscription } from "@/lib/site";
+import { addTerm, isSubscription, termOf } from "@/lib/site";
 
 import { CardCheckout } from "./client";
 
@@ -46,7 +46,7 @@ export default async function CardCheckoutPage({ searchParams }: { searchParams:
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t.planName[order.plan]}</h1>
         <p className="mt-6 text-4xl font-semibold tracking-tight tabular-nums">{twd}</p>
         <p className="mt-4 rounded-md border border-line bg-bg p-3 text-xs text-subtle">
-          {t.autoRenewNote(twd, order.plan === "yearly" ? "year" : "month", formatDay(addTerm(order.plan, new Date())))}
+          {t.autoRenewNote(twd, termOf(order.plan), formatDay(addTerm(order.plan, new Date())))}
         </p>
         <p className="mt-2 text-xs text-subtle">{order.email}</p>
         <div className="mt-6 border-t border-line pt-6">

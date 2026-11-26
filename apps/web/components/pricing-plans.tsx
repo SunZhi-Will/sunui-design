@@ -33,21 +33,26 @@ export function PricingPlans({
   oneTime,
   labels,
   subscriptionNote,
+  oneTimeNote,
 }: {
   subscription: Plan[];
   oneTime: Plan[];
   labels: { group: string; subscription: string; oneTime: string; recommended: string; plans: string };
-  /** 只在訂閱模式顯示：不會自動扣款的說明 */
+  /** 只在訂閱模式顯示：自動續扣與取消的說明 */
   subscriptionNote: string;
+  /** 只在買斷模式顯示：買斷賣到哪天 */
+  oneTimeNote?: string;
 }) {
   const [mode, setMode] = useState<Mode>("subscription");
   const reduce = useReducedMotion();
+  // 買斷停賣後（oneTime 為空）不顯示切換鈕，只剩訂閱
+  const hasOneTime = oneTime.length > 0;
 
   useEffect(() => {
-    if (window.location.hash === "#lifetime") setMode("oneTime");
-  }, []);
+    if (hasOneTime && window.location.hash === "#lifetime") setMode("oneTime");
+  }, [hasOneTime]);
 
-  const plans = mode === "subscription" ? subscription : oneTime;
+  const plans = mode === "subscription" || !hasOneTime ? subscription : oneTime;
   const options: { value: Mode; label: string }[] = [
     { value: "subscription", label: labels.subscription },
     { value: "oneTime", label: labels.oneTime },
@@ -55,7 +60,7 @@ export function PricingPlans({
 
   return (
     <section id="subscribe" aria-label={labels.plans} className="mx-auto mt-14 max-w-6xl scroll-mt-24">
-      <div className="flex justify-center">
+      <div className={cn("flex justify-center", !hasOneTime && "hidden")}>
         <div role="radiogroup" aria-label={labels.group} className="relative inline-grid grid-cols-2 rounded-full bg-accent-soft p-1">
           {/* 滑動的底塊：寬度固定是一半，切換時橫移，不重排文字 */}
           <span
@@ -88,15 +93,23 @@ export function PricingPlans({
         initial={reduce ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: DURATION.base, ease: EASE_SITE }}
-        className="mt-8 grid gap-x-4 gap-y-0 md:grid-cols-3 lg:gap-x-6"
+        className={cn(
+          "grid gap-x-4 gap-y-0",
+          hasOneTime ? "mt-8" : "mt-0",
+          // 訂閱四張卡（免費、月訂、年訂、團隊年訂）：寬螢幕一排四張，平板兩兩一排
+          plans.length === 4 ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3 lg:gap-x-6",
+        )}
       >
         {plans.map((plan) => (
           <PlanCard key={plan.name} plan={plan} recommended={labels.recommended} />
         ))}
       </motion.div>
 
-      {mode === "subscription" && (
+      {(mode === "subscription" || !hasOneTime) && (
         <p className="mx-auto mt-6 max-w-xl text-center text-sm text-pretty text-subtle">{subscriptionNote}</p>
+      )}
+      {mode === "oneTime" && hasOneTime && oneTimeNote && (
+        <p className="mx-auto mt-6 max-w-xl text-center text-sm text-pretty text-subtle">{oneTimeNote}</p>
       )}
     </section>
   );

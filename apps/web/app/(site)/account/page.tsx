@@ -8,7 +8,7 @@ import { intlLocale } from "@/lib/messages";
 import { getLicense, GRACE_MS, licenseExpired, type License } from "@/lib/orders";
 import { polarPortalUrl } from "@/lib/polar";
 import { shoplineSdkConfig } from "@/lib/shopline";
-import { isSubscription, prices, pricesTwd } from "@/lib/site";
+import { isSubscription, isTeamPlan, prices, pricesTwd } from "@/lib/site";
 
 import { LinkForm, RenewalActions } from "./client";
 import { MemberCard } from "./member-card";
@@ -92,7 +92,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   const sdk = shoplineSdkConfig();
   const portal = license.renewVia === "polar" ? polarPortalUrl() : null;
-  const perks = license.plan === "team" ? m.pricing.team.features : m.pricing.pro.features;
+  const perks = isTeamPlan(license.plan) ? m.pricing.team.features : m.pricing.pro.features;
   const showRenewal = Boolean(license.expiresAt && !expired && license.autoRenew !== undefined);
 
   return (

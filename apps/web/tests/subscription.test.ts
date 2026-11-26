@@ -2,18 +2,71 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addTerm, isPlan, isSubscription, planUsd, prices, pricesTwd } from "../lib/site.ts";
+import {
+  addTerm,
+  buyoutOnSale,
+  isPlan,
+  isSubscription,
+  isTeamPlan,
+  licenseSummary,
+  planOnSale,
+  planUsd,
+  prices,
+  pricesTwd,
+  termOf,
+} from "../lib/site.ts";
 
-test("monthly and yearly are plans, unknown names are not", () => {
-  for (const plan of ["founding", "pro", "team", "monthly", "yearly"]) assert.equal(isPlan(plan), true);
+test("monthly, yearly and teamYearly are plans, unknown names are not", () => {
+  for (const plan of ["founding", "pro", "team", "monthly", "yearly", "teamYearly"]) assert.equal(isPlan(plan), true);
   for (const plan of ["", "lifetime", "toString", "__proto__"]) assert.equal(isPlan(plan), false);
 });
 
-test("only monthly and yearly are subscriptions", () => {
+test("only monthly, yearly and teamYearly are subscriptions", () => {
   assert.equal(isSubscription("monthly"), true);
   assert.equal(isSubscription("yearly"), true);
+  assert.equal(isSubscription("teamYearly"), true);
   assert.equal(isSubscription("pro"), false);
+  assert.equal(isSubscription("team"), false);
   assert.equal(isSubscription("founding"), false);
+});
+
+test("team plans and billing terms", () => {
+  assert.equal(isTeamPlan("team"), true);
+  assert.equal(isTeamPlan("teamYearly"), true);
+  assert.equal(isTeamPlan("yearly"), false);
+  assert.equal(termOf("monthly"), "month");
+  assert.equal(termOf("yearly"), "year");
+  assert.equal(termOf("teamYearly"), "year");
+  const from = new Date("2026-11-15T03:00:00.000Z");
+  assert.equal(addTerm("teamYearly", from).toISOString(), "2027-11-15T03:00:00.000Z");
+});
+
+test("one-time licenses are sold only until the founding window closes (2027-01-12 Taipei)", () => {
+  const before = new Date("2027-01-11T15:59:59.000Z"); // 2027-01-11 23:59:59 Taipei
+  const after = new Date("2027-01-11T16:00:00.000Z"); // 2027-01-12 00:00 Taipei
+  assert.equal(buyoutOnSale(before), true);
+  assert.equal(buyoutOnSale(after), false);
+  for (const plan of ["pro", "team", "founding"] as const) {
+    assert.equal(planOnSale(plan, before), true);
+    assert.equal(planOnSale(plan, after), false);
+  }
+  for (const plan of ["monthly", "yearly", "teamYearly"] as const) {
+    assert.equal(planOnSale(plan, before), true);
+    assert.equal(planOnSale(plan, after), true);
+  }
+  // Founding 開賣前不能買，Pro 買斷可以
+  const early = new Date("2026-11-20T00:00:00.000Z");
+  assert.equal(planOnSale("founding", early), false);
+  assert.equal(planOnSale("pro", early), true);
+});
+
+test("the agent summary drops one-time prices after the window closes", () => {
+  const open = licenseSummary(new Date("2026-12-01T00:00:00.000Z"));
+  const closed = licenseSummary(new Date("2027-02-01T00:00:00.000Z"));
+  assert.match(open, /\$129/);
+  assert.match(open, /Founding/);
+  assert.doesNotMatch(closed, /\$129|Founding|One-time/);
+  assert.match(closed, /\$299\/year/);
 });
 
 test("every plan has a USD and a TWD price", () => {
@@ -25,6 +78,9 @@ test("every plan has a USD and a TWD price", () => {
   assert.ok(prices.yearly < prices.monthly * 12);
   assert.ok(prices.pro > prices.yearly);
   assert.ok(pricesTwd.yearly < pricesTwd.monthly * 12);
+  // 團隊年訂比 5 個人各買年訂便宜，但比 1 個人貴
+  assert.ok(prices.teamYearly < prices.yearly * prices.teamSeats && prices.teamYearly > prices.yearly);
+  assert.ok(pricesTwd.teamYearly < pricesTwd.yearly * prices.teamSeats);
 });
 
 test("addTerm adds one month or one year", () => {

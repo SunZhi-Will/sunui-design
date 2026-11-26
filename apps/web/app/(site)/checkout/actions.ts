@@ -30,7 +30,7 @@ import {
   shoplineCustomerRef,
   shoplineRecurringReady,
 } from "@/lib/shopline";
-import { foundingState, foundingWindow, isPlan, isSubscription } from "@/lib/site";
+import { foundingWindow, isPlan, isSubscription, planOnSale } from "@/lib/site";
 
 export type CheckoutState = { error?: string };
 
@@ -53,13 +53,11 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const currency = formData.get("currency") === "usd" ? "usd" : "twd";
 
   // 選的幣別要真的可以用（SHOPLINE 收新台幣、Polar 收美金）
-  if (!isPlan(plan) || !paymentOptions()[currency]) return { error: t.closed };
+  // 買斷 2027-01-12 停賣、Founding 只在開賣期間（planOnSale）
+  if (!isPlan(plan) || !planOnSale(plan) || !paymentOptions(plan)[currency]) return { error: t.closed };
   const provider = providerFor(currency);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: t.email };
-  if (plan === "founding") {
-    if (foundingState() !== "open") return { error: t.closed };
-    if ((await foundingSold()) >= foundingWindow.seats) return { error: t.soldOut };
-  }
+  if (plan === "founding" && (await foundingSold()) >= foundingWindow.seats) return { error: t.soldOut };
   // 月訂、年訂會自動續扣：新台幣要能綁卡（內嵌式 SDK），而且同一個 email 不能同時有兩份自動扣款
   if (isSubscription(plan)) {
     if (provider === "shopline" && !shoplineRecurringReady()) return { error: t.closed };

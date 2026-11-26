@@ -5,8 +5,8 @@
 // - POLAR_ACCESS_TOKEN   Polar 後台 Settings → Developers 產生的 Organization Access Token（checkouts:write）
 // - POLAR_WEBHOOK_SECRET Webhooks 新增 <site>/api/polar/webhook 後拿到的 whsec_…。要勾：order.paid、order.refunded、
 //                        subscription.active、subscription.canceled、subscription.uncanceled、subscription.past_due、subscription.revoked
-// - POLAR_PRODUCT_IDS    每個方案對應的 Polar 商品 id，JSON：{"pro":"…","team":"…","founding":"…","monthly":"…","yearly":"…"}
-//                        founding / pro / team 建成「一次性付款」商品；monthly、yearly 建成訂閱商品（Recurring，月繳、年繳），
+// - POLAR_PRODUCT_IDS    每個方案對應的 Polar 商品 id，JSON：{"pro":"…","team":"…","founding":"…","monthly":"…","yearly":"…","teamYearly":"…"}
+//                        founding / pro / team 建成「一次性付款」商品；monthly、yearly、teamYearly（US$299，5 席）建成訂閱商品（Recurring，月繳、年繳），
 //                        由 Polar 存卡、到期扣款、失敗重試。每一期扣款成功都會送 order.paid（billing_reason = subscription_cycle）
 // - POLAR_ORG_SLUG       Polar 組織的 slug，用來組客戶自助入口網址（取消、換卡、收據），客戶用 email 驗證碼登入
 // - POLAR_ENV            sandbox 走 sandbox-api.polar.sh；live 走正式環境；本機設 dev 會跳過 Polar 直接入帳
@@ -38,15 +38,19 @@ export function planForPolarProduct(productId: string): Plan | null {
   return found ? (found[0] as Plan) : null;
 }
 
-/** 金鑰與五個方案的商品 id 都設定好了。 */
+/**
+ * 金鑰與月訂、年訂的商品 id 都設定好了（美金結帳可以用）。
+ * 其他方案各自看 polarHasPlan：買斷 2027-01-12 停賣後可以不設；Team 年訂要另外在 Polar 建商品。
+ */
 export function polarConfigured() {
   if (devPolar()) return true;
   const ids = productIds();
-  return Boolean(
-    process.env.POLAR_ACCESS_TOKEN &&
-      process.env.POLAR_WEBHOOK_SECRET &&
-      (["founding", "pro", "team", "monthly", "yearly"] as Plan[]).every((plan) => ids[plan]),
-  );
+  return Boolean(process.env.POLAR_ACCESS_TOKEN && process.env.POLAR_WEBHOOK_SECRET && ids.monthly && ids.yearly);
+}
+
+/** 這個方案在 Polar 有商品，可以用美金結帳。 */
+export function polarHasPlan(plan: Plan) {
+  return polarConfigured() && (devPolar() || Boolean(productIds()[plan]));
 }
 
 /** Polar 客戶自助入口：取消訂閱、換卡、看收據。沒設定 POLAR_ORG_SLUG 時回 null。 */

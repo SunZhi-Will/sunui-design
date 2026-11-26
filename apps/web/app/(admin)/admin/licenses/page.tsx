@@ -177,7 +177,7 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
               )}
               {k.expiresAt && (
                 <span className="ml-1.5 text-xs text-subtle tabular-nums">
-                  {k.plan === "monthly" ? "月訂" : "年訂"} 至 {new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date(k.expiresAt))}
+                  {k.plan === "monthly" ? "月訂" : k.plan === "teamYearly" ? `Team 年訂 · 第 ${k.seat ?? 1} 席` : "年訂"} 至 {new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date(k.expiresAt))}
                 </span>
               )}
             </span>,

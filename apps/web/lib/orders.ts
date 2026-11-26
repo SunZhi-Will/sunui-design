@@ -26,7 +26,7 @@ import { decryptLicenseKey, displayKey, encryptLicenseKey, generateLicenseKey, h
 import { hashToStrings, pipeline, randomHex, sha256, type RedisCommand } from "./redis";
 import type { WebhookIds } from "./shopline-core";
 import { ORDER_PATTERN } from "./shopline-core";
-import { addTerm, isSubscription, prices, pricesTwd, type Plan } from "./site";
+import { addTerm, isSubscription, isTeamPlan, prices, pricesTwd, type Plan } from "./site";
 import { licenseExpired } from "./subscription-core";
 
 /** 完成頁只對「發起結帳的那個瀏覽器」顯示授權碼：cookie 存訂單編號與 viewToken。 */
@@ -296,6 +296,22 @@ async function licenseById(licenseId: string) {
 }
 
 /**
+ * Team 年訂第 1 席以外的席位雜湊（續期、取消、扣款失敗都記在第 1 席，再同步過去）。
+ * 不是 Team 年訂、或不是第 1 席時回空陣列。
+ */
+async function siblingSeatHashes(license: Pick<License, "id" | "plan" | "seat" | "orderId">) {
+  if (!isTeamPlan(license.plan) || !isSubscription(license.plan) || (license.seat ?? 1) !== 1) return [];
+  const order = await getOrder(license.orderId);
+  const others = order ? orderLicenseIds(order).filter((id) => id !== license.id) : [];
+  if (others.length === 0) return [];
+  const replies = await run(others.map((id) => ["GET", `licid:${id}`]));
+  return replies.map((r) => (typeof r.result === "string" ? r.result : "")).filter(Boolean);
+}
+
+/** 同步到其他席位的欄位：到期日、是否續扣、方案、扣款失敗的時間。卡片與 Polar 訂閱只留在第 1 席。 */
+const SEAT_SYNCED = new Set(["expiresAt", "autoRenew", "plan", "pastDueSince"]);
+
+/**
  * 入帳：訂單標成已付款，並發授權。用 SET NX 上鎖，重複的通知回 null（不會發第二把）。
  * 訂閱方案：同一個 email 已經有沒被撤銷的訂閱授權時，延長那一把（從目前到期日或現在，取較晚的往後加一期），
  * 授權碼不變，客戶不用改 .env.local。
@@ -319,7 +335,8 @@ export async function fulfillOrder(
     const subKey = await subscriptionKey(order.email);
     const [existingId] = await run([["GET", subKey]]);
     const existing = typeof existingId.result === "string" ? await licenseById(existingId.result) : null;
-    if (existing && existing.license.status === "active") {
+    // 個人訂閱和 Team 年訂不互相延長（席位數不同）：換方案時發新的授權，訂閱指向新的那一把
+    if (existing && existing.license.status === "active" && isTeamPlan(existing.license.plan) === isTeamPlan(order.plan)) {
       const current = existing.license.expiresAt ? new Date(existing.license.expiresAt) : nowDate;
       // 自動續扣：從原本的到期日往後加一期（寬限期內晚幾天扣到，帳期也不會漂移）；
       // 客戶自己結帳：從到期日或現在，取較晚的往後加。Polar 給了這期的結束時間就用它，和 Polar 的帳期一致
@@ -329,10 +346,16 @@ export async function fulfillOrder(
       const expiresAt = (given && !Number.isNaN(given.getTime()) && given > current ? given : computed).toISOString();
       const original = await getOrder(existing.license.orderId);
       const keyEnc = original?.keyEnc ?? "";
+      // Team 年訂：其他席位跟著第 1 席延長
+      const seats = await siblingSeatHashes(existing.license);
       await run([
         // 方案跟著最新一期走（月訂改年訂時後台顯示年訂）
         ["HSET", `license:${existing.hash}`, "expiresAt", expiresAt, "plan", order.plan, "chargeFails", 0],
         ["HDEL", `license:${existing.hash}`, "pastDueSince", "lastChargeAt"],
+        ...seats.flatMap((hash): RedisCommand[] => [
+          ["HSET", `license:${hash}`, "expiresAt", expiresAt],
+          ["HDEL", `license:${hash}`, "pastDueSince"],
+        ]),
         ["HSET", `order:${order.id}`, ...paidFields, "licenseId", existing.license.id, "renewal", "1", "periodEnd", expiresAt, ...(keyEnc ? ["keyEnc", keyEnc] : [])],
         ...tradeIndex,
       ]);
@@ -345,11 +368,17 @@ export async function fulfillOrder(
     }
   }
 
-  // Team：每個席位一把授權碼，各自計算用量、可以單獨撤銷重發
-  if (order.plan === "team") {
+  const given = options.periodEnd ? new Date(options.periodEnd) : null;
+  const expiresAt = isSubscription(order.plan)
+    ? (given && !Number.isNaN(given.getTime()) && given > nowDate ? given : addTerm(order.plan, nowDate)).toISOString()
+    : undefined;
+
+  // Team：每個席位一把授權碼，各自計算用量、可以單獨撤銷重發。
+  // Team 年訂：每席都有同一個到期日；扣款、取消、續期都記在第 1 席，再同步到其他席位（syncSeats）
+  if (isTeamPlan(order.plan)) {
     const seats = await Promise.all(
       Array.from({ length: prices.teamSeats }, (_, i) =>
-        newLicense({ orderId: order.id, plan: order.plan, email: order.email, seat: i + 1 }, now),
+        newLicense({ orderId: order.id, plan: order.plan, email: order.email, seat: i + 1, expiresAt }, now),
       ),
     );
     const keys = seats.map((s) => s.key);
@@ -364,17 +393,15 @@ export async function fulfillOrder(
         "keyEnc", await encryptLicenseKey(keys[0], secret),
         "licenseIds", ids.join(","),
         "seatKeysEnc", await encryptLicenseKey(JSON.stringify(keys), secret),
+        ...(expiresAt ? ["periodEnd", expiresAt] : []),
       ],
       ...tradeIndex,
+      ...(expiresAt ? [["SET", await subscriptionKey(order.email), ids[0]] as RedisCommand] : []),
     ]);
-    return { key: keys[0], licenseId: ids[0], renewal: false, seatKeys: keys };
+    return { key: keys[0], licenseId: ids[0], renewal: false, seatKeys: keys, expiresAt };
   }
 
-  const given = options.periodEnd ? new Date(options.periodEnd) : null;
-  const expiresAt = isSubscription(order.plan)
-    ? (given && !Number.isNaN(given.getTime()) && given > nowDate ? given : addTerm(order.plan, nowDate)).toISOString()
-    : undefined;
-  const { key, license, commands } = await newLicense({ orderId: order.id, plan: order.plan, email: order.email, expiresAt }, now);
+  const { key, license, commands }= await newLicense({ orderId: order.id, plan: order.plan, email: order.email, expiresAt }, now);
   const licenseId = license.id;
   commands.push(
     ["HSET", `order:${order.id}`, ...paidFields, "licenseId", licenseId, "keyEnc", await encryptLicenseKey(key, secret), ...(expiresAt ? ["periodEnd", expiresAt] : [])],
@@ -398,10 +425,27 @@ export async function reissueLicense(licenseId: string, secret: string) {
   if (!order) return null;
 
   const now = new Date().toISOString();
+  // 訂閱的續扣設定（Polar 訂閱、SHOPLINE 綁卡、是否續扣）跟著新的那一把，換碼後照常續扣
   const { key, license, commands } = await newLicense(
-    { orderId: old.orderId, plan: old.plan, email: old.email, expiresAt: old.expiresAt, seat: old.seat },
+    {
+      orderId: old.orderId,
+      plan: old.plan,
+      email: old.email,
+      expiresAt: old.expiresAt,
+      seat: old.seat,
+      autoRenew: old.autoRenew,
+      renewVia: old.renewVia,
+      polarSubscription: old.polarSubscription,
+      polarCustomer: old.polarCustomer,
+      slpCustomer: old.slpCustomer,
+      slpInstrument: old.slpInstrument,
+      pastDueSince: old.pastDueSince,
+    },
     now,
   );
+  // newLicense 會把 autoRenew 寫成 "true"/"false"，改回 1 / 0（toLicense 讀的格式）
+  if (old.autoRenew !== undefined) commands.push(["HSET", `license:${await hashLicenseKey(key)}`, "autoRenew", old.autoRenew ? "1" : "0"]);
+  if (old.polarSubscription) commands.push(["SET", `polarsub:${old.polarSubscription}`, license.id]);
   commands.push(["HSET", `license:${found.hash}`, "status", "revoked"]);
 
   const orderFields: (string | number)[] = [];
@@ -452,7 +496,7 @@ export async function refundOrder(order: Order, refunded: number | null) {
     const found = await licenseById(order.licenseId);
     if (found?.license.expiresAt) {
       const shortened = addTerm(order.plan, new Date(found.license.expiresAt), -1).toISOString();
-      await run([["HSET", `license:${found.hash}`, "expiresAt", shortened]]);
+      await setLicenseFields(found.license.id, { expiresAt: shortened });
     }
     return "refunded";
   }
@@ -468,6 +512,8 @@ export async function licensesToRemind(withinMs: number, now = new Date()) {
   const all = await listLicenses(5000);
   return all.filter((l) => {
     if (l.status !== "active" || !l.expiresAt || l.remindedFor === l.expiresAt) return false;
+    // Team 年訂只寄給第 1 席（買的人），不然同一封信會寄五次
+    if (isTeamPlan(l.plan) && (l.seat ?? 1) !== 1) return false;
     const left = new Date(l.expiresAt).getTime() - now.getTime();
     return left > 0 && left < withinMs;
   });
@@ -598,6 +644,15 @@ async function setLicenseFields(licenseId: string, fields: Record<string, string
   const entries = Object.entries(fields).flat();
   if (entries.length) commands.push(["HSET", `license:${found.hash}`, ...entries]);
   if (remove.length) commands.push(["HDEL", `license:${found.hash}`, ...remove]);
+  // Team 年訂：到期日、續扣狀態同步到其他席位，五把一起有效、一起結束
+  const synced = Object.entries(fields).filter(([k]) => SEAT_SYNCED.has(k));
+  const syncedRemove = remove.filter((k) => SEAT_SYNCED.has(k));
+  if (synced.length || syncedRemove.length) {
+    for (const hash of await siblingSeatHashes(found.license)) {
+      if (synced.length) commands.push(["HSET", `license:${hash}`, ...synced.flat()]);
+      if (syncedRemove.length) commands.push(["HDEL", `license:${hash}`, ...syncedRemove]);
+    }
+  }
   if (commands.length) await run(commands);
   return found.license;
 }
@@ -713,7 +768,12 @@ export async function rememberShoplineCard(customerRef: string, customerId: stri
     await run([["SET", `slppending:${customerRef}`, JSON.stringify({ customerId, instrumentId }), "EX", 24 * 60 * 60]]);
     return null;
   }
-  const license = await getLicense(r.result);
+  let license = await getLicense(r.result);
+  // 授權換過碼（reissueLicense）：舊的那把已撤銷，改找這個人目前的訂閱
+  if (license && license.status !== "active") {
+    license = await subscriptionLicenseFor(license.email);
+    if (license) await run([["SET", `slpref:${customerRef}`, license.id]]);
+  }
   if (!license || license.status !== "active") return null;
   const previous = license.slpInstrument && license.slpInstrument !== instrumentId ? { customerId: license.slpCustomer ?? "", instrumentId: license.slpInstrument } : null;
   await attachCard(license, customerId, instrumentId);

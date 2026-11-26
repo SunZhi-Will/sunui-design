@@ -3,7 +3,7 @@
 // 所以在 synvize.com 驗證完成前，買家收不到授權碼信，只有作者收得到通知。
 
 import { orderAmountLabel, type Fulfilled, type License, type Order } from "./orders";
-import { isSubscription, planUsd, prices, pricesTwd, siteUrl } from "./site";
+import { buyoutOnSale, isSubscription, planUsd, prices, pricesTwd, siteUrl, termOf } from "./site";
 
 const PLAN_NAME: Record<Order["plan"], string> = {
   founding: "Founding member",
@@ -11,6 +11,7 @@ const PLAN_NAME: Record<Order["plan"], string> = {
   team: "Team (5 seats)",
   monthly: "Pro monthly",
   yearly: "Pro yearly",
+  teamYearly: "Team yearly (5 seats)",
 };
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -74,7 +75,7 @@ export function sendLicenseEmail(order: Order, issued: Fulfilled) {
       paid,
       ...(issued.expiresAt
         ? [
-            `Your subscription renews automatically on ${day(issued.expiresAt)} and every ${order.plan === "yearly" ? "year" : "month"} after that, at the same price, until you cancel. We email you 7 days before each charge.`,
+            `Your subscription renews automatically on ${day(issued.expiresAt)} and every ${isSubscription(order.plan) ? termOf(order.plan) : "year"} after that, at the same price, until you cancel. We email you 7 days before each charge.`,
             `Cancel anytime at ${manageUrl()}. After you cancel, Pro stays active until the end of the period you paid for.`,
           ]
         : []),
@@ -161,7 +162,7 @@ export function sendRenewalReminder(license: License) {
       `To keep going, subscribe again with this same email: US$${prices.monthly} a month or US$${prices.yearly} a year. The key stays the same. New subscriptions renew automatically and you can cancel anytime:`,
       `${siteUrl()}/pricing#subscribe`,
       "",
-      `Or switch to lifetime Pro for US$${prices.pro} and never think about it again.`,
+      ...(buyoutOnSale() ? [`Or switch to lifetime Pro for US$${prices.pro} (sold until January 12, 2027) and never think about it again.`] : []),
       "Reply to this email if you need help.",
     ].join("\n"),
   );
@@ -197,7 +198,7 @@ export function sendSubscriptionEnding(license: License) {
       "Blocks you already installed keep working after that. You just cannot install new Pro blocks or get updates.",
       "",
       `Changed your mind? Turn renewal back on before ${ends}: ${manageUrl()}`,
-      `Or switch to lifetime Pro for US$${prices.pro}: ${siteUrl()}/pricing`,
+      ...(buyoutOnSale() ? [`Or switch to lifetime Pro for US$${prices.pro} (sold until January 12, 2027): ${siteUrl()}/pricing`] : []),
     ].join("\n"),
   );
 }

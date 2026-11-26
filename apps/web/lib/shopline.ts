@@ -23,6 +23,7 @@ const PRODUCT_NAME: Record<Order["plan"], string> = {
   team: `${PRODUCT_PREFIX} Pro Team, 5 seats (lifetime)`,
   monthly: `${PRODUCT_PREFIX} Pro, 1 month`,
   yearly: `${PRODUCT_PREFIX} Pro, 1 year`,
+  teamYearly: `${PRODUCT_PREFIX} Pro Team, 5 seats, 1 year`,
 };
 
 export function devCheckout() {

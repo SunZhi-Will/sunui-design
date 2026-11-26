@@ -6,7 +6,7 @@ import { LICENSE_KEY_PATTERN } from "./license-key";
 import { notifyOwnerSharing } from "./mailer";
 import { flagSharing, licenseExpired, lookupLicense } from "./orders";
 import { dayKey, pipeline, redisEnabled, sha256 } from "./redis";
-import { prices, siteUrl } from "./site";
+import { buyoutOnSale, prices, siteUrl } from "./site";
 
 export type LicenseResult =
   | { ok: true; licenseId: string; displayKey: string }
@@ -144,7 +144,7 @@ async function validateKey(key: string): Promise<LicenseResult> {
         status: 403,
         message: license.autoRenew
           ? `This SunUI Pro subscription could not be renewed: the last payment failed. Blocks you already installed keep working. Update your card at ${siteUrl()}/account (the key stays the same).`
-          : `This SunUI Pro subscription ended on ${license.expiresAt!.slice(0, 10)}. Blocks you already installed keep working. Subscribe again with the same email at ${siteUrl()}/pricing (the key stays the same; it renews automatically and you can cancel anytime), or buy lifetime Pro for $${prices.pro}.`,
+          : `This SunUI Pro subscription ended on ${license.expiresAt!.slice(0, 10)}. Blocks you already installed keep working. Subscribe again with the same email at ${siteUrl()}/pricing (the key stays the same; it renews automatically and you can cancel anytime)${buyoutOnSale() ? `, or buy lifetime Pro for $${prices.pro}` : ""}.`,
       };
     }
     return { ok: true, licenseId: license.id, displayKey: license.display };

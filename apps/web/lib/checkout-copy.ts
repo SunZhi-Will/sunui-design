@@ -152,13 +152,14 @@ type Copy = {
 const en: Copy = {
   metaTitle: "Checkout",
   back: "Back to pricing",
-  planName: { founding: "Founding member", pro: "Pro", team: "Team", monthly: "Pro monthly", yearly: "Pro yearly" },
+  planName: { founding: "Founding member", pro: "Pro", team: "Team", monthly: "Pro monthly", yearly: "Pro yearly", teamYearly: "Team yearly" },
   planNote: {
     founding: "Lifetime Pro at the founding price. Limited seats.",
     pro: "One-time payment. All Pro blocks and future updates.",
     team: "One-time payment, 5 license keys (one per developer). All Pro blocks and future updates.",
     monthly: "Pro for 1 developer, billed every month until you cancel.",
     yearly: "Pro for 1 developer, billed every year until you cancel.",
+    teamYearly: "Pro for 5 developers, 5 license keys (one each), billed every year until you cancel.",
   },
   renewHint: "Subscribed before? Use the same email and you keep the same key. Nothing to change in your project.",
   autoRenewNote: (price, period, date) =>
@@ -307,13 +308,14 @@ const en: Copy = {
 const zhTW: Copy = {
   metaTitle: "結帳",
   back: "回到定價",
-  planName: { founding: "創始會員", pro: "Pro", team: "Team", monthly: "Pro 月訂", yearly: "Pro 年訂" },
+  planName: { founding: "創始會員", pro: "Pro", team: "Team", monthly: "Pro 月訂", yearly: "Pro 年訂", teamYearly: "Team 年訂" },
   planNote: {
     founding: "以創始價取得終身 Pro，名額有限。",
     pro: "一次付清，含全部 Pro 區塊與之後的更新。",
     team: "一次付清，5 把授權碼，每位開發者一把，含全部 Pro 區塊與之後的更新。",
     monthly: "Pro，1 位開發者，每月自動扣款直到取消。",
     yearly: "Pro，1 位開發者，每年自動扣款直到取消。",
+    teamYearly: "Pro，5 位開發者，5 把授權碼各用一把，每年自動扣款直到取消。",
   },
   renewHint: "以前訂閱過嗎？用同一個 email 購買，授權碼不變，專案裡不用改任何設定。",
   autoRenewNote: (price, period, date) =>
@@ -463,13 +465,14 @@ const zhCN: Copy = {
   ...zhTW,
   metaTitle: "结账",
   back: "回到定价",
-  planName: { founding: "创始会员", pro: "Pro", team: "Team", monthly: "Pro 月付", yearly: "Pro 年付" },
+  planName: { founding: "创始会员", pro: "Pro", team: "Team", monthly: "Pro 月付", yearly: "Pro 年付", teamYearly: "Team 年付" },
   planNote: {
     founding: "以创始价获得终身 Pro，名额有限。",
     pro: "一次付清，含全部 Pro 区块与之后的更新。",
     team: "一次付清，5 把授权码，每位开发者一把，含全部 Pro 区块与之后的更新。",
     monthly: "Pro，1 位开发者，每月自动扣费直到取消。",
     yearly: "Pro，1 位开发者，每年自动扣费直到取消。",
+    teamYearly: "Pro，5 位开发者，5 把授权码各用一把，每年自动扣费直到取消。",
   },
   renewHint: "以前订阅过？用同一个 email 购买，授权码不变，项目里不用改任何设置。",
   autoRenewNote: (price, period, date) =>
@@ -617,13 +620,14 @@ const zhCN: Copy = {
 const ja: Copy = {
   metaTitle: "お支払い",
   back: "料金ページに戻る",
-  planName: { founding: "ファウンディングメンバー", pro: "Pro", team: "Team", monthly: "Pro 月額", yearly: "Pro 年額" },
+  planName: { founding: "ファウンディングメンバー", pro: "Pro", team: "Team", monthly: "Pro 月額", yearly: "Pro 年額", teamYearly: "Team 年額" },
   planNote: {
     founding: "創設価格で生涯 Pro。席数限定。",
     pro: "買い切り。すべての Pro ブロックと今後のアップデート。",
     team: "買い切り、ライセンスキー 5 本（開発者 1 名につき 1 本）。すべての Pro ブロックと今後のアップデート。",
     monthly: "開発者 1 名の Pro。停止するまで毎月請求します。",
     yearly: "開発者 1 名の Pro。停止するまで毎年請求します。",
+    teamYearly: "開発者 5 名の Pro。ライセンスキー 5 本（1 名につき 1 本）。停止するまで毎年請求します。",
   },
   renewHint: "以前登録していましたか？同じメールアドレスで購入すればキーはそのままです。プロジェクト側の変更は不要です。",
   autoRenewNote: (price, period, date) =>
