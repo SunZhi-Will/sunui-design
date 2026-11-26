@@ -31,6 +31,8 @@ COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 # public 要整包帶上：目錄頁在執行期用 public/og 判斷有沒有海報（媒體本身由 R2 送，不從這裡讀）
 COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
+# 修正 Google 前端把 %40 解碼造成的 chunk 404（@modal 彈窗），理由見檔頭
+COPY --chown=node:node apps/web/docker/normalize-static-url.cjs ./normalize-static-url.cjs
 USER node
 EXPOSE 8080
-CMD ["node", "apps/web/server.js"]
+CMD ["node", "-r", "./normalize-static-url.cjs", "apps/web/server.js"]
