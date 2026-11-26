@@ -371,6 +371,45 @@
   "skill-grid": {
     "av1": true
   },
+  "anime-fx": {
+    "av1": false
+  },
+  "anime-button": {
+    "av1": true
+  },
+  "anime-checkbox": {
+    "av1": false
+  },
+  "anime-progress": {
+    "av1": true
+  },
+  "anime-toggle": {
+    "av1": false
+  },
+  "anime-radio": {
+    "av1": false
+  },
+  "anime-rating": {
+    "av1": true
+  },
+  "anime-slider": {
+    "av1": false
+  },
+  "anime-input": {
+    "av1": false
+  },
+  "anime-tabs": {
+    "av1": false
+  },
+  "anime-toast": {
+    "av1": false
+  },
+  "anime-tooltip": {
+    "av1": true
+  },
+  "anime-loader": {
+    "av1": true
+  },
   "cart-drawer": {
     "av1": true
   },
@@ -643,5 +682,8 @@
   },
   "morph-tab-bar": {
     "av1": true
+  },
+  "anime-preregister": {
+    "av1": false
   }
 }
