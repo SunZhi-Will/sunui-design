@@ -588,9 +588,12 @@ const en = {
       `A short index lives at [/llms.txt](${href}). [/llms-full.txt](${full}) adds when-to-use notes for every block and the design rules.`,
   },
   docsChangelog: {
-    metaDescription: "New SunUI blocks, week by week.",
+    metaDescription: "New SunUI blocks, redesigns, fixes and site updates.",
     title: "Changelog",
-    lead: "New blocks ship every week. Pro licenses include all of them.",
+    lead: "New blocks, redesigns and fixes, newest first. A Pro license includes every Pro item here.",
+    kinds: { launch: "Launch", new: "New", improved: "Improved", fixed: "Fixed", breaking: "Breaking", site: "Site" },
+    seeAll: (n: number) => `See all ${n} more in the catalog`,
+    moreBlocks: (n: number) => `+${n} more`,
   },
   pricing: {
     metaTitle: "Pricing",
@@ -1467,9 +1470,12 @@ const zhTW: Messages = {
     llmsBody: (href, full) => `精簡索引放在 [/llms.txt](${href})；[/llms-full.txt](${full}) 另外附上每個區塊的使用時機與設計規則。`,
   },
   docsChangelog: {
-    metaDescription: "SunUI 每週新增的區塊。",
+    metaDescription: "SunUI 的新區塊、改版、修正與網站更新。",
     title: "更新紀錄",
-    lead: "每週都有新區塊。Pro 授權全部包含在內。",
+    lead: "新區塊、改版與修正，由新到舊。Pro 授權包含這裡所有的 Pro 項目。",
+    kinds: { launch: "上線", new: "新增", improved: "改版", fixed: "修正", breaking: "不相容變更", site: "網站" },
+    seeAll: (n: number) => `在目錄查看其餘 ${n} 個`,
+    moreBlocks: (n: number) => `還有 ${n} 個`,
   },
   pricing: {
     metaTitle: "價格",
@@ -2315,9 +2321,12 @@ const zhCN: Messages = {
     llmsBody: (href, full) => `精简索引位于 [/llms.txt](${href})；[/llms-full.txt](${full}) 另外附上每个区块的使用时机与设计规则。`,
   },
   docsChangelog: {
-    metaDescription: "SunUI 每周新增的区块。",
+    metaDescription: "SunUI 的新区块、改版、修复与网站更新。",
     title: "更新日志",
-    lead: "每周都有新区块。Pro 许可全部包含。",
+    lead: "新区块、改版与修复，由新到旧。Pro 许可包含这里所有的 Pro 项目。",
+    kinds: { launch: "上线", new: "新增", improved: "改版", fixed: "修复", breaking: "不兼容变更", site: "网站" },
+    seeAll: (n: number) => `在目录查看其余 ${n} 个`,
+    moreBlocks: (n: number) => `还有 ${n} 个`,
   },
   pricing: {
     metaTitle: "价格",
@@ -3158,9 +3167,12 @@ const ja: Messages = {
     llmsBody: (href, full) => `短い索引は [/llms.txt](${href})。[/llms-full.txt](${full}) には全ブロックの使いどころとデザインルールも載っています。`,
   },
   docsChangelog: {
-    metaDescription: "毎週追加される SunUI の新しいブロック。",
+    metaDescription: "SunUI の新しいブロック、改良、修正、サイトの更新。",
     title: "更新履歴",
-    lead: "新しいブロックを毎週リリースしています。Pro ライセンスにはそのすべてが含まれます。",
+    lead: "新しいブロック、改良、修正を新しい順に。Pro ライセンスにはここにある Pro の項目がすべて含まれます。",
+    kinds: { launch: "公開", new: "新規", improved: "改良", fixed: "修正", breaking: "互換性のない変更", site: "サイト" },
+    seeAll: (n: number) => `残り ${n} 個をカタログで見る`,
+    moreBlocks: (n: number) => `ほか ${n} 個`,
   },
   pricing: {
     metaTitle: "料金",
