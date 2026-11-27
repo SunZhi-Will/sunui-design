@@ -27,7 +27,7 @@ const copy = {
   ja: { title: "タイルを押してエフェクトを出す", sfx: "擬音" },
 };
 
-/** 引擎本身沒有介面：用九格示範每一種特效與擬聲字，點一格放一次。 */
+/** The engine has no UI of its own: nine tiles show each effect and sound word; tap a tile to play it once. */
 export default function AnimeFxDemo() {
   const t = useDemoText(copy);
   return (
