@@ -597,7 +597,7 @@ const en = {
     title: "Pay once. Ship forever.",
     lead: "Free blocks stay free. Pro unlocks production-ready scenes for stores, campaigns and product pages, with new ones every week. Pay once and keep it, or subscribe.",
     oneTimeNote: (price: string) =>
-      `Pay once and it is yours forever, with a year of new blocks and updates included. Paid by card, the next year renews at ${price} automatically until you turn it off. Paid another way (installments, ATM, LINE Pay and more), you renew only if you want.`,
+      `Pay once and it is yours forever, with a year of new blocks and updates included. Nothing renews automatically: before the year ends we email you, and another year is ${price} only if you want it.`,
     teamYearly: { note: "up to 5 developers, billed yearly", cta: "Subscribe for your team" },
     foundingEyebrow: "Founding member",
     foundingTitle: (seats: number) => `$79 for lifetime Pro, ${seats} seats only`,
@@ -697,7 +697,7 @@ const en = {
     faqs: [
       {
         q: "Is this a subscription?",
-        a: "Your choice. One-time Pro is yours forever and includes a year of new blocks and updates. Another year costs less than buying again: paid by card it renews automatically (turn it off anytime), paid another way you renew by hand. Or subscribe by the month or year. We email you 7 days before every charge, and blocks you installed stay licensed forever. Founding members get every future update for life.",
+        a: "Your choice. One-time Pro is yours forever and includes a year of new blocks and updates. Another year costs less than buying again, and you add it by hand only if you want it; it never renews automatically. Or subscribe by the month or year. We email you 7 days before every charge, and blocks you installed stay licensed forever. Founding members get every future update for life.",
       },
       {
         q: "How can I pay?",
@@ -734,7 +734,7 @@ const en = {
     freeBody: "Free blocks are released under the MIT license. Use, modify and distribute them however you like.",
     proTitle: "Pro blocks, in plain words",
     proBody:
-      "A Pro license is for one developer. A Team license covers up to five developers at the same company. One-time licenses never expire. A Pro or Team one-time license includes new Pro blocks and updates for one year from purchase; after that you keep everything you have, and you can add another year of updates. Paid by card, that year renews automatically until you turn it off from your account page; paid another way, you renew by hand. A founding license includes every future update for life. One-time licenses do not include extra seats. A monthly or yearly license, Team yearly included, renews automatically until you cancel, and lets you install Pro blocks and get updates while it is active; blocks already in your projects stay licensed after it ends. If you cancel, it stays active until the end of the period you paid for. You can get a full refund within 14 days of a payment if no Pro block has been downloaded with that license since; after that, and for renewals, there are no pro rata refunds.",
+      "A Pro license is for one developer. A Team license covers up to five developers at the same company. One-time licenses never expire. A Pro or Team one-time license includes new Pro blocks and updates for one year from purchase; after that you keep everything you have, and you can add another year of updates. One-time purchases do not renew automatically; we email you before the year of updates ends. A purchase made earlier with automatic renewal turned on keeps renewing until you turn it off from your account page. A founding license includes every future update for life. One-time licenses do not include extra seats. A monthly or yearly license, Team yearly included, renews automatically until you cancel, and lets you install Pro blocks and get updates while it is active; blocks already in your projects stay licensed after it ends. If you cancel, it stays active until the end of the period you paid for. You can get a full refund within 14 days of a payment if no Pro block has been downloaded with that license since; after that, and for renewals, there are no pro rata refunds.",
     canTitle: "You can",
     can: [
       "Use Pro blocks in unlimited projects, for yourself or for clients.",
@@ -1464,7 +1464,7 @@ const zhTW: Messages = {
     metaDescription: "MIT 授權的免費區塊，加上一次買斷的 Pro 授權，取得可直接上線的場景：商店、檔期活動與產品頁。",
     title: "付一次，用到永遠。",
     lead: "免費區塊永遠免費。Pro 解鎖可直接上線的商店、檔期活動與產品頁場景，每週都有新的。可以一次付清永久擁有，也可以訂閱。",
-    oneTimeNote: (price) => `付一次就永久擁有，含一年內的新區塊與更新。刷卡購買會在一年後自動續購 ${price}，可隨時關閉；用分期、ATM、LINE Pay 等其他方式付款，則由你決定要不要續。`,
+    oneTimeNote: (price) => `付一次就永久擁有，含一年內的新區塊與更新。不會自動續購：一年到期前寄信提醒，想要再一年更新再付 ${price}。`,
     teamYearly: { note: "最多 5 位開發者，每年扣款", cta: "訂閱團隊方案" },
     foundingEyebrow: "創始會員",
     foundingTitle: (seats) => `NT$2,490 終身使用 Pro，限量 ${seats} 位`,
@@ -1555,7 +1555,7 @@ const zhTW: Messages = {
     waitlistBody: "Pro 開賣時寄一封信給你，不會有垃圾郵件。",
     faqTitle: "常見問題",
     faqs: [
-      { q: "這是訂閱制嗎？", a: "由你選。Pro 一次付清就永久擁有，含一年內的新區塊與更新。之後再一年比重買便宜：刷卡購買會自動續購（隨時可以關閉），用其他方式付款則自己決定要不要續。也可以按月或按年訂閱。每次扣款前 7 天都會寄信通知，已安裝的區塊永久可用。創始會員則含終身所有更新。" },
+      { q: "這是訂閱制嗎？", a: "由你選。Pro 一次付清就永久擁有，含一年內的新區塊與更新。之後再一年比重買便宜，要不要續由你決定，不會自動扣款。也可以按月或按年訂閱。每次扣款前 7 天都會寄信通知，已安裝的區塊永久可用。創始會員則含終身所有更新。" },
       { q: "可以用哪些方式付款？", a: "新台幣可以用信用卡（含 3、6、12 期分期）、ATM 轉帳、Apple Pay、LINE Pay、街口支付與中租 zingla 銀角零卡；美金透過 Polar 刷海外信用卡。訂閱與自動續購更新需要信用卡。選 ATM 轉帳的話，入帳後會立刻把授權碼寄到你的信箱。" },
       { q: "取消之後會怎樣？", a: "Pro 會用到已付期間結束。之後，訂閱期間裝好的每個 Pro 區塊都永久保有授權，客戶專案也一樣。你只是不再取得新區塊、私有 registry 與移植指南。" },
       { q: "可以退款嗎？", a: "可以。付款後 14 天內，只要這把授權在付款後還沒下載過任何 Pro 區塊，就能全額退款。請用付款的 email 寄信給我們。續扣的款項不按比例退款。" },
@@ -1578,7 +1578,7 @@ const zhTW: Messages = {
     freeTitle: "免費區塊",
     freeBody: "免費區塊以 MIT 授權釋出，可以自由使用、修改與散布。",
     proTitle: "Pro 區塊，用白話說明",
-    proBody: "Pro 授權供一位開發者使用。團隊授權涵蓋同一間公司最多五位開發者。買斷授權永不過期。Pro 與團隊買斷包含購買後一年內的新區塊與更新；一年後已有的全部照常可用，想要新區塊可以再加一年更新。刷卡購買的會自動續購，可隨時在帳戶頁關閉；用其他方式付款的則自行續購。創始會員授權包含終身所有更新。買斷授權不包含額外席位。月訂、年訂與團隊年訂授權會自動續扣直到你取消，有效期間內可以安裝 Pro 區塊與取得更新，到期後已經放進專案的區塊仍然可以繼續使用。取消後可以用到已付期間結束。付款後 14 天內，只要這把授權還沒下載過任何 Pro 區塊，可以全額退款；超過期限與續扣的款項不按比例退款。",
+    proBody: "Pro 授權供一位開發者使用。團隊授權涵蓋同一間公司最多五位開發者。買斷授權永不過期。Pro 與團隊買斷包含購買後一年內的新區塊與更新；一年後已有的全部照常可用，想要新區塊可以再加一年更新。買斷不會自動續購，更新期結束前會寄信提醒。先前購買時已開啟自動續購的，會持續續購直到你在帳戶頁關閉。創始會員授權包含終身所有更新。買斷授權不包含額外席位。月訂、年訂與團隊年訂授權會自動續扣直到你取消，有效期間內可以安裝 Pro 區塊與取得更新，到期後已經放進專案的區塊仍然可以繼續使用。取消後可以用到已付期間結束。付款後 14 天內，只要這把授權還沒下載過任何 Pro 區塊，可以全額退款；超過期限與續扣的款項不按比例退款。",
     canTitle: "你可以",
     can: [
       "在不限數量的專案中使用 Pro 區塊，無論是自己的還是客戶的。",
@@ -2301,7 +2301,7 @@ const zhCN: Messages = {
     metaDescription: "MIT 许可的免费区块，加上一次买断的 Pro 许可，获得可直接上线的场景：商店、大促活动与产品页。",
     title: "一次付费，永久使用。",
     lead: "免费区块永远免费。Pro 解锁可直接上线的商店、大促活动与产品页场景，每周都有新的。可以一次付清永久拥有，也可以订阅。",
-    oneTimeNote: (price) => `付一次就永久拥有，含一年内的新区块与更新。刷卡购买会在一年后自动续购 ${price}，可随时关闭；用分期、ATM、LINE Pay 等其他方式付款，则由你决定要不要续。`,
+    oneTimeNote: (price) => `付一次就永久拥有，含一年内的新区块与更新。不会自动续购：一年到期前发邮件提醒，想要再一年更新再付 ${price}。`,
     teamYearly: { note: "最多 5 位开发者，按年扣费", cta: "订阅团队版" },
     foundingEyebrow: "创始会员",
     foundingTitle: (seats) => `$79 终身使用 Pro，限量 ${seats} 名`,
@@ -2385,7 +2385,7 @@ const zhCN: Messages = {
     waitlistBody: "Pro 开售时发一封邮件给你，绝不发垃圾邮件。",
     faqTitle: "常见问题",
     faqs: [
-      { q: "这是订阅制吗？", a: "由你选择。Pro 一次付清即永久拥有，含一年内的新区块与更新。之后再一年比重买便宜：刷卡购买会自动续购（随时可以关闭），用其他方式付款则自己决定要不要续。也可以按月或按年订阅。每次扣费前 7 天都会发邮件通知，已安装的区块永久可用。创始会员则含终身所有更新。" },
+      { q: "这是订阅制吗？", a: "由你选择。Pro 一次付清即永久拥有，含一年内的新区块与更新。之后再一年比重买便宜，要不要续由你决定，不会自动扣费。也可以按月或按年订阅。每次扣费前 7 天都会发邮件通知，已安装的区块永久可用。创始会员则含终身所有更新。" },
       { q: "可以用哪些方式付款？", a: "新台币可以用信用卡（含 3、6、12 期分期）、ATM 转账、Apple Pay、LINE Pay、街口支付与中租 zingla 银角零卡；美元通过 Polar 刷海外信用卡。订阅与自动续购更新需要信用卡。选 ATM 转账的话，入账后会立刻把授权码发到你的邮箱。" },
       { q: "取消之后会怎样？", a: "Pro 会用到已付期间结束。之后，订阅期间装好的每个 Pro 区块都永久保有许可，客户项目也一样。你只是不再获得新区块、私有 registry 与移植指南。" },
       { q: "可以退款吗？", a: "可以。付款后 14 天内，只要这把许可在付款后还没下载过任何 Pro 区块，就能全额退款。请用付款的 email 发邮件给我们。续费款项不按比例退款。" },
@@ -2408,7 +2408,7 @@ const zhCN: Messages = {
     freeTitle: "免费区块",
     freeBody: "免费区块以 MIT 许可发布，可以自由使用、修改与分发。",
     proTitle: "Pro 区块，用大白话说明",
-    proBody: "Pro 许可供一位开发者使用。团队许可覆盖同一家公司最多五位开发者。买断许可永不过期。Pro 与团队买断包含购买后一年内的新区块与更新；一年后已有的全部照常可用，想要新区块可以再加一年更新。刷卡购买的会自动续购，可随时在账户页关闭；用其他方式付款的则自行续购。创始会员许可包含终身所有更新。买断许可不包含额外席位。月付、年付与团队年付许可会自动续费直到你取消，有效期内可以安装 Pro 区块并获得更新，到期后已经放进项目的区块仍然可以继续使用。取消后可以用到已付期间结束。付款后 14 天内，只要这把许可还没下载过任何 Pro 区块，可以全额退款；超过期限与续费款项不按比例退款。",
+    proBody: "Pro 许可供一位开发者使用。团队许可覆盖同一家公司最多五位开发者。买断许可永不过期。Pro 与团队买断包含购买后一年内的新区块与更新；一年后已有的全部照常可用，想要新区块可以再加一年更新。买断不会自动续购，更新期结束前会发邮件提醒。之前购买时已开启自动续购的，会持续续购直到你在账户页关闭。创始会员许可包含终身所有更新。买断许可不包含额外席位。月付、年付与团队年付许可会自动续费直到你取消，有效期内可以安装 Pro 区块并获得更新，到期后已经放进项目的区块仍然可以继续使用。取消后可以用到已付期间结束。付款后 14 天内，只要这把许可还没下载过任何 Pro 区块，可以全额退款；超过期限与续费款项不按比例退款。",
     canTitle: "你可以",
     can: [
       "在不限数量的项目中使用 Pro 区块，无论是自己的还是客户的。",
@@ -3133,7 +3133,7 @@ const ja: Messages = {
     metaDescription: "MIT の無料ブロックに加えて、ストア、キャンペーン、製品ページ向けの本番品質のシーンが使える買い切りの Pro ライセンス。",
     title: "一度の支払いで、ずっと使える。",
     lead: "無料ブロックはずっと無料。Pro ならストア、キャンペーン、製品ページ向けの本番品質のシーンが使え、毎週新しいものが増えます。買い切りでずっと持つことも、サブスクにすることもできます。",
-    oneTimeNote: (price) => `一度の支払いでずっとあなたのもの。1 年間の新しいブロックとアップデート付きです。カード払いなら翌年は ${price} で自動更新（いつでも停止可）。分割払い、ATM、LINE Pay などで払った場合は、延長するかどうかを自分で決められます。`,
+    oneTimeNote: (price) => `一度の支払いでずっとあなたのもの。1 年間の新しいブロックとアップデート付きです。自動更新はありません。期間が終わる前にメールでお知らせし、延長したいときだけ翌年分 ${price} をお支払いください。`,
     teamYearly: { note: "開発者 5 名まで、年額", cta: "チームで登録" },
     foundingEyebrow: "創設メンバー",
     foundingTitle: (seats) => `$79 で Pro を永久に。先着 ${seats} 名`,
@@ -3224,7 +3224,7 @@ const ja: Messages = {
     waitlistBody: "Pro の販売開始時にメールを 1 通お送りします。迷惑メールは送りません。",
     faqTitle: "よくある質問",
     faqs: [
-      { q: "サブスクリプションですか？", a: "お好みで選べます。買い切りの Pro はずっとあなたのもので、1 年間の新しいブロックとアップデートが付きます。翌年は買い直すより安く、カード払いなら自動更新（いつでも停止可）、ほかの方法なら手動で延長します。月額・年額のサブスクもあります。どの請求も 7 日前にお知らせし、インストール済みのブロックはずっと使えます。創設メンバーは生涯すべてのアップデートが付きます。" },
+      { q: "サブスクリプションですか？", a: "お好みで選べます。買い切りの Pro はずっとあなたのもので、1 年間の新しいブロックとアップデートが付きます。翌年は買い直すより安く、延長したいときだけ手動で追加します。自動で請求されることはありません。月額・年額のサブスクもあります。どの請求も 7 日前にお知らせし、インストール済みのブロックはずっと使えます。創設メンバーは生涯すべてのアップデートが付きます。" },
       { q: "支払い方法は？", a: "台湾ドルではクレジットカード（3・6・12 回の分割払いを含む）、ATM 振込、Apple Pay、LINE Pay、街口支付、中租 zingla。米ドルでは Polar 経由で海外のカード。サブスクとアップデートの自動更新にはクレジットカードが必要です。ATM 振込の場合は、入金を確認したらすぐにキーをメールでお送りします。" },
       { q: "停止するとどうなりますか？", a: "支払い済みの期間の終わりまで Pro を使えます。その後も、登録中にインストールした Pro ブロックはクライアントのプロジェクトも含めてずっとライセンスが有効です。新しいブロック、プライベート registry、移植ガイドが使えなくなるだけです。" },
       { q: "返金できますか？", a: "はい。お支払いから 14 日以内で、そのライセンスでお支払い後に Pro ブロックを一度もダウンロードしていなければ全額返金します。お支払いに使ったメールアドレスからご連絡ください。更新分の日割り返金はありません。" },
@@ -3250,7 +3250,7 @@ const ja: Messages = {
     freeTitle: "無料ブロック",
     freeBody: "無料ブロックは MIT ライセンスで公開しています。自由に使用、改変、配布できます。",
     proTitle: "Pro ブロックをわかりやすく",
-    proBody: "Pro ライセンスは開発者 1 名用です。Team ライセンスは同じ会社の開発者 5 名までをカバーします。買い切りライセンスに有効期限はありません。Pro と Team の買い切りは購入から 1 年間の新しいブロックとアップデートを含み、その後も手元のものはすべて使え、アップデートをもう 1 年追加できます。カード払いの場合はアカウントページで停止するまで自動更新、ほかの方法の場合は手動で延長します。創設メンバーのライセンスは生涯すべてのアップデートを含みます。買い切りライセンスに追加の席は含まれません。月額・年額ライセンス（Team 年額を含む）は停止するまで自動更新され、有効期間中に Pro ブロックのインストールとアップデートができ、終了後もプロジェクトに入っているブロックはそのまま使えます。停止後も支払い済みの期間の終わりまで使えます。お支払いから 14 日以内で、そのライセンスで Pro ブロックを一度もダウンロードしていなければ全額返金します。それ以降と更新分は日割り返金はありません。",
+    proBody: "Pro ライセンスは開発者 1 名用です。Team ライセンスは同じ会社の開発者 5 名までをカバーします。買い切りライセンスに有効期限はありません。Pro と Team の買い切りは購入から 1 年間の新しいブロックとアップデートを含み、その後も手元のものはすべて使え、アップデートをもう 1 年追加できます。買い切りは自動更新されず、アップデート期間の終了前にメールでお知らせします。以前に自動更新をオンにして購入した場合は、アカウントページで停止するまで更新が続きます。創設メンバーのライセンスは生涯すべてのアップデートを含みます。買い切りライセンスに追加の席は含まれません。月額・年額ライセンス（Team 年額を含む）は停止するまで自動更新され、有効期間中に Pro ブロックのインストールとアップデートができ、終了後もプロジェクトに入っているブロックはそのまま使えます。停止後も支払い済みの期間の終わりまで使えます。お支払いから 14 日以内で、そのライセンスで Pro ブロックを一度もダウンロードしていなければ全額返金します。それ以降と更新分は日割り返金はありません。",
     canTitle: "できること",
     can: [
       "自分用でもクライアント用でも、プロジェクト数の制限なく Pro ブロックを使えます。",
