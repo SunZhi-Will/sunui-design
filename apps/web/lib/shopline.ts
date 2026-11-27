@@ -1,6 +1,7 @@
 // SHOPLINE Payments。兩條路：
 // - 導轉式結帳（sessions/create，不綁卡）：Founding、手動更新續購，以及買斷選「其他付款方式」。開放信用卡（含分期）、
-//   Apple Pay、LINE Pay、街口、ATM 虛擬帳號、中租 zingla（redirectPaymentMethods，可用 SHOPLINE_PAYMENT_METHODS 縮小）。
+//   Apple Pay、LINE Pay、街口、ATM 虛擬帳號、中租 zingla（redirectPaymentMethods，可用 SHOPLINE_PAYMENT_METHODS 縮小；
+//   商家帳號沒開通的方式會被偵測出來自動拿掉，見 availablePaymentMethods）。
 //   請求格式照作者 VideoAligner 的 plusCheckout，已在 PostVault 用真實付款驗證過。
 // - 內嵌式 SDK 綁卡付款：月訂、年訂、Team 年訂，以及買斷選「信用卡」（一年後自動續購更新）。之後每一期由 SunUI 的 cron
 //   用存下來的卡扣款（paymentBehavior = Recurring，顧客不在場）。導轉式不能綁卡，所以訂閱一定走內嵌式。
@@ -11,7 +12,7 @@
 // SHOPLINE_ENV（live 走正式環境；其他值走 sandbox；本機設 dev 會跳過 SHOPLINE 直接入帳）。
 
 import type { Order } from "./orders";
-import { randomHex, sha256 } from "./redis";
+import { pipeline, randomHex, sha256 } from "./redis";
 import { pricesTwd, type SubscriptionPlan, type UpdatePlan } from "./site";
 import { PRODUCT_PREFIX } from "./shopline-core";
 import { siteUrl } from "./site";
@@ -65,15 +66,50 @@ function paymentMethodOptions(_order: Order, methods: Method[]) {
   return options;
 }
 
-export async function createCheckoutSession(order: Order, clientIp: string, language: "zh-TW" | "en"): Promise<SessionResult> {
-  const methods = redirectPaymentMethods();
-  const result = await createSession(order, clientIp, language, methods);
-  // 商家帳號沒開通某些付款方式時 SHOPLINE 會拒絕整個請求：退回只用信用卡，不讓客戶卡在結帳頁
-  if (!result.ok && methods.length > 1) return createSession(order, clientIp, language, ["CreditCard"]);
-  return result;
+/** 逐一偵測出來的開通方式，存 6 小時。過期後再試一次完整清單，SHOPLINE 新開通的方式就會自動加進來。 */
+const DETECTED_KEY = "shopline:methods";
+const DETECTED_TTL = 6 * 60 * 60;
+
+/**
+ * 結帳頁與導轉式結帳實際開放的付款方式：SHOPLINE_PAYMENT_METHODS（或全部）與最近一次偵測結果的交集。
+ * 沒有偵測結果（或 Redis 沒設定）時就是設定的清單。
+ */
+export async function availablePaymentMethods(): Promise<Method[]> {
+  const configured = redirectPaymentMethods();
+  try {
+    const replies = await pipeline([["GET", DETECTED_KEY]]);
+    const detected = typeof replies?.[0]?.result === "string" ? replies[0].result.split(",") : [];
+    const list = configured.filter((m) => detected.includes(m));
+    if (list.length) return list;
+  } catch {
+    // 讀不到就照設定，被拒時下面會再偵測
+  }
+  return configured;
 }
 
-async function createSession(order: Order, clientIp: string, language: "zh-TW" | "en", methods: Method[]): Promise<SessionResult> {
+/**
+ * SHOPLINE 只要清單裡有一種方式沒開通就拒絕整筆（4204），也不說是哪一種。
+ * 這時每種方式各建一個 session 試試看（同一筆訂單、不同冪等鍵，沒付款的 session 60 分鐘後失效），留下接受的。
+ */
+async function detectMethods(order: Order, clientIp: string, language: "zh-TW" | "en", methods: Method[]): Promise<Method[]> {
+  const results = await Promise.all(methods.map((m, i) => createSession(order, clientIp, language, [m], `p${i}`)));
+  const accepted = methods.filter((_, i) => results[i].ok);
+  const rejected = methods.filter((_, i) => !results[i].ok);
+  console.error(`[shopline] methods detected accepted=${accepted.join(",") || "none"} rejected=${rejected.join(",") || "none"}`);
+  if (accepted.length) await pipeline([["SET", DETECTED_KEY, accepted.join(","), "EX", DETECTED_TTL]]).catch(() => null);
+  return accepted;
+}
+
+export async function createCheckoutSession(order: Order, clientIp: string, language: "zh-TW" | "en"): Promise<SessionResult> {
+  const methods = await availablePaymentMethods();
+  const result = await createSession(order, clientIp, language, methods);
+  if (result.ok || methods.length === 1) return result;
+  // 被拒：找出真的開通的方式再建一次；一種都偵測不到時退回只用信用卡，不讓客戶卡在結帳頁
+  const accepted = await detectMethods(order, clientIp, language, methods);
+  return createSession(order, clientIp, language, accepted.length ? accepted : ["CreditCard"], "r");
+}
+
+async function createSession(order: Order, clientIp: string, language: "zh-TW" | "en", methods: Method[], attempt = ""): Promise<SessionResult> {
   const base = process.env.SHOPLINE_ENV === "live" ? LIVE_BASE : SANDBOX_BASE;
   const person = { lastName: "Customer", email: order.email };
   const address = { countryCode: "TW", street: "N/A" };
@@ -87,8 +123,8 @@ async function createSession(order: Order, clientIp: string, language: "zh-TW" |
         merchantId: process.env.SHOPLINE_MERCHANT_ID ?? "",
         apiKey: process.env.SHOPLINE_API_KEY ?? "",
         requestId: randomHex(16),
-        // 退回只用信用卡時是另一個請求，冪等鍵要不同
-        idempotentKey: methods.length === 1 ? `${order.id}-card` : order.id,
+        // 偵測與重試是另外的請求，冪等鍵要不同（訂單編號 24 字加後綴，不超過 32）
+        idempotentKey: attempt ? `${order.id}-${attempt}` : order.id,
       },
       body: JSON.stringify({
         referenceId: order.id,
