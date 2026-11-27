@@ -51,7 +51,7 @@ export default async function PricingPage() {
     timeZone: "Asia/Taipei",
   });
   const state = foundingState();
-  // SHOPLINE 設定好才開放結帳；否則按鈕導到 waitlist
+  // 金流設定好並開賣（SUNUI_SALES_OPEN）才開放結帳；否則按鈕導到 waitlist
   const canBuy = anyCheckoutReady();
   const pay = paymentOptions();
   // 訂閱要能綁卡自動扣款：新台幣要有 SHOPLINE_CLIENT_KEY（內嵌式 SDK），美金要有 Polar；都沒有時訂閱按鈕導到候補，不要點了才被擋
@@ -311,7 +311,8 @@ export default async function PricingPage() {
 
       <SavingsCalculator price={prices.yearly} locale={locale} t={t.calculator} />
 
-      {!foundingHasForm && (
+      {/* 開賣後不再收候補：按鈕已經直接結帳 */}
+      {!foundingHasForm && !canBuy && (
         <section
           id="waitlist"
           aria-labelledby="waitlist-title"

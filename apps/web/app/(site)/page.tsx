@@ -18,6 +18,7 @@ import homeCardsMedia from "@/content/cards-media.json";
 import { getI18n } from "@/lib/i18n-server";
 import { format, type Locale } from "@/lib/i18n";
 import { intlLocale } from "@/lib/messages";
+import { anyCheckoutReady } from "@/lib/payments";
 import { getItems, installCommand } from "@/lib/registry";
 import { foundingState, foundingWindow } from "@/lib/site";
 import { mediaUrl } from "@/lib/media";
@@ -92,6 +93,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const freeCount = all.length - proCount;
   const bandCopy = { all: b.all, preview: b.preview, pro: m.tier.pro, free: m.tier.free, filter: b.filter };
   const founding = foundingState();
+  const salesOpen = anyCheckoutReady();
   const day = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", day: "numeric", timeZone: "Asia/Taipei" });
   const chip =
     founding === "closed"
@@ -294,7 +296,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* 價格與創始會員 */}
       <section
         aria-labelledby="pro-title"
-        className={cn(SECTION, "grid gap-10 rounded-2xl bg-card p-8 shadow-e2 sm:p-12 md:grid-cols-[1.2fr_1fr] md:items-center dark:bg-[#131313]")}
+        className={cn(SECTION, "grid gap-10 rounded-2xl bg-card p-8 shadow-e2 sm:p-12 md:items-center dark:bg-[#131313]", !salesOpen && "md:grid-cols-[1.2fr_1fr]")}
       >
         <div>
           <h2 id="pro-title" className="text-3xl font-semibold tracking-[-0.025em] text-balance [word-break:auto-phrase] sm:text-4xl">
@@ -306,10 +308,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <Arrow className="size-4" />
           </Link>
         </div>
-        <div>
-          <p className="mb-3 text-sm font-medium">{m.common.launchUpdates}</p>
-          <WaitlistForm source="home" messages={m.waitlist} />
-        </div>
+        {/* 開賣後不再收候補，只留看價格的按鈕 */}
+        {!salesOpen && (
+          <div>
+            <p className="mb-3 text-sm font-medium">{m.common.launchUpdates}</p>
+            <WaitlistForm source="home" messages={m.waitlist} />
+          </div>
+        )}
       </section>
 
       {/* 收尾 */}

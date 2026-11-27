@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { format } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
+import { anyCheckoutReady } from "@/lib/payments";
 import { getUser, waitlistPosition } from "@/lib/users";
 
 import { signOut } from "../login/actions";
@@ -16,6 +17,8 @@ type Me = Messages["login"]["me"];
 export async function AccountOverview({ email, t, signOutLabel, hasLicense }: { email: string; t: Me; signOutLabel: string; hasLicense: boolean }) {
   const [user, place] = await Promise.all([getUser(email).catch(() => null), waitlistPosition(email).catch(() => null)]);
   const name = user?.name || email.split("@")[0];
+  // 開賣後不再收候補，帳戶頁也不顯示候補名單卡片
+  const salesOpen = anyCheckoutReady();
 
   return (
     <section>
@@ -36,12 +39,14 @@ export async function AccountOverview({ email, t, signOutLabel, hasLicense }: { 
       </header>
 
       <div className={`mt-10 grid gap-4 ${hasLicense ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
-        <Card title={t.waitlistTitle}>
-          <JoinWaitlistButton
-            initial={place}
-            labels={{ on: t.waitlistOn, note: t.waitlistNote, off: t.waitlistOff, joinedNow: t.joinedNow, join: t.join, joining: t.joining }}
-          />
-        </Card>
+        {!salesOpen && (
+          <Card title={t.waitlistTitle}>
+            <JoinWaitlistButton
+              initial={place}
+              labels={{ on: t.waitlistOn, note: t.waitlistNote, off: t.waitlistOff, joinedNow: t.joinedNow, join: t.join, joining: t.joining }}
+            />
+          </Card>
+        )}
         <Card title={t.savedTitle}>
           <SavedCount labels={{ count: t.savedCount, none: t.savedNone }} />
           <Link href="/blocks?saved=1" className="mt-5 inline-flex h-9 items-center rounded-md bg-bg px-3.5 text-sm font-medium shadow-e1 transition-colors hover:bg-surface-hover">
