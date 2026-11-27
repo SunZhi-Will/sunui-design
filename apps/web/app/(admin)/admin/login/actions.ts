@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { adminToken } from "@/lib/admin";
+import { adminEmailLinkEnabled, adminToken } from "@/lib/admin";
 import { clientIpFrom } from "@/lib/client-ip";
 import {
   ADMIN_COOKIE,
@@ -61,6 +61,7 @@ const SENT_MESSAGE: LoginState = { sent: true };
 export async function requestLoginLink(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const token = adminToken();
   if (!token) return { error: "後台尚未設定。" };
+  if (!adminEmailLinkEnabled()) return { error: "請用 Google 登入。" };
   if (await tooManyAttempts(await clientIp())) return { error: "嘗試次數太多，請 15 分鐘後再試。" };
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();

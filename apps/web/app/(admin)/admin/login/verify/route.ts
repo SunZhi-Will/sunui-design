@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 
-import { adminToken } from "@/lib/admin";
+import { adminEmailLinkEnabled, adminToken } from "@/lib/admin";
 import {
   ADMIN_COOKIE,
   createSession,
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const link = new URL(request.url).searchParams.get("t");
   const email = await verifyLoginLink(link, store.get(LOGIN_NONCE_COOKIE)?.value, token);
 
-  if (!token || !email || !emailAllowed(email, process.env.SUNUI_ADMIN_EMAILS)) {
+  if (!adminEmailLinkEnabled() || !token || !email || !emailAllowed(email, process.env.SUNUI_ADMIN_EMAILS)) {
     return Response.redirect(`${siteUrl()}/admin/login?error=link`, 303);
   }
 

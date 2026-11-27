@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { SunMark } from "@/components/sun-mark";
-import { adminToken, isAdmin } from "@/lib/admin";
+import { adminEmailLinkEnabled, adminToken, isAdmin } from "@/lib/admin";
 import { googleClientId } from "@/lib/google-auth";
 
 import { Icon } from "../icons";
@@ -37,7 +37,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
               <SunMark className="size-6" />
             </span>
             <h1 className="mt-5 text-xl font-semibold tracking-tight">登入 SunUI 後台</h1>
-            <p className="mt-1.5 text-sm text-subtle">只有授權的帳號可以進入</p>
+            <p className="mt-1.5 text-sm text-subtle">只有授權的 Google 帳號可以進入</p>
           </div>
 
           {error === "link" && (
@@ -47,7 +47,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
           )}
 
           <div className="mt-7">
-            <LoginForm googleClientId={clientId} />
+            <LoginForm googleClientId={clientId} emailLink={adminEmailLinkEnabled()} />
           </div>
         </div>
 

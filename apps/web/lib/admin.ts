@@ -3,6 +3,14 @@ import { notFound } from "next/navigation";
 
 import { ADMIN_COOKIE, verifySession } from "./admin-session";
 
+/**
+ * 後台的 email 登入連結只在本機開發用（連結印在終端機）。正式站只能用 Google 登入，
+ * 而且帳號要在 SUNUI_ADMIN_EMAILS 裡（2026-11-27 作者決定：後台只有作者一人，用 Google 綁定帳號）。
+ */
+export function adminEmailLinkEnabled() {
+  return process.env.NODE_ENV !== "production";
+}
+
 /** 沒設定 SUNUI_ADMIN_TOKEN 時整個 /admin 都不存在（404）。 */
 export function adminToken() {
   const token = process.env.SUNUI_ADMIN_TOKEN?.trim();
