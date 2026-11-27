@@ -6,7 +6,7 @@ import { LICENSE_KEY_PATTERN } from "./license-key";
 import { notifyOwnerSharing } from "./mailer";
 import { flagSharing, licenseExpired, lookupLicense } from "./orders";
 import { dayKey, pipeline, redisEnabled, sha256 } from "./redis";
-import { buyoutOnSale, prices, siteUrl } from "./site";
+import { prices, siteUrl, updatePlanFor } from "./site";
 
 export type LicenseResult =
   | { ok: true; licenseId: string; displayKey: string }
@@ -139,12 +139,21 @@ async function validateKey(key: string): Promise<LicenseResult> {
     // 訂閱到期：已經裝進專案的 block 照常可用，只是不能再裝新的或拿更新。
     // 自動續扣中的授權有 7 天寬限期（licenseExpired 已算進去），走到這裡代表寬限期也過了還沒扣到
     if (licenseExpired(license)) {
+      // 買斷附的一年更新期結束：已下載的永久可用，再買一年更新就能繼續裝新的（不自動扣款）
+      const update = updatePlanFor(license.plan);
+      if (update) {
+        return {
+          ok: false,
+          status: 403,
+          message: `The year of updates on this SunUI ${license.plan === "team" ? "Team" : "Pro"} license ended on ${license.expiresAt!.slice(0, 10)}. The license is still yours and blocks you already installed keep working. Add another year of new blocks and updates for $${prices[update]} (charged once, same key): ${siteUrl()}/checkout/${update}`,
+        };
+      }
       return {
         ok: false,
         status: 403,
         message: license.autoRenew
           ? `This SunUI Pro subscription could not be renewed: the last payment failed. Blocks you already installed keep working. Update your card at ${siteUrl()}/account (the key stays the same).`
-          : `This SunUI Pro subscription ended on ${license.expiresAt!.slice(0, 10)}. Blocks you already installed keep working. Subscribe again with the same email at ${siteUrl()}/pricing (the key stays the same; it renews automatically and you can cancel anytime)${buyoutOnSale() ? `, or buy lifetime Pro for $${prices.pro}` : ""}.`,
+          : `This SunUI Pro subscription ended on ${license.expiresAt!.slice(0, 10)}. Blocks you already installed keep working. Subscribe again with the same email at ${siteUrl()}/pricing (the key stays the same; it renews automatically and you can cancel anytime), or buy Pro once for $${prices.pro} with a year of updates.`,
       };
     }
     return { ok: true, licenseId: license.id, displayKey: license.display };

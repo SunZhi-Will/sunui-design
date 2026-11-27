@@ -21,43 +21,80 @@ export function foundingState(now = new Date()): FoundingState {
 
 /**
  * 定價（美元）。pricing 頁、401 訊息與 agent 說明都從這裡取。
- * founding / pro / team 是買斷；monthly / yearly / teamYearly 是自動續扣的訂閱（2026-11-20 起）：
- * 美金走 Polar 的訂閱商品，新台幣走 SHOPLINE 內嵌式綁卡 + SunUI 的 cron 定期扣款。
- * 扣款前 7 天寄信通知，隨時可以在 /account 取消，取消後用到這期結束。授權碼一直是同一把。
- * 買斷只賣到 Founding 結束（2027-01-12），之後只賣訂閱（reports/限量買斷轉訂閱商業模式深度分析-2026-11-27.md）。
+ * 2026-11-27 定案（reports/限量買斷轉訂閱商業模式深度分析-2026-11-27.md 第 8 節）：
+ * - founding：真正的終身，含之後所有更新。限 150 席、只賣到 2027-01-12，是唯一終身更新的方案。
+ * - pro / team：買斷，永久擁有，含一年內的新區塊與更新（授權的 expiresAt = 購買後一年，不自動續扣）。
+ *   一年後已經下載的照常可用，想拿新東西再買 proUpdate / teamUpdate（再一年，一樣不自動扣款）。
+ *   2026-11-27 以前買的 pro / team 沒有 expiresAt，照當時的承諾永久更新。
+ * - monthly / yearly / teamYearly：自動續扣的訂閱。美金走 Polar 的訂閱商品，新台幣走 SHOPLINE 內嵌式綁卡 + cron 扣款。
+ *   扣款前 7 天寄信通知，隨時可以在 /account 取消，取消後用到這期結束。授權碼一直是同一把。
  */
-export const prices = { pro: 129, team: 349, founding: 79, monthly: 19, yearly: 99, teamYearly: 299, teamSeats: 5 };
+export const prices = {
+  pro: 129,
+  team: 349,
+  founding: 79,
+  monthly: 19,
+  yearly: 99,
+  teamYearly: 299,
+  proUpdate: 79,
+  teamUpdate: 219,
+  teamSeats: 5,
+};
 
-/** 買斷（Pro、Team）還在賣嗎。已經買斷的授權照常永久有效，這裡只管還能不能結帳。 */
-export function buyoutOnSale(now = new Date()) {
-  return foundingState(now) !== "closed";
-}
-
-/** 這個方案現在能不能結帳（金流設定與 Founding 席數由結帳頁另外檢查）。 */
+/** 這個方案現在能不能結帳（金流設定、Founding 席數、續購資格由結帳頁另外檢查）。 */
 export function planOnSale(plan: Plan, now = new Date()) {
   if (plan === "founding") return foundingState(now) === "open";
-  if (plan === "pro" || plan === "team") return buyoutOnSale(now);
   return true;
 }
 
 /** 給終端機與 agent 看的一句話方案說明（英文）。 */
 export function licenseSummary(now = new Date()) {
-  const subs = `Pro is $${prices.monthly}/month or $${prices.yearly}/year (Team: $${prices.teamYearly}/year for ${prices.teamSeats} people), renews automatically, cancel anytime, and covers unlimited personal and client projects. Blocks installed while subscribed stay licensed after you cancel.`;
-  if (!buyoutOnSale(now)) return subs;
-  const buyout = ` One-time licenses ($${prices.pro}, Team $${prices.team}) are sold until Jan 12, 2027.`;
+  const base = `Pro is a one-time $${prices.pro} (Team: $${prices.team} for ${prices.teamSeats} people) that you own forever, with a year of new blocks and updates included; another year of updates is $${prices.proUpdate} (Team $${prices.teamUpdate}); paid by card it renews automatically until turned off, paid another way (installments, ATM, LINE Pay and more) it is renewed by hand. Or subscribe for $${prices.monthly}/month or $${prices.yearly}/year (Team $${prices.teamYearly}/year), cancel anytime. Every plan covers unlimited personal and client projects, and installed blocks stay licensed forever.`;
   return foundingState(now) === "open"
-    ? `${subs}${buyout} Founding members pay $${prices.founding} once for lifetime Pro until the seats run out.`
-    : `${subs}${buyout}`;
+    ? `${base} Founding members pay $${prices.founding} once for lifetime Pro with every future update, until the seats run out.`
+    : base;
 }
 
 /** 實際結帳金額（新台幣，SHOPLINE Payments 只收台幣）。約等於上面的美金價，網站仍以美金標價並註明以台幣結帳。 */
-export const pricesTwd = { founding: 2490, pro: 4090, team: 10990, monthly: 590, yearly: 3190, teamYearly: 9490 } as const;
+export const pricesTwd = {
+  founding: 2490,
+  pro: 4090,
+  team: 10990,
+  monthly: 590,
+  yearly: 3190,
+  teamYearly: 9490,
+  proUpdate: 2490,
+  teamUpdate: 6890,
+} as const;
 
 export type Plan = keyof typeof pricesTwd;
 export type SubscriptionPlan = "monthly" | "yearly" | "teamYearly";
+export type UpdatePlan = "proUpdate" | "teamUpdate";
 
 export function isSubscription(plan: Plan): plan is SubscriptionPlan {
   return plan === "monthly" || plan === "yearly" || plan === "teamYearly";
+}
+
+/** 買斷授權的更新續購（再一年更新，不自動扣款）。 */
+export function isUpdatePlan(plan: Plan): plan is UpdatePlan {
+  return plan === "proUpdate" || plan === "teamUpdate";
+}
+
+/** 附一年更新的買斷（Founding 不在內：它是終身更新）。 */
+export function isBuyoutWithUpdates(plan: Plan) {
+  return plan === "pro" || plan === "team";
+}
+
+/** 這個買斷方案對應的更新續購方案。 */
+export function updatePlanFor(plan: Plan): UpdatePlan | null {
+  if (plan === "pro") return "proUpdate";
+  if (plan === "team") return "teamUpdate";
+  return null;
+}
+
+/** 這把授權自動續扣時要扣哪個方案：訂閱扣同一個方案，刷卡買斷扣更新續購，其他（Founding）沒有。 */
+export function renewalPlan(plan: Plan): SubscriptionPlan | UpdatePlan | null {
+  return isSubscription(plan) ? plan : updatePlanFor(plan);
 }
 
 /** 多席位方案（每席一把授權碼）：Team 買斷與 Team 年訂。 */
@@ -70,8 +107,8 @@ export function termOf(plan: SubscriptionPlan): "month" | "year" {
   return plan === "monthly" ? "month" : "year";
 }
 
-/** 從 from 往後加一期（月或年）。月底遇到短月份時落在下個月初，和多數帳單一致。 */
-export function addTerm(plan: SubscriptionPlan, from: Date, periods = 1) {
+/** 從 from 往後加一期：月訂一個月，其他（年訂、買斷附的更新、更新續購）一年。月底遇到短月份時落在下個月初。 */
+export function addTerm(plan: Plan, from: Date, periods = 1) {
   const next = new Date(from);
   if (plan === "monthly") next.setUTCMonth(next.getUTCMonth() + periods);
   else next.setUTCFullYear(next.getUTCFullYear() + periods);

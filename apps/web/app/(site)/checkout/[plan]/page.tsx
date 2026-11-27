@@ -9,7 +9,20 @@ import { intlLocale } from "@/lib/messages";
 import { foundingSold } from "@/lib/orders";
 import { defaultCurrency, paymentOptions } from "@/lib/payments";
 import { shoplineRecurringReady } from "@/lib/shopline";
-import { addTerm, foundingState, foundingWindow, isPlan, isSubscription, planOnSale, planPrice, planUsd, pricesTwd, termOf } from "@/lib/site";
+import {
+  addTerm,
+  foundingState,
+  foundingWindow,
+  isBuyoutWithUpdates,
+  isPlan,
+  isSubscription,
+  planOnSale,
+  planPrice,
+  planUsd,
+  pricesTwd,
+  termOf,
+  updatePlanFor,
+} from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { CheckoutForm } from "./checkout-form";
@@ -26,7 +39,7 @@ export default async function CheckoutPage({
   searchParams,
 }: {
   params: Promise<{ plan: string }>;
-  searchParams: Promise<{ pay?: string }>;
+  searchParams: Promise<{ pay?: string; method?: string }>;
 }) {
   const { plan } = await params;
   if (!isPlan(plan)) notFound();
@@ -35,7 +48,8 @@ export default async function CheckoutPage({
   // 月訂、年訂要綁卡自動續扣：新台幣得等內嵌式 SDK 設定好（SHOPLINE_CLIENT_KEY），不然只剩美金
   if (!planOnSale(plan)) redirect("/pricing");
   const twdBlocked = isSubscription(plan) && !shoplineRecurringReady();
-  const requested = (await searchParams).pay;
+  const query = await searchParams;
+  const requested = query.pay;
   const currency = twdBlocked ? (paymentOptions(plan).usd ? "usd" : null) : defaultCurrency(locale, requested, plan);
   if (!currency) redirect("/pricing#waitlist");
   if (plan === "founding" && (await foundingSold().catch(() => 0)) >= foundingWindow.seats) redirect("/pricing");
@@ -49,6 +63,12 @@ export default async function CheckoutPage({
   // 創始會員開賣前買 Pro 買斷：保證開賣後可以退差價
   const showGuard = plan === "pro" && foundingState() === "upcoming";
   const shortDate = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", day: "numeric", timeZone: "Asia/Taipei" });
+  // 新台幣買斷可以選付款方式：刷卡（綁卡，更新到期自動續購）或其他方式（分期、ATM、行動支付、零卡，不續購）。
+  // 內嵌式 SDK 沒設定好時只剩其他方式
+  const chooseMethod = currency === "twd" && isBuyoutWithUpdates(plan) && shoplineRecurringReady();
+  const method: "card" | "other" = chooseMethod && query.method !== "other" ? "card" : "other";
+  const update = updatePlanFor(plan);
+  const renewTwd = update ? `NT$${pricesTwd[update].toLocaleString("en-US")}` : "";
 
   return (
     <div className="mx-auto max-w-md py-16 sm:py-20">
@@ -110,6 +130,36 @@ export default async function CheckoutPage({
             <p className="mt-2 text-xs text-subtle">{t.renewHint}</p>
           </>
         )}
+        {chooseMethod && (
+          <div className="mt-6">
+            <p className="text-xs font-medium text-subtle">{t.method.label}</p>
+            <div role="radiogroup" aria-label={t.method.label} className="mt-2 grid gap-2">
+              {(["card", "other"] as const).map((m) => (
+                <Link
+                  key={m}
+                  href={`/checkout/${plan}?pay=twd&method=${m}`}
+                  replace
+                  scroll={false}
+                  role="radio"
+                  aria-checked={method === m}
+                  className={cn(
+                    "rounded-md border px-3 py-2 text-sm transition-colors",
+                    method === m ? "border-fg bg-bg" : "border-line text-subtle hover:border-fg/50 hover:text-fg",
+                  )}
+                >
+                  <span className="block font-medium">{t.method[m]}</span>
+                  <span className="block text-xs text-subtle">{m === "card" ? t.method.cardHint(renewTwd) : t.method.otherHint}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* 刷卡買斷的自動續購揭露：付款前就看得到之後每年扣多少、從哪天開始、怎麼關閉 */}
+        {chooseMethod && method === "card" && (
+          <p className="mt-4 rounded-md border border-line bg-bg p-3 text-xs text-subtle">
+            {t.buyoutRenewNote(`NT$${twd}`, renewTwd, formatDay(addTerm(plan, new Date())))}
+          </p>
+        )}
         {showGuard && (
           <p className="mt-4 rounded-md border border-line bg-bg p-3 text-xs text-subtle">
             {t.priceGuard(
@@ -123,6 +173,7 @@ export default async function CheckoutPage({
           <CheckoutForm
             plan={plan}
             currency={currency}
+            method={method}
             googleClientId={googleClientId()}
             locale={locale}
             t={{ emailLabel: t.emailLabel, emailHint: t.emailHint, pay: t.pay, paying: t.paying, google: t.google }}

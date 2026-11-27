@@ -26,7 +26,7 @@ type Mode = "subscription" | "oneTime";
 
 /**
  * 價格頁的方案切換：訂閱 / 買斷兩組卡片共用同一個位置，預設先顯示訂閱。
- * 網址帶 #lifetime 時直接打開買斷（給外部連結用）；續訂信件連到 #subscribe，預設就是訂閱，不用特別處理。
+ * 網址帶 #lifetime 時直接打開買斷（給外部連結用），帶 #subscribe 時打開訂閱（續訂信件）；都沒有時用 defaultMode。
  */
 export function PricingPlans({
   subscription,
@@ -34,22 +34,27 @@ export function PricingPlans({
   labels,
   subscriptionNote,
   oneTimeNote,
+  defaultMode = "subscription",
 }: {
   subscription: Plan[];
   oneTime: Plan[];
   labels: { group: string; subscription: string; oneTime: string; recommended: string; plans: string };
   /** 只在訂閱模式顯示：自動續扣與取消的說明 */
   subscriptionNote: string;
-  /** 只在買斷模式顯示：買斷賣到哪天 */
+  /** 只在買斷模式顯示：附一年更新、之後的續購價 */
   oneTimeNote?: string;
+  /** 一開始打開哪一組（繁中預設買斷） */
+  defaultMode?: Mode;
 }) {
-  const [mode, setMode] = useState<Mode>("subscription");
+  const [mode, setMode] = useState<Mode>(oneTime.length > 0 ? defaultMode : "subscription");
   const reduce = useReducedMotion();
   // 買斷停賣後（oneTime 為空）不顯示切換鈕，只剩訂閱
   const hasOneTime = oneTime.length > 0;
 
   useEffect(() => {
     if (hasOneTime && window.location.hash === "#lifetime") setMode("oneTime");
+    // 續訂信件連到 #subscribe：繁中預設是買斷分頁，這時要切回訂閱
+    if (window.location.hash === "#subscribe") setMode("subscription");
   }, [hasOneTime]);
 
   const plans = mode === "subscription" || !hasOneTime ? subscription : oneTime;

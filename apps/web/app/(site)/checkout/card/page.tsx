@@ -8,7 +8,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { intlLocale } from "@/lib/messages";
 import { getOrder, ORDER_COOKIE } from "@/lib/orders";
 import { shoplineSdkConfig } from "@/lib/shopline";
-import { addTerm, isSubscription, termOf } from "@/lib/site";
+import { addTerm, isSubscription, pricesTwd, termOf, updatePlanFor } from "@/lib/site";
 
 import { CardCheckout } from "./client";
 
@@ -26,13 +26,16 @@ export default async function CardCheckoutPage({ searchParams }: { searchParams:
   const [cookieId, viewToken] = ((await cookies()).get(ORDER_COOKIE)?.value ?? "").split(".");
   if (!order || cookieId !== order.id || !viewToken || viewToken !== order.viewToken) redirect("/pricing");
   if (order.status !== "pending") redirect(`/checkout/done?o=${order.id}`);
-  if (order.provider !== "shopline" || !isSubscription(order.plan)) redirect("/pricing");
+  if (order.provider !== "shopline" || !(isSubscription(order.plan) || order.bindCard)) redirect("/pricing");
   const sdk = shoplineSdkConfig();
   if (!sdk) redirect("/pricing");
 
   const locale = await getLocale();
   const t = checkoutCopy(locale);
   const twd = `NT$${order.amountTwd.toLocaleString("en-US")}`;
+  // 刷卡買斷：一年後自動續購更新的價格
+  const update = updatePlanFor(order.plan);
+  const renewTwd = update ? `NT$${pricesTwd[update].toLocaleString("en-US")}` : "";
   const formatDay = (date: Date) =>
     new Intl.DateTimeFormat(intlLocale(locale), { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Taipei" }).format(date);
 
@@ -46,7 +49,9 @@ export default async function CardCheckoutPage({ searchParams }: { searchParams:
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t.planName[order.plan]}</h1>
         <p className="mt-6 text-4xl font-semibold tracking-tight tabular-nums">{twd}</p>
         <p className="mt-4 rounded-md border border-line bg-bg p-3 text-xs text-subtle">
-          {t.autoRenewNote(twd, termOf(order.plan), formatDay(addTerm(order.plan, new Date())))}
+          {isSubscription(order.plan)
+            ? t.autoRenewNote(twd, termOf(order.plan), formatDay(addTerm(order.plan, new Date())))
+            : t.buyoutRenewNote(twd, renewTwd, formatDay(addTerm(order.plan, new Date())))}
         </p>
         <p className="mt-2 text-xs text-subtle">{order.email}</p>
         <div className="mt-6 border-t border-line pt-6">

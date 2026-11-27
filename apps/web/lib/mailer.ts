@@ -3,23 +3,26 @@
 // 所以在 synvize.com 驗證完成前，買家收不到授權碼信，只有作者收得到通知。
 
 import { orderAmountLabel, type Fulfilled, type License, type Order } from "./orders";
-import { buyoutOnSale, isSubscription, planUsd, prices, pricesTwd, siteUrl, termOf } from "./site";
+import { isBuyoutWithUpdates, isSubscription, isUpdatePlan, planUsd, prices, pricesTwd, renewalPlan, siteUrl, termOf, updatePlanFor } from "./site";
 
 const PLAN_NAME: Record<Order["plan"], string> = {
   founding: "Founding member",
-  pro: "Pro",
-  team: "Team (5 seats)",
+  pro: "Pro (one-time, 1 year of updates)",
+  team: "Team, 5 seats (one-time, 1 year of updates)",
   monthly: "Pro monthly",
   yearly: "Pro yearly",
   teamYearly: "Team yearly (5 seats)",
+  proUpdate: "Pro updates, 1 more year",
+  teamUpdate: "Team updates, 1 more year (5 seats)",
 };
 
 const day = (iso: string) => iso.slice(0, 10);
 
 /** 訂閱一期的金額，照這把授權的扣款管道（Polar 美金、SHOPLINE 新台幣）。 */
 function termPrice(license: Pick<License, "plan" | "renewVia">) {
-  if (!isSubscription(license.plan)) return "";
-  return license.renewVia === "shopline" ? `NT$${pricesTwd[license.plan].toLocaleString("en-US")}` : `US$${prices[license.plan]}`;
+  const plan = renewalPlan(license.plan);
+  if (!plan) return "";
+  return license.renewVia === "shopline" ? `NT$${pricesTwd[plan].toLocaleString("en-US")}` : `US$${prices[plan]}`;
 }
 
 const manageUrl = () => `${siteUrl()}/account`;
@@ -50,6 +53,23 @@ async function send(to: string[], subject: string, text: string) {
 export function sendLicenseEmail(order: Order, issued: Fulfilled) {
   const paid =
     order.provider === "polar" ? `Paid: ${orderAmountLabel(order)}.` : `Paid: ${orderAmountLabel(order)} (about US$${planUsd(order.plan)}).`;
+  // 買斷的更新續購：不自動扣款，信裡不能寫「會自動續扣」
+  if (issued.renewal && isUpdatePlan(order.plan)) {
+    return send(
+      [order.email],
+      `Your SunUI updates now run until ${day(issued.expiresAt ?? "")}`,
+      [
+        `Thanks for adding another year to SunUI ${order.plan === "teamUpdate" ? "Team" : "Pro"}.`,
+        paid,
+        "",
+        `New Pro blocks and updates now run until ${day(issued.expiresAt ?? "")}. The key stays the same${issued.key ? `: ${issued.key}` : ""}${order.plan === "teamUpdate" ? ", and all 5 Team keys are extended" : ""}, so there is nothing to change in your project.`,
+        "This was a one-time charge. Nothing renews automatically; we email you a week before the year ends.",
+        "",
+        `Order ${order.id}. License terms: ${siteUrl()}/license`,
+        "Reply to this email if you need help.",
+      ].join("\n"),
+    );
+  }
   if (issued.renewal) {
     return send(
       [order.email],
@@ -73,7 +93,14 @@ export function sendLicenseEmail(order: Order, issued: Fulfilled) {
     [
       `Thanks for buying SunUI ${PLAN_NAME[order.plan]}.`,
       paid,
-      ...(issued.expiresAt
+      ...(issued.expiresAt && isBuyoutWithUpdates(order.plan)
+        ? [
+            `The license is yours forever. New Pro blocks and updates are included until ${day(issued.expiresAt)}.`,
+            order.bindCard
+              ? `You paid by card, so the next year of updates renews automatically on ${day(issued.expiresAt)} at NT$${pricesTwd[updatePlanFor(order.plan) ?? "proUpdate"].toLocaleString("en-US")}, and every year after that. We email you 7 days before each charge. Turn it off anytime at ${manageUrl()}; everything you installed keeps working.`
+              : `After that, everything you installed keeps working. If you want another year of new blocks, it is US$${prices[updatePlanFor(order.plan) ?? "proUpdate"]}, charged once and never automatically. We email you a week before the year ends.`,
+          ]
+        : issued.expiresAt
         ? [
             `Your subscription renews automatically on ${day(issued.expiresAt)} and every ${isSubscription(order.plan) ? termOf(order.plan) : "year"} after that, at the same price, until you cancel. We email you 7 days before each charge.`,
             `Cancel anytime at ${manageUrl()}. After you cancel, Pro stays active until the end of the period you paid for.`,
@@ -162,7 +189,28 @@ export function sendRenewalReminder(license: License) {
       `To keep going, subscribe again with this same email: US$${prices.monthly} a month or US$${prices.yearly} a year. The key stays the same. New subscriptions renew automatically and you can cancel anytime:`,
       `${siteUrl()}/pricing#subscribe`,
       "",
-      ...(buyoutOnSale() ? [`Or switch to lifetime Pro for US$${prices.pro} (sold until January 12, 2027) and never think about it again.`] : []),
+      `Or buy Pro once for US$${prices.pro}, with a year of updates included.`,
+      "Reply to this email if you need help.",
+    ].join("\n"),
+  );
+}
+
+/** 買斷附的一年更新期結束前 7 天：已下載的永久可用，想要新區塊再買一年（不自動扣款）。 */
+export function sendUpdatesEnding(license: License) {
+  const ends = day(license.expiresAt ?? "");
+  const update = updatePlanFor(license.plan) ?? "proUpdate";
+  const team = license.plan === "team";
+  return send(
+    [license.email],
+    `Your year of SunUI updates ends on ${ends}`,
+    [
+      `The year of new blocks and updates on your SunUI ${team ? "Team" : "Pro"} license (${license.display}) ends on ${ends}.`,
+      "",
+      "Nothing changes for what you already have: the license is yours and every block you installed keeps working, in client projects too. Nothing will be charged.",
+      "",
+      `If you want the next year of new Pro blocks and updates${team ? " for all 5 keys" : ""}, it is US$${prices[update]} (NT$${pricesTwd[update].toLocaleString("en-US")}), charged once. The key stays the same:`,
+      `${siteUrl()}/checkout/${update}`,
+      "",
       "Reply to this email if you need help.",
     ].join("\n"),
   );
@@ -198,18 +246,53 @@ export function sendSubscriptionEnding(license: License) {
       "Blocks you already installed keep working after that. You just cannot install new Pro blocks or get updates.",
       "",
       `Changed your mind? Turn renewal back on before ${ends}: ${manageUrl()}`,
-      ...(buyoutOnSale() ? [`Or switch to lifetime Pro for US$${prices.pro} (sold until January 12, 2027): ${siteUrl()}/pricing`] : []),
+      `Or buy Pro once for US$${prices.pro}, with a year of updates included: ${siteUrl()}/pricing#lifetime`,
+    ].join("\n"),
+  );
+}
+
+/** 刷卡買斷：一年更新期快結束、7 天後自動續購。授權本身不受影響。 */
+export function sendUpdatesRenewing(license: License) {
+  const on = day(license.expiresAt ?? "");
+  const team = license.plan === "team";
+  return send(
+    [license.email],
+    `Your SunUI updates renew on ${on}`,
+    [
+      `The next year of new blocks and updates for your SunUI ${team ? "Team" : "Pro"} license (${license.display}) renews automatically on ${on}. We will charge ${termPrice(license)} to the card on file.`,
+      "",
+      "Nothing to do if you want to keep getting new blocks. Your key stays the same.",
+      "",
+      `Don't need another year? Turn it off before then: ${manageUrl()}`,
+      "The license stays yours either way, and everything you installed keeps working.",
+      "Reply to this email if you need help.",
+    ].join("\n"),
+  );
+}
+
+/** 刷卡買斷：自動續購重試用完，停止續購。授權仍是客戶的，只是更新期結束。 */
+export function sendUpdatesRenewalStopped(license: License) {
+  const update = updatePlanFor(license.plan) ?? "proUpdate";
+  return send(
+    [license.email],
+    "Your SunUI updates did not renew",
+    [
+      `We could not charge your card for another year of updates on SunUI ${license.plan === "team" ? "Team" : "Pro"} (${license.display}) after several tries, so automatic renewal is now off and nothing more will be charged.`,
+      "",
+      "The license is still yours and every block you installed keeps working. To get new blocks again, add a year of updates (the key stays the same):",
+      `${siteUrl()}/checkout/${update}`,
     ].join("\n"),
   );
 }
 
 /** 續扣失敗（第一次）：請客戶換卡。寬限期內授權照常可用。 */
 export function sendPaymentFailed(license: License) {
+  const what = isBuyoutWithUpdates(license.plan) ? "another year of updates on" : "your";
   return send(
     [license.email],
     "Your SunUI Pro payment did not go through",
     [
-      `We could not charge ${termPrice(license)} for your SunUI ${PLAN_NAME[license.plan]} subscription (${license.display}).`,
+      `We could not charge ${termPrice(license)} for ${what} SunUI ${PLAN_NAME[license.plan]}${isBuyoutWithUpdates(license.plan) ? "" : " subscription"} (${license.display}).`,
       "",
       "Pro keeps working for 7 more days while we try again. To avoid an interruption, update your card:",
       manageUrl(),

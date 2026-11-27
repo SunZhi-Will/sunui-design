@@ -4,16 +4,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   addTerm,
-  buyoutOnSale,
+  isBuyoutWithUpdates,
   isPlan,
   isSubscription,
   isTeamPlan,
+  isUpdatePlan,
   licenseSummary,
   planOnSale,
   planUsd,
   prices,
   pricesTwd,
   termOf,
+  updatePlanFor,
 } from "../lib/site.ts";
 
 test("monthly, yearly and teamYearly are plans, unknown names are not", () => {
@@ -41,32 +43,50 @@ test("team plans and billing terms", () => {
   assert.equal(addTerm("teamYearly", from).toISOString(), "2027-11-15T03:00:00.000Z");
 });
 
-test("one-time licenses are sold only until the founding window closes (2027-01-12 Taipei)", () => {
+test("only Founding has a sales window; one-time Pro and Team stay on sale", () => {
   const before = new Date("2027-01-11T15:59:59.000Z"); // 2027-01-11 23:59:59 Taipei
   const after = new Date("2027-01-11T16:00:00.000Z"); // 2027-01-12 00:00 Taipei
-  assert.equal(buyoutOnSale(before), true);
-  assert.equal(buyoutOnSale(after), false);
-  for (const plan of ["pro", "team", "founding"] as const) {
-    assert.equal(planOnSale(plan, before), true);
-    assert.equal(planOnSale(plan, after), false);
-  }
-  for (const plan of ["monthly", "yearly", "teamYearly"] as const) {
-    assert.equal(planOnSale(plan, before), true);
-    assert.equal(planOnSale(plan, after), true);
-  }
-  // Founding 開賣前不能買，Pro 買斷可以
   const early = new Date("2026-11-20T00:00:00.000Z");
   assert.equal(planOnSale("founding", early), false);
-  assert.equal(planOnSale("pro", early), true);
+  assert.equal(planOnSale("founding", before), true);
+  assert.equal(planOnSale("founding", after), false);
+  for (const plan of ["pro", "team", "monthly", "yearly", "teamYearly", "proUpdate", "teamUpdate"] as const) {
+    assert.equal(planOnSale(plan, after), true);
+  }
 });
 
-test("the agent summary drops one-time prices after the window closes", () => {
+test("one-time Pro and Team carry a year of updates; Founding is lifetime", () => {
+  assert.equal(isBuyoutWithUpdates("pro"), true);
+  assert.equal(isBuyoutWithUpdates("team"), true);
+  assert.equal(isBuyoutWithUpdates("founding"), false);
+  assert.equal(isBuyoutWithUpdates("yearly"), false);
+  assert.equal(updatePlanFor("pro"), "proUpdate");
+  assert.equal(updatePlanFor("team"), "teamUpdate");
+  assert.equal(updatePlanFor("founding"), null);
+  assert.equal(isUpdatePlan("proUpdate"), true);
+  assert.equal(isUpdatePlan("pro"), false);
+  // 更新續購不是訂閱：不會被自動續扣的排程撿到
+  assert.equal(isSubscription("proUpdate"), false);
+  const from = new Date("2026-11-27T03:00:00.000Z");
+  assert.equal(addTerm("pro", from).toISOString(), "2027-11-27T03:00:00.000Z");
+  assert.equal(addTerm("proUpdate", from).toISOString(), "2027-11-27T03:00:00.000Z");
+});
+
+test("update renewal is cheaper than buying again and than a year of subscription", () => {
+  assert.ok(prices.proUpdate < prices.pro && prices.proUpdate < prices.yearly);
+  assert.ok(prices.teamUpdate < prices.team && prices.teamUpdate < prices.teamYearly);
+  assert.ok(pricesTwd.proUpdate < pricesTwd.pro && pricesTwd.teamUpdate < pricesTwd.team);
+});
+
+test("the agent summary describes the year of updates and Founding only while it is open", () => {
   const open = licenseSummary(new Date("2026-12-01T00:00:00.000Z"));
   const closed = licenseSummary(new Date("2027-02-01T00:00:00.000Z"));
   assert.match(open, /\$129/);
+  assert.match(open, /year of new blocks/);
   assert.match(open, /Founding/);
-  assert.doesNotMatch(closed, /\$129|Founding|One-time/);
-  assert.match(closed, /\$299\/year/);
+  assert.match(closed, /\$129/);
+  assert.match(closed, /\$79/);
+  assert.doesNotMatch(closed, /Founding/);
 });
 
 test("every plan has a USD and a TWD price", () => {

@@ -30,6 +30,10 @@ type Copy = {
   termsLink: string;
   /** 幣別選擇：新台幣走 SHOPLINE，美金走 Polar */
   payWith: { label: string; twd: string; twdHint: string; usd: string; usdHint: string };
+  /** 新台幣買斷的付款方式：刷卡（更新到期自動續購）或其他方式（不續購） */
+  method: { label: string; card: string; cardHint: (renew: string) => string; other: string; otherHint: string };
+  /** 刷卡買斷的自動續購揭露 */
+  buyoutRenewNote: (price: string, renew: string, date: string) => string;
   /** 選美金時，價格下方的說明 */
   chargedInUsd: string;
   /** 定價頁：兩種幣別都能付時的說明 */
@@ -56,7 +60,7 @@ type Copy = {
   terms: string;
   secure: string;
   secureUsd: string;
-  errors: { email: string; closed: string; soldOut: string; upstream: string; rate: string; alreadySubscribed: string; card: string };
+  errors: { email: string; closed: string; soldOut: string; upstream: string; rate: string; alreadySubscribed: string; card: string; noBuyout: string };
   /** 新台幣訂閱的內嵌式刷卡頁（SHOPLINE SDK，綁卡並付款） */
   card: {
     metaTitle: string;
@@ -119,6 +123,11 @@ type Copy = {
     perksTitle: string;
     billingTitle: string;
     lifetimeNote: string;
+    /** 附一年更新的買斷（Pro / Team）：更新到哪天、結束後怎麼再買一年 */
+    updatesUntil: (date: string, price: string) => string;
+    updatesEnded: (date: string, price: string) => string;
+    renewUpdates: string;
+    updatesRenews: (date: string, price: string) => string;
   };
   done: {
     title: string;
@@ -152,16 +161,27 @@ type Copy = {
 const en: Copy = {
   metaTitle: "Checkout",
   back: "Back to pricing",
-  planName: { founding: "Founding member", pro: "Pro", team: "Team", monthly: "Pro monthly", yearly: "Pro yearly", teamYearly: "Team yearly" },
+  planName: { founding: "Founding member", pro: "Pro", team: "Team", monthly: "Pro monthly", yearly: "Pro yearly", teamYearly: "Team yearly", proUpdate: "Pro updates, 1 more year", teamUpdate: "Team updates, 1 more year" },
   planNote: {
     founding: "Lifetime Pro at the founding price. Limited seats.",
-    pro: "One-time payment. All Pro blocks and future updates.",
-    team: "One-time payment, 5 license keys (one per developer). All Pro blocks and future updates.",
+    pro: "One-time payment, yours forever. Every Pro block, plus new blocks and updates for a year.",
+    team: "One-time payment, 5 license keys (one per developer), yours forever. New blocks and updates for a year.",
     monthly: "Pro for 1 developer, billed every month until you cancel.",
     yearly: "Pro for 1 developer, billed every year until you cancel.",
     teamYearly: "Pro for 5 developers, 5 license keys (one each), billed every year until you cancel.",
+    proUpdate: "Another year of new Pro blocks and updates for your license. Charged once, never automatically. Same key.",
+    teamUpdate: "Another year of new Pro blocks and updates for all 5 Team keys. Charged once, never automatically. Same keys.",
   },
   renewHint: "Subscribed before? Use the same email and you keep the same key. Nothing to change in your project.",
+  method: {
+    label: "Payment method",
+    card: "Credit card",
+    cardHint: (renew) => `Next year of updates renews automatically at ${renew}. Turn it off anytime.`,
+    other: "Installments, ATM transfer, Apple Pay, LINE Pay, JKOPay or zingla",
+    otherHint: "Pay once. No automatic renewal; we email you before the year of updates ends.",
+  },
+  buyoutRenewNote: (price, renew, date) =>
+    `${price} today. The license is yours forever. On ${date} the next year of new blocks and updates renews automatically at ${renew}, and every year after that, until you turn it off. We email you 7 days before each charge. Turn it off anytime from your account page; nothing you have stops working.`,
   autoRenewNote: (price, period, date) =>
     `Renews automatically: ${price} today, then ${price} every ${period} starting ${date}, until you cancel. We email you 7 days before each charge. Cancel anytime from your account page; Pro stays active until the end of the period you paid for. No partial refunds.`,
   subscribe: {
@@ -213,6 +233,7 @@ const en: Copy = {
     upstream: "The payment page could not be opened. Please try again in a moment.",
     rate: "Too many attempts. Please try again later.",
     alreadySubscribed: "This email already has a subscription that renews automatically. Manage it from your account page instead of buying a second one.",
+    noBuyout: "This email has no one-time Pro or Team license with a year of updates to extend. Use the email you bought with, or buy Pro first. Founding and older lifetime licenses already include every update.",
     card: "The card payment did not go through. Check the card details and try again, or use another card.",
   },
   card: {
@@ -275,19 +296,23 @@ const en: Copy = {
     perksTitle: "Included with your plan",
     billingTitle: "Billing and renewal",
     lifetimeNote: "Lifetime license. Nothing to renew, and every future Pro block is included.",
+    updatesUntil: (date, price) => `Yours forever. New blocks and updates are included until ${date}. After that, another year is ${price}, charged once and never automatically.`,
+    updatesEnded: (date, price) => `Yours forever, and installed blocks keep working. The year of updates ended on ${date}; add another year for ${price}, charged once.`,
+    renewUpdates: "Add a year of updates",
+    updatesRenews: (date, price) => `Yours forever. The next year of updates renews automatically on ${date} at ${price}. Turn it off anytime below.`,
   },
   done: {
     title: "You are in",
-    renewedTitle: "Subscription renewed",
+    renewedTitle: "Renewal complete",
     seatsTitle: "5 license keys, one per developer",
     seatsBody: "Give each person their own key. If someone leaves, contact us and we replace just that key.",
     seatLabel: (n) => `Seat ${n}`,
     seatPlaceholder: "<your seat key>",
-    renewedBody: (date) => `Your license now runs until ${date}. The key stays the same, so there is nothing to change in your project.`,
+    renewedBody: (date) => `New blocks and updates now run until ${date}. The key stays the same, so there is nothing to change in your project.`,
     subscriptionUntil: (date) => `Next renewal on ${date}. We email you a week before; cancel anytime from your account page.`,
     pendingTitle: "Confirming your payment",
     pendingBody: "This usually takes a few seconds. Keep this page open.",
-    pendingSlow: "Still waiting for the payment confirmation. If you were charged, your key will appear here and in your email shortly.",
+    pendingSlow: "Still waiting for the payment confirmation. If you were charged, your key will appear here and in your email shortly. Chose ATM transfer? Transfer within 3 days to the account SHOPLINE showed you; we email your key as soon as it arrives.",
     paidBody: "Your SunUI Pro license is ready.",
     keyLabel: "License key",
     copy: "Copy",
@@ -308,16 +333,27 @@ const en: Copy = {
 const zhTW: Copy = {
   metaTitle: "結帳",
   back: "回到定價",
-  planName: { founding: "創始會員", pro: "Pro", team: "Team", monthly: "Pro 月訂", yearly: "Pro 年訂", teamYearly: "Team 年訂" },
+  planName: { founding: "創始會員", pro: "Pro", team: "Team", monthly: "Pro 月訂", yearly: "Pro 年訂", teamYearly: "Team 年訂", proUpdate: "Pro 更新再一年", teamUpdate: "團隊更新再一年" },
   planNote: {
     founding: "以創始價取得終身 Pro，名額有限。",
-    pro: "一次付清，含全部 Pro 區塊與之後的更新。",
-    team: "一次付清，5 把授權碼，每位開發者一把，含全部 Pro 區塊與之後的更新。",
+    pro: "一次付清，永久擁有。含全部 Pro 區塊，以及一年內的新區塊與更新。",
+    team: "一次付清，5 把授權碼，每位開發者一把，永久擁有。含一年內的新區塊與更新。",
     monthly: "Pro，1 位開發者，每月自動扣款直到取消。",
     yearly: "Pro，1 位開發者，每年自動扣款直到取消。",
     teamYearly: "Pro，5 位開發者，5 把授權碼各用一把，每年自動扣款直到取消。",
+    proUpdate: "為你的授權再加一年的新區塊與更新。只扣這一次，不會自動扣款，授權碼不變。",
+    teamUpdate: "為團隊 5 把授權碼再加一年的新區塊與更新。只扣這一次，不會自動扣款，授權碼不變。",
   },
   renewHint: "以前訂閱過嗎？用同一個 email 購買，授權碼不變，專案裡不用改任何設定。",
+  method: {
+    label: "付款方式",
+    card: "信用卡",
+    cardHint: (renew) => `一年後自動續購更新 ${renew}，可隨時關閉。`,
+    other: "信用卡分期、ATM 轉帳、Apple Pay、LINE Pay、街口、中租 zingla",
+    otherHint: "只付這一次，不自動續購；更新期結束前寄信提醒。",
+  },
+  buyoutRenewNote: (price, renew, date) =>
+    `今天付 ${price}，授權永久是你的。${date} 起會自動續購下一年的新區塊與更新 ${renew}，之後每年一次，直到你關閉為止。每次扣款前 7 天寄信通知，隨時可以在帳戶頁關閉，關閉後已有的全部照常可用。`,
   autoRenewNote: (price, period, date) =>
     `自動續扣：今天付 ${price}，從 ${date} 起每${period === "year" ? "年" : "月"}扣 ${price}，直到你取消為止。每次扣款前 7 天會寄信通知。隨時可以在帳戶頁取消，取消後用到已付期間結束，不按比例退款。`,
   subscribe: {
@@ -369,6 +405,7 @@ const zhTW: Copy = {
     upstream: "付款頁開不起來，請稍後再試。",
     rate: "嘗試次數太多，請稍後再試。",
     alreadySubscribed: "這個 email 已經有自動續扣中的訂閱，不用再買一份，到帳戶頁管理即可。",
+    noBuyout: "這個 email 沒有可以續購更新的 Pro 或團隊買斷授權。請用購買時的 email，或先購買 Pro。創始會員與較早的終身授權已經包含所有更新。",
     card: "刷卡沒有成功。請確認卡片資料後再試一次，或換一張卡。",
   },
   card: {
@@ -431,19 +468,23 @@ const zhTW: Copy = {
     perksTitle: "你的方案包含",
     billingTitle: "帳單與續訂",
     lifetimeNote: "終身授權，不需要續訂，之後所有新的 Pro 區塊都包含在內。",
+    updatesUntil: (date, price) => `永久擁有。${date} 前的新區塊與更新都包含在內，之後想要再一年是 ${price}，只扣一次，不會自動扣款。`,
+    updatesEnded: (date, price) => `永久擁有，已安裝的區塊照常可用。一年更新期已在 ${date} 結束，想要新區塊可以用 ${price} 再加一年，只扣一次。`,
+    renewUpdates: "再加一年更新",
+    updatesRenews: (date, price) => `永久擁有。下一年的更新會在 ${date} 自動續購 ${price}，可以在下方隨時關閉。`,
   },
   done: {
     title: "購買完成",
-    renewedTitle: "續訂完成",
+    renewedTitle: "延長完成",
     seatsTitle: "5 把授權碼，每位開發者一把",
     seatsBody: "請分給每位成員各自一把。有人離職時聯絡我們，只換掉那一把，其他人不受影響。",
     seatLabel: (n) => `席位 ${n}`,
     seatPlaceholder: "<你的席位授權碼>",
-    renewedBody: (date) => `授權已延長到 ${date}。授權碼不變，專案裡不用改任何設定。`,
+    renewedBody: (date) => `新區塊與更新已延長到 ${date}。授權碼不變，專案裡不用改任何設定。`,
     subscriptionUntil: (date) => `下次扣款日 ${date}，扣款前一週會寄信通知，隨時可以在帳戶頁取消。`,
     pendingTitle: "正在確認付款",
     pendingBody: "通常只要幾秒，請不要關閉這個頁面。",
-    pendingSlow: "還在等付款確認。如果已經扣款，授權碼很快會出現在這裡和你的信箱。",
+    pendingSlow: "還在等付款確認。如果已經扣款，授權碼很快會出現在這裡和你的信箱。選了 ATM 轉帳嗎？請在 3 天內轉到 SHOPLINE 頁面上的帳號，入帳後會立刻把授權碼寄到你的信箱。",
     paidBody: "你的 SunUI Pro 授權已經可以使用。",
     keyLabel: "授權碼",
     copy: "複製",
@@ -465,16 +506,27 @@ const zhCN: Copy = {
   ...zhTW,
   metaTitle: "结账",
   back: "回到定价",
-  planName: { founding: "创始会员", pro: "Pro", team: "Team", monthly: "Pro 月付", yearly: "Pro 年付", teamYearly: "Team 年付" },
+  planName: { founding: "创始会员", pro: "Pro", team: "Team", monthly: "Pro 月付", yearly: "Pro 年付", teamYearly: "Team 年付", proUpdate: "Pro 更新再一年", teamUpdate: "团队更新再一年" },
   planNote: {
     founding: "以创始价获得终身 Pro，名额有限。",
-    pro: "一次付清，含全部 Pro 区块与之后的更新。",
-    team: "一次付清，5 把授权码，每位开发者一把，含全部 Pro 区块与之后的更新。",
+    pro: "一次付清，永久拥有。含全部 Pro 区块，以及一年内的新区块与更新。",
+    team: "一次付清，5 把授权码，每位开发者一把，永久拥有。含一年内的新区块与更新。",
     monthly: "Pro，1 位开发者，每月自动扣费直到取消。",
     yearly: "Pro，1 位开发者，每年自动扣费直到取消。",
     teamYearly: "Pro，5 位开发者，5 把授权码各用一把，每年自动扣费直到取消。",
+    proUpdate: "为你的许可再加一年的新区块与更新。只扣这一次，不会自动扣费，授权码不变。",
+    teamUpdate: "为团队 5 把授权码再加一年的新区块与更新。只扣这一次，不会自动扣费，授权码不变。",
   },
   renewHint: "以前订阅过？用同一个 email 购买，授权码不变，项目里不用改任何设置。",
+  method: {
+    label: "付款方式",
+    card: "信用卡",
+    cardHint: (renew) => `一年后自动续购更新 ${renew}，可随时关闭。`,
+    other: "信用卡分期、ATM 转账、Apple Pay、LINE Pay、街口、中租 zingla",
+    otherHint: "只付这一次，不自动续购；更新期结束前发邮件提醒。",
+  },
+  buyoutRenewNote: (price, renew, date) =>
+    `今天支付 ${price}，许可永久归你。${date} 起会自动续购下一年的新区块与更新 ${renew}，之后每年一次，直到你关闭为止。每次扣费前 7 天发邮件通知，随时可以在账户页关闭，关闭后已有的全部照常可用。`,
   autoRenewNote: (price, period, date) =>
     `自动续费：今天支付 ${price}，从 ${date} 起每${period === "year" ? "年" : "月"}扣 ${price}，直到你取消为止。每次扣费前 7 天会发邮件通知。随时可以在账户页取消，取消后用到已付期间结束，不按比例退款。`,
   subscribe: {
@@ -525,6 +577,7 @@ const zhCN: Copy = {
     upstream: "付款页打不开，请稍后再试。",
     rate: "尝试次数太多，请稍后再试。",
     alreadySubscribed: "这个 email 已经有自动续费中的订阅，不用再买一份，到账户页管理即可。",
+    noBuyout: "这个 email 没有可以续购更新的 Pro 或团队买断许可。请用购买时的 email，或先购买 Pro。创始会员与较早的终身许可已经包含所有更新。",
     card: "刷卡没有成功。请确认卡片信息后再试一次，或换一张卡。",
   },
   card: {
@@ -587,19 +640,23 @@ const zhCN: Copy = {
     perksTitle: "你的方案包含",
     billingTitle: "账单与续订",
     lifetimeNote: "终身授权，无需续订，以后所有新的 Pro 区块都包含在内。",
+    updatesUntil: (date, price) => `永久拥有。${date} 前的新区块与更新都包含在内，之后想要再一年是 ${price}，只扣一次，不会自动扣费。`,
+    updatesEnded: (date, price) => `永久拥有，已安装的区块照常可用。一年更新期已在 ${date} 结束，想要新区块可以用 ${price} 再加一年，只扣一次。`,
+    renewUpdates: "再加一年更新",
+    updatesRenews: (date, price) => `永久拥有。下一年的更新会在 ${date} 自动续购 ${price}，可以在下方随时关闭。`,
   },
   done: {
     title: "购买完成",
-    renewedTitle: "续订完成",
+    renewedTitle: "延长完成",
     seatsTitle: "5 把授权码，每位开发者一把",
     seatsBody: "请分给每位成员各自一把。有人离职时联系我们，只换掉那一把，其他人不受影响。",
     seatLabel: (n) => `席位 ${n}`,
     seatPlaceholder: "<你的席位授权码>",
-    renewedBody: (date) => `授权已延长到 ${date}。授权码不变，项目里不用改任何设置。`,
+    renewedBody: (date) => `新区块与更新已延长到 ${date}。授权码不变，项目里不用改任何设置。`,
     subscriptionUntil: (date) => `下次扣费日 ${date}，扣费前一周会发邮件通知，随时可以在账户页取消。`,
     pendingTitle: "正在确认付款",
     pendingBody: "通常只要几秒，请不要关闭这个页面。",
-    pendingSlow: "还在等付款确认。如果已经扣款，授权码很快会出现在这里和你的邮箱。",
+    pendingSlow: "还在等付款确认。如果已经扣款，授权码很快会出现在这里和你的邮箱。选了 ATM 转账吗？请在 3 天内转到 SHOPLINE 页面上的账号，入账后会立刻把授权码发到你的邮箱。",
     paidBody: "你的 SunUI Pro 授权已经可以使用。",
     keyLabel: "授权码",
     copy: "复制",
@@ -620,16 +677,27 @@ const zhCN: Copy = {
 const ja: Copy = {
   metaTitle: "お支払い",
   back: "料金ページに戻る",
-  planName: { founding: "ファウンディングメンバー", pro: "Pro", team: "Team", monthly: "Pro 月額", yearly: "Pro 年額", teamYearly: "Team 年額" },
+  planName: { founding: "ファウンディングメンバー", pro: "Pro", team: "Team", monthly: "Pro 月額", yearly: "Pro 年額", teamYearly: "Team 年額", proUpdate: "Pro アップデート 1 年延長", teamUpdate: "チーム アップデート 1 年延長" },
   planNote: {
     founding: "創設価格で生涯 Pro。席数限定。",
-    pro: "買い切り。すべての Pro ブロックと今後のアップデート。",
-    team: "買い切り、ライセンスキー 5 本（開発者 1 名につき 1 本）。すべての Pro ブロックと今後のアップデート。",
+    pro: "買い切りでずっと使える。すべての Pro ブロックと、1 年間の新しいブロックとアップデート。",
+    team: "買い切り、ライセンスキー 5 本（開発者 1 名につき 1 本）でずっと使える。1 年間の新しいブロックとアップデート。",
     monthly: "開発者 1 名の Pro。停止するまで毎月請求します。",
     yearly: "開発者 1 名の Pro。停止するまで毎年請求します。",
     teamYearly: "開発者 5 名の Pro。ライセンスキー 5 本（1 名につき 1 本）。停止するまで毎年請求します。",
+    proUpdate: "お持ちのライセンスに新しいブロックとアップデートをもう 1 年。請求は 1 回だけで自動更新はありません。キーはそのままです。",
+    teamUpdate: "チームの 5 本のキーに新しいブロックとアップデートをもう 1 年。請求は 1 回だけで自動更新はありません。キーはそのままです。",
   },
   renewHint: "以前登録していましたか？同じメールアドレスで購入すればキーはそのままです。プロジェクト側の変更は不要です。",
+  method: {
+    label: "お支払い方法",
+    card: "クレジットカード",
+    cardHint: (renew) => `1 年後にアップデートを ${renew} で自動更新。いつでも停止できます。`,
+    other: "カード分割払い、ATM 振込、Apple Pay、LINE Pay、街口、中租 zingla",
+    otherHint: "1 回だけのお支払い。自動更新はなく、アップデート期間の終了前にメールでお知らせします。",
+  },
+  buyoutRenewNote: (price, renew, date) =>
+    `本日 ${price}。ライセンスはずっとあなたのものです。${date} に翌年の新しいブロックとアップデートを ${renew} で自動更新し、停止するまで毎年続きます。各請求の 7 日前にメールでお知らせし、アカウントページからいつでも停止できます。停止しても手元のものはすべて使えます。`,
   autoRenewNote: (price, period, date) =>
     `自動更新：本日 ${price}、${date} から${period === "year" ? "毎年" : "毎月"} ${price} を、停止するまで請求します。各請求の 7 日前にメールでお知らせします。アカウントページからいつでも停止でき、停止後も支払い済みの期間の終わりまで使えます。日割りの返金はありません。`,
   subscribe: {
@@ -681,6 +749,7 @@ const ja: Copy = {
     upstream: "支払いページを開けませんでした。しばらくしてからもう一度お試しください。",
     rate: "試行回数が多すぎます。しばらくしてからお試しください。",
     alreadySubscribed: "このメールアドレスにはすでに自動更新中のサブスクリプションがあります。2 つ目を購入せず、アカウントページから管理してください。",
+    noBuyout: "このメールアドレスには、アップデートを延長できる Pro または Team の買い切りライセンスがありません。購入時のメールアドレスを使うか、先に Pro を購入してください。創設メンバーと以前の生涯ライセンスはすべてのアップデートを含みます。",
     card: "カード決済が完了しませんでした。カード情報を確認してもう一度お試しいただくか、別のカードをご利用ください。",
   },
   card: {
@@ -743,6 +812,10 @@ const ja: Copy = {
     perksTitle: "プランに含まれるもの",
     billingTitle: "請求と更新",
     lifetimeNote: "生涯ライセンスです。更新は不要で、今後の Pro ブロックもすべて含まれます。",
+    updatesUntil: (date, price) => `ずっとあなたのものです。${date} までの新しいブロックとアップデートを含みます。その後もう 1 年は ${price}（1 回だけの請求、自動更新なし）。`,
+    updatesEnded: (date, price) => `ずっとあなたのもので、インストール済みのブロックはそのまま使えます。アップデート期間は ${date} に終了しました。${price} でもう 1 年追加できます（1 回だけの請求）。`,
+    renewUpdates: "アップデートを 1 年追加",
+    updatesRenews: (date, price) => `ずっとあなたのものです。翌年のアップデートは ${date} に ${price} で自動更新されます。下からいつでも停止できます。`,
   },
   done: {
     title: "購入が完了しました",
@@ -751,11 +824,11 @@ const ja: Copy = {
     seatsBody: "メンバーごとに 1 本ずつ渡してください。退職者が出たらご連絡ください。その 1 本だけを差し替え、他の人には影響しません。",
     seatLabel: (n) => `シート ${n}`,
     seatPlaceholder: "<あなたのシートのキー>",
-    renewedBody: (date) => `ライセンスは ${date} まで延長されました。キーは変わらないので、プロジェクト側の変更は不要です。`,
+    renewedBody: (date) => `新しいブロックとアップデートは ${date} まで延長されました。キーは変わらないので、プロジェクト側の変更は不要です。`,
     subscriptionUntil: (date) => `次回の更新日は ${date} です。1 週間前にメールでお知らせし、アカウントページからいつでも停止できます。`,
     pendingTitle: "お支払いを確認しています",
     pendingBody: "通常は数秒で終わります。このページを開いたままにしてください。",
-    pendingSlow: "お支払いの確認を待っています。請求済みの場合、まもなくこことメールにキーが表示されます。",
+    pendingSlow: "お支払いの確認を待っています。請求済みの場合、まもなくこことメールにキーが表示されます。ATM 振込を選んだ場合は、SHOPLINE の画面に表示された口座へ 3 日以内に振り込んでください。入金を確認したらすぐにキーをメールでお送りします。",
     paidBody: "SunUI Pro ライセンスの準備ができました。",
     keyLabel: "ライセンスキー",
     copy: "コピー",

@@ -10,6 +10,7 @@ import { clientIp } from "@/lib/license";
 import { notifyOwner, sendLicenseEmail } from "@/lib/mailer";
 import {
   attachSession,
+  buyoutLicenseFor,
   createOrder,
   foundingSold,
   fulfillOrder,
@@ -30,7 +31,7 @@ import {
   shoplineCustomerRef,
   shoplineRecurringReady,
 } from "@/lib/shopline";
-import { foundingWindow, isPlan, isSubscription, planOnSale } from "@/lib/site";
+import { foundingWindow, isBuyoutWithUpdates, isPlan, isSubscription, isUpdatePlan, planOnSale } from "@/lib/site";
 
 export type CheckoutState = { error?: string };
 
@@ -51,6 +52,8 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const plan = String(formData.get("plan") ?? "");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const currency = formData.get("currency") === "usd" ? "usd" : "twd";
+  // 新台幣買斷選刷卡：綁卡付款，更新到期自動續購。內嵌式 SDK 沒設定好時改走導轉式（不續購）
+  const wantsCard = formData.get("method") !== "other";
 
   // 選的幣別要真的可以用（SHOPLINE 收新台幣、Polar 收美金）
   // 買斷 2027-01-12 停賣、Founding 只在開賣期間（planOnSale）
@@ -58,6 +61,8 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const provider = providerFor(currency);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: t.email };
   if (plan === "founding" && (await foundingSold()) >= foundingWindow.seats) return { error: t.soldOut };
+  // 更新續購：這個 email 要有附更新期的 Pro / Team 買斷授權，不然付了錢也沒有東西可以延長
+  if (isUpdatePlan(plan) && !(await buyoutLicenseFor(email, plan).catch(() => null))) return { error: t.noBuyout };
   // 月訂、年訂會自動續扣：新台幣要能綁卡（內嵌式 SDK），而且同一個 email 不能同時有兩份自動扣款
   if (isSubscription(plan)) {
     if (provider === "shopline" && !shoplineRecurringReady()) return { error: t.closed };
@@ -66,9 +71,10 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const ip = clientIp(new Request("http://x", { headers: await headers() }));
   if (await rateLimited(ip)) return { error: t.rate };
 
+  const bindCard = provider === "shopline" && isBuyoutWithUpdates(plan) && wantsCard && shoplineRecurringReady();
   let order;
   try {
-    order = await createOrder(plan, email, { provider });
+    order = await createOrder(plan, email, { provider, bindCard });
   } catch {
     return { error: t.upstream };
   }
@@ -84,7 +90,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   if (provider === "shopline" ? devCheckout() : devPolar()) {
     const issued = await fulfillOrder(order, "", process.env.SUNUI_ADMIN_TOKEN ?? "dev-secret");
     // 訂閱：假裝綁好卡 / 建好 Polar 訂閱，續扣流程（cron、/account）在本機也能走一遍
-    if (issued && isSubscription(plan)) {
+    if (issued && (isSubscription(plan) || bindCard)) {
       if (provider === "shopline") {
         await linkShoplineCustomer(issued.licenseId, await shoplineCustomerRef(email), { customerId: "dev", instrumentId: `dev_${order.id}` });
       } else {
@@ -105,8 +111,8 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
     redirect(polar.url);
   }
 
-  // 新台幣訂閱：導轉式不能綁卡，改到內嵌式刷卡頁
-  if (isSubscription(plan)) redirect(`/checkout/card?o=${order.id}`);
+  // 新台幣訂閱、刷卡買斷：導轉式不能綁卡，改到內嵌式刷卡頁
+  if (isSubscription(plan) || bindCard) redirect(`/checkout/card?o=${order.id}`);
 
   const session = await createCheckoutSession(order, ip, locale === "zh-TW" || locale === "zh-CN" ? "zh-TW" : "en");
   if (!session.ok) return { error: t.upstream };
@@ -126,7 +132,7 @@ export async function payWithCard(orderId: string, paySession: string): Promise<
   const [cookieId, viewToken] = ((await cookies()).get(ORDER_COOKIE)?.value ?? "").split(".");
   const order = await getOrder(orderId).catch(() => null);
   if (!order || cookieId !== order.id || !viewToken || viewToken !== order.viewToken) return { error: t.closed };
-  if (order.status !== "pending" || order.provider !== "shopline" || !isSubscription(order.plan)) return { done: order.status === "paid" };
+  if (order.status !== "pending" || order.provider !== "shopline" || !(isSubscription(order.plan) || order.bindCard)) return { done: order.status === "paid" };
   if (typeof paySession !== "string" || paySession.length === 0 || paySession.length > 16_000) return { error: t.card };
 
   const ip = clientIp(new Request("http://x", { headers: await headers() }));

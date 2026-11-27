@@ -26,7 +26,18 @@ import { decryptLicenseKey, displayKey, encryptLicenseKey, generateLicenseKey, h
 import { hashToStrings, pipeline, randomHex, sha256, type RedisCommand } from "./redis";
 import type { WebhookIds } from "./shopline-core";
 import { ORDER_PATTERN } from "./shopline-core";
-import { addTerm, isSubscription, isTeamPlan, prices, pricesTwd, type Plan } from "./site";
+import {
+  addTerm,
+  isBuyoutWithUpdates,
+  isSubscription,
+  isTeamPlan,
+  isUpdatePlan,
+  prices,
+  pricesTwd,
+  updatePlanFor,
+  type Plan,
+  type UpdatePlan,
+} from "./site";
 import { licenseExpired } from "./subscription-core";
 
 /** 完成頁只對「發起結帳的那個瀏覽器」顯示授權碼：cookie 存訂單編號與 viewToken。 */
@@ -56,6 +67,8 @@ export type Order = {
   periodEnd?: string;
   /** 自動續扣產生的訂單（不是客戶自己結帳的） */
   recurring?: boolean;
+  /** 新台幣買斷選了刷卡：內嵌式綁卡付款，更新到期自動續購 */
+  bindCard?: boolean;
   /** Team：每個席位一把授權碼，依席位順序（licenseId / keyEnc 是第 1 席，向下相容） */
   licenseIds?: string[];
   /** Team：所有席位授權碼的加密 JSON 陣列 */
@@ -131,6 +144,28 @@ async function subscriptionKey(email: string) {
   return `licsub:${(await sha256(`licsub:${email.trim().toLowerCase()}`)).slice(0, 32)}`;
 }
 
+/** email → 這個人最新一筆附更新期的買斷（Pro / Team）授權 id。更新續購延長這一把。 */
+async function buyoutKey(email: string) {
+  return `licbuy:${(await sha256(`licbuy:${email.trim().toLowerCase()}`)).slice(0, 32)}`;
+}
+
+/**
+ * 這個 email 可以續購更新的買斷授權：Pro 續購找 Pro、Team 續購找 Team 的第 1 席。
+ * 沒有、已撤銷、或是沒有更新期的終身授權（Founding、2026-11-27 以前的買斷）回 null。
+ */
+export async function buyoutLicenseFor(email: string, plan: UpdatePlan) {
+  const license = await buyoutLicenseOf(email);
+  return license && updatePlanFor(license.plan) === plan ? license : null;
+}
+
+/** 這個 email 最新一筆附更新期的買斷授權（不論 Pro 或 Team）。/account 的登入連結也用它。 */
+export async function buyoutLicenseOf(email: string) {
+  const [r] = await run([["GET", await buyoutKey(email)]]);
+  if (typeof r.result !== "string") return null;
+  const license = await getLicense(r.result);
+  return license && license.status === "active" && license.expiresAt ? license : null;
+}
+
 async function run(commands: RedisCommand[]) {
   const replies = await pipeline(commands);
   if (!replies) throw new Error("Redis is not configured");
@@ -163,6 +198,7 @@ function toOrder(raw: Record<string, string>): Order | null {
     provider: raw.provider === "polar" ? "polar" : "shopline",
     amountUsd: raw.amountUsd ? Number(raw.amountUsd) : undefined,
     recurring: raw.recurring === "1",
+    bindCard: raw.bindCard === "1",
   };
 }
 
@@ -193,7 +229,11 @@ function toLicense(raw: Record<string, string>): License | null {
   };
 }
 
-export async function createOrder(plan: Plan, email: string, options: { test?: boolean; provider?: Provider; recurring?: boolean } = {}) {
+export async function createOrder(
+  plan: Plan,
+  email: string,
+  options: { test?: boolean; provider?: Provider; recurring?: boolean; bindCard?: boolean } = {},
+) {
   const provider = options.provider ?? "shopline";
   const order: Order = {
     id: `SU${randomHex(11)}`,
@@ -208,8 +248,10 @@ export async function createOrder(plan: Plan, email: string, options: { test?: b
     viewToken: randomHex(16),
     ...(options.test ? { test: true } : {}),
     ...(options.recurring ? { recurring: true } : {}),
+    ...(options.bindCard ? { bindCard: true } : {}),
   };
-  const fields = Object.entries(order).flatMap(([k, v]) => [k, k === "test" || k === "recurring" ? "1" : String(v)]);
+  const flags = new Set(["test", "recurring", "bindCard"]);
+  const fields = Object.entries(order).flatMap(([k, v]) => [k, flags.has(k) ? "1" : String(v)]);
   await run([
     ["HSET", `order:${order.id}`, ...fields],
     ["ZADD", "orders", Date.now(), order.id],
@@ -296,11 +338,11 @@ async function licenseById(licenseId: string) {
 }
 
 /**
- * Team 年訂第 1 席以外的席位雜湊（續期、取消、扣款失敗都記在第 1 席，再同步過去）。
- * 不是 Team 年訂、或不是第 1 席時回空陣列。
+ * Team（年訂或附更新期的買斷）第 1 席以外的席位雜湊：續期、取消、扣款失敗、更新續購都記在第 1 席，再同步過去。
+ * 不是 Team、或不是第 1 席時回空陣列。
  */
 async function siblingSeatHashes(license: Pick<License, "id" | "plan" | "seat" | "orderId">) {
-  if (!isTeamPlan(license.plan) || !isSubscription(license.plan) || (license.seat ?? 1) !== 1) return [];
+  if (!isTeamPlan(license.plan) || (license.seat ?? 1) !== 1) return [];
   const order = await getOrder(license.orderId);
   const others = order ? orderLicenseIds(order).filter((id) => id !== license.id) : [];
   if (others.length === 0) return [];
@@ -330,6 +372,35 @@ export async function fulfillOrder(
   const now = nowDate.toISOString();
   const paidFields = ["status", "paid", "paidAt", now, ...(tradeId ? ["tradeId", tradeId] : [])];
   const tradeIndex: RedisCommand[] = tradeId ? [["SET", `ordertrade:${tradeId}`, order.id]] : [];
+
+  // 更新續購：延長這個人買斷授權的更新期一年（從到期日或現在，取較晚的往後加），授權碼不變。
+  // 結帳頁已經檢查過有可以續購的授權；萬一找不到（例如付款期間被撤銷），訂單照樣記成已付款並標記，留給人處理退款
+  if (isUpdatePlan(order.plan)) {
+    const target = await buyoutLicenseFor(order.email, order.plan);
+    if (!target) {
+      await run([["HSET", `order:${order.id}`, ...paidFields, "renewal", "1", "orphan", "1"], ...tradeIndex]);
+      return null;
+    }
+    const found = await licenseById(target.id);
+    if (!found) return null;
+    const current = target.expiresAt ? new Date(target.expiresAt) : nowDate;
+    const expiresAt = addTerm(order.plan, current > nowDate ? current : nowDate).toISOString();
+    const original = await getOrder(target.orderId);
+    const keyEnc = original?.keyEnc ?? "";
+    const seats = await siblingSeatHashes(target);
+    await run([
+      // 自動續購成功：重試次數歸零、扣款失敗標記清掉（和訂閱續期一樣）
+      ["HSET", `license:${found.hash}`, "expiresAt", expiresAt, "chargeFails", 0],
+      ["HDEL", `license:${found.hash}`, "remindedFor", "pastDueSince", "lastChargeAt"],
+      ...seats.flatMap((hash): RedisCommand[] => [
+        ["HSET", `license:${hash}`, "expiresAt", expiresAt],
+        ["HDEL", `license:${hash}`, "pastDueSince"],
+      ]),
+      ["HSET", `order:${order.id}`, ...paidFields, "licenseId", target.id, "renewal", "1", "periodEnd", expiresAt, ...(keyEnc ? ["keyEnc", keyEnc] : [])],
+      ...tradeIndex,
+    ]);
+    return { key: keyEnc ? await decryptLicenseKey(keyEnc, secret) : null, licenseId: target.id, renewal: true, expiresAt };
+  }
 
   if (isSubscription(order.plan)) {
     const subKey = await subscriptionKey(order.email);
@@ -368,10 +439,15 @@ export async function fulfillOrder(
     }
   }
 
+  // 到期日：訂閱是這一期結束；Pro / Team 買斷是附的一年更新期結束（之後已下載的照常可用）；Founding 沒有
   const given = options.periodEnd ? new Date(options.periodEnd) : null;
   const expiresAt = isSubscription(order.plan)
     ? (given && !Number.isNaN(given.getTime()) && given > nowDate ? given : addTerm(order.plan, nowDate)).toISOString()
-    : undefined;
+    : isBuyoutWithUpdates(order.plan)
+      ? addTerm(order.plan, nowDate).toISOString()
+      : undefined;
+  // 訂閱記在 licsub（續訂延長同一把），買斷記在 licbuy（更新續購延長同一把）
+  const ownerKey = isSubscription(order.plan) ? await subscriptionKey(order.email) : isBuyoutWithUpdates(order.plan) ? await buyoutKey(order.email) : null;
 
   // Team：每個席位一把授權碼，各自計算用量、可以單獨撤銷重發。
   // Team 年訂：每席都有同一個到期日；扣款、取消、續期都記在第 1 席，再同步到其他席位（syncSeats）
@@ -396,18 +472,18 @@ export async function fulfillOrder(
         ...(expiresAt ? ["periodEnd", expiresAt] : []),
       ],
       ...tradeIndex,
-      ...(expiresAt ? [["SET", await subscriptionKey(order.email), ids[0]] as RedisCommand] : []),
+      ...(ownerKey ? [["SET", ownerKey, ids[0]] as RedisCommand] : []),
     ]);
     return { key: keys[0], licenseId: ids[0], renewal: false, seatKeys: keys, expiresAt };
   }
 
-  const { key, license, commands }= await newLicense({ orderId: order.id, plan: order.plan, email: order.email, expiresAt }, now);
+  const { key, license, commands } = await newLicense({ orderId: order.id, plan: order.plan, email: order.email, expiresAt }, now);
   const licenseId = license.id;
   commands.push(
     ["HSET", `order:${order.id}`, ...paidFields, "licenseId", licenseId, "keyEnc", await encryptLicenseKey(key, secret), ...(expiresAt ? ["periodEnd", expiresAt] : [])],
     ...tradeIndex,
   );
-  if (expiresAt) commands.push(["SET", await subscriptionKey(order.email), licenseId]);
+  if (ownerKey) commands.push(["SET", ownerKey, licenseId]);
   if (order.plan === "founding") commands.push(["INCR", "seats:founding"]);
   await run(commands);
   return { key, licenseId, renewal: false, expiresAt };
@@ -464,10 +540,12 @@ export async function reissueLicense(licenseId: string, secret: string) {
   if (order.licenseId === old.id) orderFields.push("licenseId", license.id, "keyEnc", await encryptLicenseKey(key, secret));
   if (orderFields.length) commands.push(["HSET", `order:${order.id}`, ...orderFields]);
   // 訂閱：續約要找到新的這一把
+  // 訂閱續約、買斷的更新續購都要找到新的這一把
   if (old.expiresAt) {
-    const subKey = await subscriptionKey(old.email);
-    const [current] = await run([["GET", subKey]]);
-    if (current.result === old.id) commands.push(["SET", subKey, license.id]);
+    for (const ownerKey of [await subscriptionKey(old.email), await buyoutKey(old.email)]) {
+      const [current] = await run([["GET", ownerKey]]);
+      if (current.result === old.id) commands.push(["SET", ownerKey, license.id]);
+    }
   }
   await run(commands);
   return { key, license, old, order };
@@ -492,7 +570,8 @@ export async function refundOrder(order: Order, refunded: number | null) {
     ["HSET", `order:${order.id}`, "status", "refunded"],
     ...(order.plan === "founding" ? [["DECR", "seats:founding"] as RedisCommand] : []),
   ]);
-  if (isSubscription(order.plan) && order.licenseId) {
+  // 訂閱、更新續購：退的是一期（一年更新），到期日往回扣；買斷本身退款才撤銷授權
+  if ((isSubscription(order.plan) || isUpdatePlan(order.plan)) && order.licenseId) {
     const found = await licenseById(order.licenseId);
     if (found?.license.expiresAt) {
       const shortened = addTerm(order.plan, new Date(found.license.expiresAt), -1).toISOString();

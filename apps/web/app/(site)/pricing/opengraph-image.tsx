@@ -12,9 +12,8 @@ export default function OpengraphImage() {
   const m = getMessages("en");
   return pageOg({
     eyebrow: "Pricing",
-    // 分享圖是建置時產生的靜態圖，會一直被分享到買斷停賣之後，所以直接用訂閱的說法
-    title: m.pricing.titleSubs,
-    description: m.pricing.metaDescriptionSubs,
-    chips: [`Pro $${prices.monthly}/mo`, `$${prices.yearly}/yr`, `Team $${prices.teamYearly}/yr`],
+    title: m.pricing.title,
+    description: m.pricing.metaDescription,
+    chips: [`Pro $${prices.pro} once`, `Or $${prices.monthly}/mo`, `Team $${prices.team}`],
   });
 }

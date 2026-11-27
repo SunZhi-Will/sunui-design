@@ -8,7 +8,7 @@ import { intlLocale } from "@/lib/messages";
 import { getLicense, GRACE_MS, licenseExpired, type License } from "@/lib/orders";
 import { polarPortalUrl } from "@/lib/polar";
 import { shoplineSdkConfig } from "@/lib/shopline";
-import { isSubscription, isTeamPlan, prices, pricesTwd } from "@/lib/site";
+import { isTeamPlan, prices, pricesTwd, renewalPlan, updatePlanFor } from "@/lib/site";
 
 import { LinkForm, RenewalActions } from "./client";
 import { MemberCard } from "./member-card";
@@ -82,7 +82,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const pastDue = Boolean(!expired && license.autoRenew && license.pastDueSince);
   let status: string;
   let badge: keyof typeof t.badge | "lifetime";
+  // 附一年更新的買斷：授權永久有效（徽章寫終身），狀態寫更新到哪天、怎麼再加一年
+  const update = updatePlanFor(license.plan);
+  const updatePrice = update ? (locale === "zh-TW" ? `NT$${pricesTwd[update].toLocaleString("en-US")}` : `US$${prices[update]}`) : "";
   if (!license.expiresAt) [status, badge] = [t.lifetimeNote, "lifetime"];
+  else if (update && pastDue) [status, badge] = [t.pastDue(graceEnds), "pastDue"];
+  else if (update && license.autoRenew && !expired) [status, badge] = [t.updatesRenews(ends, price), "lifetime"];
+  else if (update) [status, badge] = [expired ? t.updatesEnded(ends, updatePrice) : t.updatesUntil(ends, updatePrice), "lifetime"];
   else if (expired) [status, badge] = [t.ended(ends), "ended"];
   else if (pastDue) [status, badge] = [t.pastDue(graceEnds), "pastDue"];
   else if (license.autoRenew) [status, badge] = [t.renews(ends, price), "active"];
@@ -178,7 +184,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             </div>
           )}
 
-          {(expired || license.autoRenew === undefined) && license.expiresAt && (
+          {/* 手動續購按鈕：沒開自動續購、或已經過期時才顯示，避免和自動扣款重複 */}
+          {update && license.expiresAt && (!license.autoRenew || expired) && (
+            <div className="border-t border-line px-6 py-6">
+              <Link href={`/checkout/${update}`} className="inline-flex h-10 items-center rounded-md px-4 text-sm font-medium btn-primary">
+                {t.renewUpdates}
+              </Link>
+            </div>
+          )}
+
+          {!update && (expired || license.autoRenew === undefined) && license.expiresAt && (
             <div className="border-t border-line px-6 py-6">
               <Link href="/pricing#subscribe" className="inline-flex h-10 items-center rounded-md px-4 text-sm font-medium btn-primary">
                 {t.resubscribe}
@@ -207,9 +222,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   );
 }
 
+/** 下一次自動扣款的金額：訂閱是同一期，刷卡買斷是一年更新。 */
 function termPrice(license: License) {
-  if (!isSubscription(license.plan)) return "";
-  return license.renewVia === "shopline" ? `NT$${pricesTwd[license.plan].toLocaleString("en-US")}` : `US$${prices[license.plan]}`;
+  const plan = renewalPlan(license.plan);
+  if (!plan) return "";
+  return license.renewVia === "shopline" ? `NT$${pricesTwd[plan].toLocaleString("en-US")}` : `US$${prices[plan]}`;
 }
 
 // 黑白灰：正常（續訂中、終身）是實心，需要處理的（扣款失敗）用粗描邊，結束類用淡色

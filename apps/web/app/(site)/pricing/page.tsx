@@ -13,7 +13,6 @@ import { checkoutCopy } from "@/lib/checkout-copy";
 import { anyCheckoutReady, paymentOptions } from "@/lib/payments";
 import { shoplineRecurringReady } from "@/lib/shopline";
 import {
-  buyoutOnSale,
   foundingState,
   foundingWindow,
   planPrice,
@@ -37,7 +36,7 @@ const PRICE_TONES = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getI18n();
-  return { title: m.pricing.metaTitle, description: buyoutOnSale() ? m.pricing.metaDescription : m.pricing.metaDescriptionSubs };
+  return { title: m.pricing.metaTitle, description: m.pricing.metaDescription };
 }
 
 // Founding member 的開賣狀態依日期變化，每小時重新產生
@@ -59,8 +58,6 @@ export default async function PricingPage() {
   const canSubscribe = (pay.twd && shoplineRecurringReady()) || pay.usd;
   // 團隊年訂的美金要另外在 Polar 建商品；還沒建時只剩新台幣
   const canSubscribeTeam = (pay.twd && shoplineRecurringReady()) || paymentOptions("teamYearly").usd;
-  // 買斷只賣到 Founding 結束（2027-01-12），之後整頁只剩訂閱
-  const buyout = buyoutOnSale();
   const proCount = getItems("pro").length;
   const freeItems = getItems("free");
   // 動效庫一組含十幾種效果，和一般 block 分開列（見 reports/免費與付費切分規劃-2026-11-05.md）
@@ -146,7 +143,9 @@ export default async function PricingPage() {
     },
   ];
 
-  const oneTimeCards: Plan[] = !buyout ? [] : [
+  // 買斷附一年更新，之後的續購價寫在卡片下方（依介面主要幣別）
+  const proUpdatePrice = planPrice("proUpdate", locale).primary;
+  const oneTimeCards: Plan[] = [
     freePlan,
     {
       name: t.pro.name,
@@ -172,7 +171,7 @@ export default async function PricingPage() {
     },
   ];
 
-  // 方案比較表：訂閱在前、買斷在後（買斷停賣後只剩前四欄）
+  // 方案比較表：免費、月訂、年訂、團隊年訂，再來是買斷的 Pro、團隊
   const cmp = t.compare;
   const v = cmp.values;
   const good = (text: string) => ({ text, good: true as const });
@@ -181,21 +180,16 @@ export default async function PricingPage() {
     { name: planName.monthly, price: monthly.primary, per: sub.perMonth },
     { name: planName.yearly, price: yearly.primary, per: sub.perYear, highlight: true },
     { name: planName.teamYearly, price: teamYearly.primary, per: sub.perYear },
-    ...(buyout
-      ? [
-          { name: t.pro.name, price: proPrice.primary },
-          { name: t.team.name, price: teamPrice.primary },
-        ]
-      : []),
+    { name: t.pro.name, price: proPrice.primary },
+    { name: t.team.name, price: teamPrice.primary },
   ];
-  // 每列：免費、月訂、年訂、團隊年訂，再加上買斷的 Pro、團隊（停賣後切掉）
-  const row = (cells: CompareRow["cells"]) => (buyout ? cells : cells.slice(0, 4));
+  const row = (cells: CompareRow["cells"]) => cells;
   // 比較好的值上色（good），每個方案都一樣的項目不進表格，放到下方「所有方案都包含」
   const compareRows: CompareRow[] = [
     { label: cmp.rows.billing, cells: row([v.free, v.monthly, v.yearly, v.yearly, v.once, v.once]) },
     { label: cmp.rows.seats, cells: row([good(v.anyone), "1", "1", good(String(prices.teamSeats)), "1", good(String(prices.teamSeats))]) },
     { label: cmp.rows.proBlocks, cells: row([false, true, true, true, true, true]) },
-    { label: cmp.rows.future, cells: row([false, v.whileActive, v.whileActive, v.whileActive, good(v.forever), good(v.forever)]) },
+    { label: cmp.rows.future, cells: row([false, v.whileActive, v.whileActive, v.whileActive, v.yearIncluded, v.yearIncluded]) },
     { label: cmp.rows.registry, cells: row([false, true, true, true, true, true]) },
     { label: cmp.rows.term, cells: row([good(v.mit), v.afterEnd, v.afterEnd, v.afterEnd, good(v.forever), good(v.forever)]) },
     { label: cmp.rows.keySwap, cells: row([false, false, false, true, false, true]) },
@@ -221,10 +215,10 @@ export default async function PricingPage() {
 
       <header className="mx-auto max-w-2xl text-center">
         <h1 className="text-4xl font-semibold tracking-[-0.03em] text-balance sm:text-6xl">
-          {buyout ? t.title : t.titleSubs}
+          {t.title}
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-lg text-pretty text-subtle">
-          {buyout ? t.lead : t.leadSubs}
+          {t.lead}
         </p>
       </header>
 
@@ -288,7 +282,9 @@ export default async function PricingPage() {
         subscription={subscriptionCards}
         oneTime={oneTimeCards}
         subscriptionNote={sub.lead}
-        oneTimeNote={t.oneTimeUntil(closesLabel)}
+        oneTimeNote={t.oneTimeNote(proUpdatePrice)}
+        // 台灣偏好買斷：繁中預設打開買斷分頁，其他語系先看訂閱
+        defaultMode={locale === "zh-TW" ? "oneTime" : "subscription"}
         labels={{
           group: t.billingToggle.label,
           subscription: t.billingToggle.subscription,

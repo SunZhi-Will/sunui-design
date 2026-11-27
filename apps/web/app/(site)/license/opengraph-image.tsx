@@ -13,6 +13,6 @@ export default function OpengraphImage() {
     eyebrow: "License",
     title: m.license.title,
     description: m.license.metaDescription,
-    chips: ["Free blocks · MIT", "Pro · monthly or yearly"],
+    chips: ["Free blocks · MIT", "Pro · one-time or subscription"],
   });
 }

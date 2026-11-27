@@ -7,7 +7,7 @@ import { checkoutCopy } from "@/lib/checkout-copy";
 import { getLocale } from "@/lib/i18n-server";
 import { clientIp } from "@/lib/license";
 import { sendAccountLink } from "@/lib/mailer";
-import { getLicense, licenseExpired, rememberShoplineCard, setAutoRenew, subscriptionLicenseFor } from "@/lib/orders";
+import { buyoutLicenseOf, getLicense, licenseExpired, rememberShoplineCard, setAutoRenew, subscriptionLicenseFor } from "@/lib/orders";
 import { setPolarCancelAtPeriodEnd } from "@/lib/polar";
 import { pipeline, sha256 } from "@/lib/redis";
 import { createCardBind, shoplineCustomerRef, unbindCard } from "@/lib/shopline";
@@ -35,7 +35,8 @@ export async function requestAccountLink(_prev: LinkState, formData: FormData): 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: t.errors.email };
   if (await rateLimited("link")) return { error: t.errors.rate };
   try {
-    const license = await subscriptionLicenseFor(email);
+    // 先找訂閱，沒有再找附更新期的買斷（看更新到哪天、再買一年）
+    const license = (await subscriptionLicenseFor(email)) ?? (await buyoutLicenseOf(email));
     if (license) {
       const token = await signAccountToken(license.id);
       if (token) {

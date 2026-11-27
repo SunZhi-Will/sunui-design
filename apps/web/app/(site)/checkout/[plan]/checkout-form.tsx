@@ -11,12 +11,15 @@ type GoogleCopy = { button: string; pending: string; loadError: string; failed: 
 export function CheckoutForm({
   plan,
   currency,
+  method = "card",
   googleClientId,
   locale,
   t,
 }: {
   plan: string;
   currency: "twd" | "usd";
+  /** 新台幣買斷：card = 內嵌式刷卡並綁卡（更新到期自動續購），other = 導轉式（分期、ATM、行動支付、零卡） */
+  method?: "card" | "other";
   /** 有設定 GOOGLE_CLIENT_ID 才顯示「用 Google 繼續」 */
   googleClientId?: string;
   locale: string;
@@ -56,6 +59,7 @@ export function CheckoutForm({
       <form action={action} className="space-y-3">
         <input type="hidden" name="plan" value={plan} />
         <input type="hidden" name="currency" value={currency} />
+        <input type="hidden" name="method" value={method} />
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">{t.emailLabel}</span>
           <input

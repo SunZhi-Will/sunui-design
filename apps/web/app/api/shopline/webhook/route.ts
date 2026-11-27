@@ -137,8 +137,8 @@ export async function POST(request: Request) {
       record(order.id, "duplicate");
       return ok({ duplicate: true });
     }
-    // 新台幣訂閱：第一期是綁卡付款，把卡接到授權上，之後由 cron 續扣
-    if (isSubscription(order.plan) && !order.recurring) {
+    // 新台幣訂閱、刷卡買斷：第一筆是綁卡付款，把卡接到授權上，之後由 cron 續扣（買斷是一年後續購更新）
+    if ((isSubscription(order.plan) || order.bindCard) && !order.recurring) {
       await linkShoplineCustomer(issued.licenseId, customerRef || (await shoplineCustomerRef(order.email)), card.instrumentId ? card : undefined);
     }
     // 只有第一次入帳會走到這裡，重送的通知不會多寄

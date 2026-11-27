@@ -1,6 +1,8 @@
 // SHOPLINE Payments。兩條路：
-// - 買斷：導轉式結帳（sessions/create，不綁卡）。請求格式照作者 VideoAligner 的 plusCheckout，已在 PostVault 用真實付款驗證過。
-// - 月訂、年訂：內嵌式 SDK 綁卡付款（payment/create，paymentBehavior = CardBindPayment），之後每一期由 SunUI 的 cron
+// - 導轉式結帳（sessions/create，不綁卡）：Founding、手動更新續購，以及買斷選「其他付款方式」。開放信用卡（含分期）、
+//   Apple Pay、LINE Pay、街口、ATM 虛擬帳號、中租 zingla（redirectPaymentMethods，可用 SHOPLINE_PAYMENT_METHODS 縮小）。
+//   請求格式照作者 VideoAligner 的 plusCheckout，已在 PostVault 用真實付款驗證過。
+// - 內嵌式 SDK 綁卡付款：月訂、年訂、Team 年訂，以及買斷選「信用卡」（一年後自動續購更新）。之後每一期由 SunUI 的 cron
 //   用存下來的卡扣款（paymentBehavior = Recurring，顧客不在場）。導轉式不能綁卡，所以訂閱一定走內嵌式。
 //   文件：docs.shoplinepayments.com/guide/quick/。SHOPLINE 只提供「用存的卡扣一次」，排程、重試、取消都是 SunUI 自己做。
 //
@@ -10,7 +12,7 @@
 
 import type { Order } from "./orders";
 import { randomHex, sha256 } from "./redis";
-import { pricesTwd, type SubscriptionPlan } from "./site";
+import { isBuyoutWithUpdates, pricesTwd, type SubscriptionPlan, type UpdatePlan } from "./site";
 import { PRODUCT_PREFIX } from "./shopline-core";
 import { siteUrl } from "./site";
 
@@ -19,11 +21,13 @@ const LIVE_BASE = "https://api.shoplinepayments.com";
 
 const PRODUCT_NAME: Record<Order["plan"], string> = {
   founding: `${PRODUCT_PREFIX} Pro Founding member (lifetime)`,
-  pro: `${PRODUCT_PREFIX} Pro (lifetime)`,
-  team: `${PRODUCT_PREFIX} Pro Team, 5 seats (lifetime)`,
+  pro: `${PRODUCT_PREFIX} Pro (one-time, 1 year of updates)`,
+  team: `${PRODUCT_PREFIX} Pro Team, 5 seats (one-time, 1 year of updates)`,
   monthly: `${PRODUCT_PREFIX} Pro, 1 month`,
   yearly: `${PRODUCT_PREFIX} Pro, 1 year`,
   teamYearly: `${PRODUCT_PREFIX} Pro Team, 5 seats, 1 year`,
+  proUpdate: `${PRODUCT_PREFIX} Pro updates, 1 more year`,
+  teamUpdate: `${PRODUCT_PREFIX} Pro Team updates, 1 more year`,
 };
 
 export function devCheckout() {
@@ -32,7 +36,47 @@ export function devCheckout() {
 
 export type SessionResult = { ok: true; url: string; sessionId?: string } | { ok: false };
 
+/** 導轉式結帳開放的付款方式（docs.shoplinepayments.com/appendix/paymentMethod/）。順序就是 SHOPLINE 頁面上的順序。 */
+const ALL_METHODS = ["CreditCard", "ApplePay", "LinePay", "JKOPay", "VirtualAccount", "ChaileaseBNPL"] as const;
+type Method = (typeof ALL_METHODS)[number];
+
+/**
+ * 這筆訂單在導轉式結帳可以用的付款方式。SHOPLINE_PAYMENT_METHODS（逗號分隔）可以只開一部分，
+ * 例如商家帳號還沒開通某種方式時。沒設定時全部開。
+ */
+export function redirectPaymentMethods(): Method[] {
+  const configured = (process.env.SHOPLINE_PAYMENT_METHODS ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter((m): m is Method => (ALL_METHODS as readonly string[]).includes(m));
+  return configured.length ? configured : [...ALL_METHODS];
+}
+
+/**
+ * 各付款方式的選項。信用卡：可分 3、6、12 期；買斷選「其他付款方式」時（刷卡一次付清已經走內嵌式綁卡），
+ * 這裡的信用卡只給分期，避免一次付清的卡沒綁到、之後不會自動續購。
+ */
+function paymentMethodOptions(order: Order, methods: Method[]) {
+  const options: Record<string, unknown> = {};
+  if (methods.includes("CreditCard")) {
+    const cardBindOffered = isBuyoutWithUpdates(order.plan) && shoplineRecurringReady();
+    options.CreditCard = { installmentCounts: cardBindOffered ? ["3", "6", "12"] : ["0", "3", "6", "12"] };
+  }
+  // ATM 虛擬帳號 3 天內轉帳（SHOPLINE 預設也是 3 天，寫明比較清楚）
+  if (methods.includes("VirtualAccount")) options.VirtualAccount = { paymentExpireTime: 4320 };
+  if (methods.includes("ChaileaseBNPL")) options.ChaileaseBNPL = { installmentCounts: ["3", "6", "12"] };
+  return options;
+}
+
 export async function createCheckoutSession(order: Order, clientIp: string, language: "zh-TW" | "en"): Promise<SessionResult> {
+  const methods = redirectPaymentMethods();
+  const result = await createSession(order, clientIp, language, methods);
+  // 商家帳號沒開通某些付款方式時 SHOPLINE 會拒絕整個請求：退回只用信用卡，不讓客戶卡在結帳頁
+  if (!result.ok && methods.length > 1) return createSession(order, clientIp, language, ["CreditCard"]);
+  return result;
+}
+
+async function createSession(order: Order, clientIp: string, language: "zh-TW" | "en", methods: Method[]): Promise<SessionResult> {
   const base = process.env.SHOPLINE_ENV === "live" ? LIVE_BASE : SANDBOX_BASE;
   const person = { lastName: "Customer", email: order.email };
   const address = { countryCode: "TW", street: "N/A" };
@@ -46,7 +90,8 @@ export async function createCheckoutSession(order: Order, clientIp: string, lang
         merchantId: process.env.SHOPLINE_MERCHANT_ID ?? "",
         apiKey: process.env.SHOPLINE_API_KEY ?? "",
         requestId: randomHex(16),
-        idempotentKey: order.id,
+        // 退回只用信用卡時是另一個請求，冪等鍵要不同
+        idempotentKey: methods.length === 1 ? `${order.id}-card` : order.id,
       },
       body: JSON.stringify({
         referenceId: order.id,
@@ -55,7 +100,8 @@ export async function createCheckoutSession(order: Order, clientIp: string, lang
         expireTime: 60,
         returnUrl: `${siteUrl()}/api/checkout/return?o=${order.id}`,
         mode: "regular",
-        allowPaymentMethodList: ["CreditCard"],
+        allowPaymentMethodList: methods,
+        paymentMethodOptions: paymentMethodOptions(order, methods),
         order: {
           products: [{ id: order.plan, name: PRODUCT_NAME[order.plan], quantity: 1, amount }],
           shipping: { shippingMethod: "Digital", carrier: "None", personalInfo: person, address },
@@ -251,7 +297,7 @@ export type RecurringResult =
 /** 續扣一期：用存下來的卡扣款，顧客不在場（Recurring + autoConfirm）。本機 dev 模式直接當成功。 */
 export async function chargeRecurring(
   order: Order,
-  plan: SubscriptionPlan,
+  plan: SubscriptionPlan | UpdatePlan,
   card: { customerId: string; instrumentId: string },
   serverIp = "127.0.0.1",
 ): Promise<RecurringResult> {

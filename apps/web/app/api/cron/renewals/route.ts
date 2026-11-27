@@ -6,6 +6,9 @@ import {
   sendSubscriptionEnded,
   sendSubscriptionEnding,
   sendUpcomingCharge,
+  sendUpdatesEnding,
+  sendUpdatesRenewalStopped,
+  sendUpdatesRenewing,
 } from "@/lib/mailer";
 import {
   chargeDue,
@@ -24,7 +27,7 @@ import {
   type License,
 } from "@/lib/orders";
 import { chargeRecurring, unbindCard } from "@/lib/shopline";
-import { isSubscription } from "@/lib/site";
+import { isBuyoutWithUpdates, renewalPlan } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 // Vercel Hobby 方案上限 60 秒（超過會讓整個部署失敗）。訂閱量大到一次跑不完時，升級方案再調高，或把扣款拆成多次
@@ -67,7 +70,7 @@ export async function GET(request: Request) {
             await unbindCard(license.slpCustomer, license.slpInstrument);
             await clearShoplineCard(license.id);
           }
-          await sendSubscriptionEnded(license);
+          await (isBuyoutWithUpdates(license.plan) ? sendUpdatesRenewalStopped(license) : sendSubscriptionEnded(license));
           result.ended += 1;
           continue;
         }
@@ -96,7 +99,17 @@ export async function GET(request: Request) {
     // 寄信失敗不影響扣款結果
   }
   for (const license of due) {
-    const send = license.autoRenew === true ? sendUpcomingCharge : license.autoRenew === false ? sendSubscriptionEnding : sendRenewalReminder;
+    // 買斷附的更新期快結束：通知「已下載的照常可用，想要新區塊可以再買一年」，不扣款
+    // 刷卡買斷：自動續購中寄「7 天後續購」，關掉了或沒綁卡寄「更新期快結束，可以自己續購」
+    const send = isBuyoutWithUpdates(license.plan)
+      ? license.autoRenew === true
+        ? sendUpdatesRenewing
+        : sendUpdatesEnding
+      : license.autoRenew === true
+        ? sendUpcomingCharge
+        : license.autoRenew === false
+          ? sendSubscriptionEnding
+          : sendRenewalReminder;
     // 寄信失敗就不標記，明天再試
     if (await send(license)) {
       await markReminded(license).catch(() => {});
@@ -109,9 +122,11 @@ export async function GET(request: Request) {
 
 /** 扣一期：建一筆續扣訂單，用存的卡扣款。成功就延長授權；失敗記一次、第一次失敗寄信請客戶換卡。 */
 async function chargeShopline(license: License, secret: string): Promise<"charged" | "failed" | "processing"> {
-  if (!isSubscription(license.plan) || !(await lockCharge(license))) return "processing";
-  const order = await createOrder(license.plan, license.email, { provider: "shopline", recurring: true });
-  const outcome = await chargeRecurring(order, license.plan, { customerId: license.slpCustomer ?? "", instrumentId: license.slpInstrument ?? "" });
+  // 訂閱扣同一期；刷卡買斷扣一年更新續購（fulfillOrder 會延長這把買斷，Team 五席一起）
+  const plan = renewalPlan(license.plan);
+  if (!plan || !(await lockCharge(license))) return "processing";
+  const order = await createOrder(plan, license.email, { provider: "shopline", recurring: true });
+  const outcome = await chargeRecurring(order, plan, { customerId: license.slpCustomer ?? "", instrumentId: license.slpInstrument ?? "" });
 
   if (outcome.outcome === "succeeded") {
     const issued = await fulfillOrder(order, outcome.tradeOrderId, secret);
