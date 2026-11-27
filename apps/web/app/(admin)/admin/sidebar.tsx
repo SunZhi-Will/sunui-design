@@ -17,13 +17,22 @@ import { Icon, type IconName } from "./icons";
 
 const SECTIONS_KEY = "sunui_admin_sections";
 
-type Badges = { dormant: number };
+type Badges = { dormant: number; feedback: number };
 type NavItem = { href: string; label: string; icon: IconName; badge?: (b: Badges) => number };
 type NavParent = { id: string; label: string; icon: IconName; children: NavItem[] };
 type NavEntry = NavItem | NavParent;
 
 const NAV: NavEntry[] = [
   { href: "/admin", label: "總覽", icon: "overview" },
+  {
+    id: "people",
+    label: "客戶",
+    icon: "users",
+    children: [
+      { href: "/admin/users", label: "使用者與意願", icon: "user" },
+      { href: "/admin/feedback", label: "問題回報", icon: "alert", badge: (b) => b.feedback },
+    ],
+  },
   {
     id: "sales",
     label: "銷售",

@@ -7,6 +7,7 @@ import { hashToStrings, pipeline, sha256, type RedisCommand } from "@/lib/redis"
 //
 // user:{emailHash}        hash：email、name、picture、createdAt、lastLoginAt、waitlistAt、waitlistSyncedAt、saved（JSON 陣列）
 // waitlist:founding       zset：emailHash → 加入時間（毫秒）。名次 = ZRANK + 1
+// users:all               zset：emailHash → 建立時間（毫秒）。後台列使用者用（2026-11-27 以前建立的靠 SCAN 補）
 //
 // 正式環境用 Upstash Redis。本機沒設定 Redis 時寫到 .data/users.json，只給開發用。
 
@@ -22,6 +23,7 @@ export type UserProfile = {
 };
 
 const WAITLIST = "waitlist:founding";
+const USERS = "users:all";
 const MAX_SAVED = 300;
 
 async function userKey(email: string) {
@@ -88,7 +90,7 @@ export async function upsertUser(email: string, profile: { name?: string; pictur
   const fields: string[] = ["email", email, "lastLoginAt", now];
   if (profile.name) fields.push("name", profile.name.slice(0, 80));
   if (profile.picture?.startsWith("https://")) fields.push("picture", profile.picture.slice(0, 500));
-  const replies = await redis([["HSETNX", key, "createdAt", now], ["HSET", key, ...fields]]);
+  const replies = await redis([["HSETNX", key, "createdAt", now], ["HSET", key, ...fields], ["ZADD", USERS, "NX", Date.now(), key]]);
   if (replies) return;
   devAllowed();
   const store = await readDev();
@@ -160,4 +162,46 @@ export async function setSaved(email: string, saved: string[]) {
   const store = await readDev();
   store.users[key] = { createdAt: new Date().toISOString(), ...store.users[key], email, saved: value };
   await writeDev(store);
+}
+
+// ---- 後台 ----
+
+export type AdminUser = UserProfile & { lastLoginAt: string | null; waitlistPosition: number | null };
+
+/** 所有使用者（新的在前），後台用。Redis 和其他產品共用，所以用 users:all 索引，加上 SCAN user:* 補舊資料。 */
+export async function listUsers(limit = 2000): Promise<AdminUser[]> {
+  const index = await redis([["ZRANGE", USERS, 0, -1]]);
+  if (!index) {
+    devAllowed();
+    const store = await readDev();
+    const order = store.waitlist.map(([k]) => k);
+    return Object.entries(store.users)
+      .filter(([, raw]) => raw.email)
+      .map(([key, raw]) => ({
+        ...toProfile(raw.email, raw),
+        lastLoginAt: raw.lastLoginAt ?? null,
+        waitlistPosition: order.indexOf(key) + 1 || null,
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  const keys = new Set((index[0]?.result as string[] | undefined) ?? []);
+  let cursor = "0";
+  for (let round = 0; round < 50; round++) {
+    const page = await redis([["SCAN", cursor, "MATCH", "user:*", "COUNT", 500]]);
+    const [next, found] = (page?.[0]?.result as [string, string[]] | undefined) ?? ["0", []];
+    for (const key of found) if (/^user:[0-9a-f]{32}$/.test(key)) keys.add(key);
+    cursor = next;
+    if (cursor === "0") break;
+  }
+  const list = [...keys].slice(0, limit);
+  if (list.length === 0) return [];
+  const replies = await redis(list.flatMap((key): RedisCommand[] => [["HGETALL", key], ["ZRANK", WAITLIST, key]]));
+  const users: AdminUser[] = [];
+  list.forEach((_, i) => {
+    const raw = hashToStrings(replies?.[i * 2]?.result);
+    if (!raw.email) return;
+    const rank = replies?.[i * 2 + 1]?.result;
+    users.push({ ...toProfile(raw.email, raw), lastLoginAt: raw.lastLoginAt ?? null, waitlistPosition: typeof rank === "number" ? rank + 1 : null });
+  });
+  return users.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

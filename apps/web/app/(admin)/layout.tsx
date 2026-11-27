@@ -6,6 +6,7 @@ import { formatDate, isAdmin } from "@/lib/admin";
 import { licenseOverview } from "@/lib/admin-data";
 import { RAIL_COOKIE } from "@/lib/admin-session";
 import { webhookLast } from "@/lib/events";
+import { openFeedbackCount } from "@/lib/feedback";
 import { polarConfigured } from "@/lib/polar";
 import { redisEnabled } from "@/lib/redis";
 import { foundingState, foundingWindow, salesOpen, shoplineConfigured } from "@/lib/site";
@@ -79,7 +80,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               countdown={countdown()}
               logout={logout}
               initialCollapsed={railCollapsed}
-              badges={{ dormant: await dormantCount() }}
+              badges={{ dormant: await dormantCount(), feedback: redisEnabled() ? await openFeedbackCount().catch(() => 0) : 0 }}
             />
             <div className="flex min-w-0 flex-1 flex-col">
               <main className="a-enter mx-auto w-full max-w-[1200px] flex-1 px-4 pt-20 pb-28 md:px-8 md:pt-9 md:pb-16">{children}</main>

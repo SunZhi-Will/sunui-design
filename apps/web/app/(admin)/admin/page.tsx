@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/admin";
 import { licenseOverview } from "@/lib/admin-data";
 import { eventStats } from "@/lib/events";
+import { openFeedbackCount } from "@/lib/feedback";
 import { installStats } from "@/lib/installs";
 import {
   foundingSold,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 import { foundingState, foundingWindow } from "@/lib/site";
+import { listUsers } from "@/lib/users";
 
 import { DailyChart } from "./daily-chart";
 import {
@@ -97,7 +99,7 @@ export default async function AdminOverview({
     );
   }
 
-  const [installs, events, orderList, licenses, foundingCount] =
+  const [installs, events, orderList, licenses, foundingCount, userList, openFeedback] =
     await Promise.all([
       installStats(days * 2).catch(() => null),
       eventStats(days * 2).catch(() => null),
@@ -106,7 +108,14 @@ export default async function AdminOverview({
         : Promise.resolve(null),
       licenseOverview(),
       redisEnabled() ? foundingSold().catch(() => null) : Promise.resolve(null),
+      listUsers().catch(() => null),
+      openFeedbackCount().catch(() => null),
     ]);
+  // 你自己的帳號不算
+  const ownerEmails = new Set((process.env.SUNUI_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+  const people = (userList ?? []).filter((u) => !ownerEmails.has(u.email.toLowerCase()));
+  const waitlisted = people.filter((u) => u.waitlistPosition !== null);
+  const userSince = Date.now() - days * 86_400_000;
 
   const orders: Order[] = (orderList ?? []).filter((o) => !o.test);
   const counted = orders.filter((o) => o.status === "paid");
@@ -154,6 +163,13 @@ export default async function AdminOverview({
 
   const queue: QueueItem[] = [
     {
+      label: "問題回報",
+      hint: "網站頁尾送進來、還沒處理的回報",
+      count: openFeedback ?? 0,
+      href: "/admin/feedback",
+      tone: "bad",
+    },
+    {
       label: "沉睡授權",
       hint: "買了 3 天以上還沒裝過 Pro，寄一封教學信",
       count: licenses.ok ? licenses.dormant.length : 0,
@@ -197,6 +213,27 @@ export default async function AdminOverview({
       {errors.length > 0 && <Notice tone="bad">{errors.join("；")}</Notice>}
 
       <QueueSection items={queue} />
+
+      <KpiGrid cols={3}>
+        <StatTile
+          label="帳號"
+          value={userList ? people.length : "–"}
+          hint={`近 ${days} 天新增 ${people.filter((u) => Date.parse(u.createdAt) >= userSince).length}`}
+          href="/admin/users"
+        />
+        <StatTile
+          label="候補名單"
+          value={userList ? waitlisted.length : "–"}
+          hint={`近 ${days} 天加入 ${waitlisted.filter((u) => u.waitlistAt && Date.parse(u.waitlistAt) >= userSince).length}`}
+          href="/admin/users"
+        />
+        <StatTile
+          label="待處理回報"
+          value={openFeedback ?? "–"}
+          tone={openFeedback ? "warn" : undefined}
+          href="/admin/feedback"
+        />
+      </KpiGrid>
 
       <KpiGrid>
         <StatTile
