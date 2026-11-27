@@ -1,17 +1,21 @@
 import { after } from "next/server";
 
-import { notifyOwner, sendLicenseEmail, sendPaymentFailed } from "@/lib/mailer";
+import { notifyOwner, notifyOwnerOrphan, sendLicenseEmail, sendPaymentFailed } from "@/lib/mailer";
 import {
+  clearChargePending,
   disputeOrder,
+  finishCardChange,
   findOrder,
   fulfillOrder,
+  getLicense,
+  getOrder,
   linkShoplineCustomer,
   logWebhook,
   markAmountMismatch,
   markOrderFailed,
   recordChargeAttempt,
   refundOrder,
-  rememberShoplineCard,
+  rememberPendingCard,
   subscriptionLicenseFor,
 } from "@/lib/orders";
 import { shoplineCustomerRef, unbindCard } from "@/lib/shopline";
@@ -57,18 +61,20 @@ export async function POST(request: Request) {
   }
 
   try {
-    // 綁卡成功（訂閱第一期或換卡）：對得上授權就接上去，換卡時解除舊卡；對不上（別家產品或還沒入帳）先暫存
+    // 綁卡成功：帳戶頁正在換卡就換那一把（解除舊卡）；不是換卡就是綁卡付款，先暫存，
+    // 只在那筆綁卡付款的訂單入帳時接到它的授權。絕不用 email 去找舊授權
     if (type === "customer.instrument.binded" || type === "customer.instrument.updated") {
       if (card.status && card.status !== "SUCCESSED" && card.status !== "ENABLED") {
         record(null, "ignored");
         return ok({ ignored: true });
       }
-      const linked = await rememberShoplineCard(customerRef, card.customerId, card.instrumentId);
-      if (linked?.previous) {
-        const old = linked.previous;
+      const changed = await finishCardChange(customerRef, card.customerId, card.instrumentId);
+      if (changed?.previous) {
+        const old = changed.previous;
         after(() => unbindCard(old.customerId, old.instrumentId).then(() => undefined));
       }
-      record(linked?.license.orderId ?? null, linked ? "card_linked" : "card_pending");
+      if (!changed) await rememberPendingCard(customerRef, card.customerId, card.instrumentId);
+      record(changed?.license.orderId ?? null, changed ? "card_changed" : "card_pending");
       return ok();
     }
 
@@ -95,10 +101,12 @@ export async function POST(request: Request) {
       const order = await findOrder(ids);
       if (order?.recurring && order.status === "pending") {
         await markOrderFailed(order, ids.tradeOrderId);
-        const subLicense = await subscriptionLicenseFor(order.email);
-        if (subLicense) {
-          const firstFailure = !subLicense.pastDueSince;
-          const updated = await recordChargeAttempt(subLicense.id, true);
+        // 扣的是哪一把記在訂單上（訂閱或刷卡買斷都一樣）；沒有 target 的舊訂單才用 email 找訂閱
+        const charged = order.target ? await getLicense(order.target) : await subscriptionLicenseFor(order.email);
+        if (charged && charged.status === "active") {
+          await clearChargePending(charged.id);
+          const firstFailure = !charged.pastDueSince;
+          const updated = await recordChargeAttempt(charged.id, true);
           if (firstFailure && updated) after(() => sendPaymentFailed(updated).then(() => undefined));
         }
         record(order.id, "renewal_failed");
@@ -134,12 +142,19 @@ export async function POST(request: Request) {
 
     const issued = await fulfillOrder(order, ids.tradeOrderId, secret);
     if (!issued) {
+      // 付了錢但目標授權已不能延長：記下來並通知站長退款（後台訂單會標 orphan）
+      const orphaned = await getOrder(order.id).catch(() => null);
+      if (orphaned?.orphan) {
+        record(order.id, "orphan");
+        after(() => notifyOwnerOrphan(orphaned).then(() => undefined));
+        return ok({ orphan: true });
+      }
       record(order.id, "duplicate");
       return ok({ duplicate: true });
     }
-    // 新台幣訂閱、刷卡買斷：第一筆是綁卡付款，把卡接到授權上，之後由 cron 續扣（買斷是一年後續購更新）
+    // 新台幣訂閱、刷卡買斷：第一筆是綁卡付款，把卡接到這筆訂單的授權上，之後由 cron 續扣（買斷是一年後續購更新）
     if ((isSubscription(order.plan) || order.bindCard) && !order.recurring) {
-      await linkShoplineCustomer(issued.licenseId, customerRef || (await shoplineCustomerRef(order.email)), card.instrumentId ? card : undefined);
+      await linkShoplineCustomer(issued.licenseId, customerRef || (await shoplineCustomerRef(order.email)), card.instrumentId ? card : undefined, order);
     }
     // 只有第一次入帳會走到這裡，重送的通知不會多寄
     after(async () => {

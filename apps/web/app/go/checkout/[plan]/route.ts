@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // 伺服器端計數，不需要在頁面放追蹤腳本。
 export async function GET(request: Request, { params }: { params: Promise<{ plan: string }> }) {
   const { plan } = await params;
-  // 買斷 2027-01-12 停賣後，舊連結回定價頁（看訂閱）
+  // 不在販售中的方案（Founding 開賣期間以外）：舊連結回定價頁
   if (isPlan(plan) && !planOnSale(plan)) return Response.redirect(`${siteUrl()}/pricing`, 302);
   const open = isPlan(plan) && anyCheckoutReady();
   if (!open) return Response.redirect(`${siteUrl()}/pricing#waitlist`, 302);

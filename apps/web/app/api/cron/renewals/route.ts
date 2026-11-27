@@ -1,5 +1,6 @@
 import {
   notifyOwner,
+  notifyOwnerOrphan,
   sendLicenseEmail,
   sendPaymentFailed,
   sendRenewalReminder,
@@ -16,14 +17,17 @@ import {
   createOrder,
   endSubscription,
   fulfillOrder,
+  getOrder,
   licenseExpired,
   licensesToRemind,
   listLicenses,
   lockCharge,
+  markChargePending,
   markOrderFailed,
   markReminded,
   recordChargeAttempt,
   renewalGaveUp,
+  setAutoRenew,
   type License,
 } from "@/lib/orders";
 import { chargeRecurring, unbindCard } from "@/lib/shopline";
@@ -124,8 +128,16 @@ export async function GET(request: Request) {
 async function chargeShopline(license: License, secret: string): Promise<"charged" | "failed" | "processing"> {
   // 訂閱扣同一期；刷卡買斷扣一年更新續購（fulfillOrder 會延長這把買斷，Team 五席一起）
   const plan = renewalPlan(license.plan);
-  if (!plan || !(await lockCharge(license))) return "processing";
-  const order = await createOrder(plan, license.email, { provider: "shopline", recurring: true });
+  if (!plan) return "processing";
+  // 上一次扣款還在「處理中」（逾時或 SHOPLINE 還沒給結果）：等付款通知，不再扣第二次。
+  // 一直沒有通知的話，寬限期過了就停止續扣（renewalGaveUp），由站長到 SHOPLINE 後台確認
+  if (license.pendingOrder) {
+    const pending = await getOrder(license.pendingOrder).catch(() => null);
+    if (!pending || pending.status === "pending") return "processing";
+  }
+  if (!(await lockCharge(license))) return "processing";
+  // 扣的是哪一把記在訂單上：入帳只延長這一把，不會因為同一人有別的授權而延長錯
+  const order = await createOrder(plan, license.email, { provider: "shopline", recurring: true, target: license.id });
   const outcome = await chargeRecurring(order, plan, { customerId: license.slpCustomer ?? "", instrumentId: license.slpInstrument ?? "" });
 
   if (outcome.outcome === "succeeded") {
@@ -133,12 +145,19 @@ async function chargeShopline(license: License, secret: string): Promise<"charge
     if (issued) {
       await sendLicenseEmail(order, issued);
       await notifyOwner(order, issued);
+    } else {
+      // 扣到錢卻沒有延長（授權在這段時間被撤銷）：關掉續扣避免再扣，通知站長退款
+      const orphaned = await getOrder(order.id).catch(() => null);
+      if (orphaned?.orphan) {
+        await setAutoRenew(license.id, false);
+        await notifyOwnerOrphan(orphaned);
+      }
     }
     return "charged";
   }
   if (outcome.outcome === "processing") {
-    // 結果由付款通知決定（trade.succeeded 入帳、trade.failed 記失敗）；先記下這次嘗試，排程不會馬上重扣
-    await recordChargeAttempt(license.id, false);
+    // 結果由付款通知決定（trade.succeeded 入帳、trade.failed 記失敗）；記下這筆處理中的訂單，結果出來前不會再扣
+    await markChargePending(license.id, order.id);
     return "processing";
   }
   await markOrderFailed(order, outcome.tradeOrderId);

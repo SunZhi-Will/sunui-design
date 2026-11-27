@@ -7,7 +7,7 @@ import { checkoutCopy } from "@/lib/checkout-copy";
 import { getLocale } from "@/lib/i18n-server";
 import { clientIp } from "@/lib/license";
 import { sendAccountLink } from "@/lib/mailer";
-import { buyoutLicenseOf, getLicense, licenseExpired, rememberShoplineCard, setAutoRenew, subscriptionLicenseFor } from "@/lib/orders";
+import { buyoutLicenseOf, finishCardChange, getLicense, licenseExpired, setAutoRenew, startCardChange, subscriptionLicenseFor } from "@/lib/orders";
 import { setPolarCancelAtPeriodEnd } from "@/lib/polar";
 import { pipeline, sha256 } from "@/lib/redis";
 import { createCardBind, shoplineCustomerRef, unbindCard } from "@/lib/shopline";
@@ -97,6 +97,9 @@ export async function updateCard(token: string, paySession: string): Promise<Car
   if (await rateLimited("card", 10)) return { error: t.errors.rate };
 
   const ip = clientIp(new Request("http://x", { headers: await headers() }));
+  const customerRef = await shoplineCustomerRef(license.email);
+  // 記下要換卡的是這一把：綁卡通知只會接到它，不會接到同一人的其他授權
+  await startCardChange(customerRef, license.id);
   const result = await createCardBind(
     license.email,
     paySession,
@@ -105,9 +108,10 @@ export async function updateCard(token: string, paySession: string): Promise<Car
     `${siteUrl()}/account?t=${token}&card=1`,
   );
   if (!result.ok) return { error: t.errors.card };
-  if (result.customerId && result.instrumentId) {
-    const linked = await rememberShoplineCard(await shoplineCustomerRef(license.email), result.customerId, result.instrumentId).catch(() => null);
-    if (linked?.previous) await unbindCard(linked.previous.customerId, linked.previous.instrumentId);
+  // 不用 3D 驗證、回應就成功了才在這裡換；要驗證的等 customer.instrument.binded 通知
+  if (result.customerId && result.instrumentId && !result.nextAction) {
+    const changed = await finishCardChange(customerRef, result.customerId, result.instrumentId).catch(() => null);
+    if (changed?.previous) await unbindCard(changed.previous.customerId, changed.previous.instrumentId);
   }
   return { nextAction: result.nextAction ?? undefined, done: !result.nextAction };
 }

@@ -19,7 +19,8 @@ import {
   linkPolarSubscription,
   linkShoplineCustomer,
   ORDER_COOKIE,
-  rememberShoplineCard,
+  rememberOrderCard,
+  subscriptionLicenseFor,
 } from "@/lib/orders";
 import { paymentOptions, providerFor } from "@/lib/payments";
 import { createPolarCheckout, devPolar } from "@/lib/polar";
@@ -31,7 +32,7 @@ import {
   shoplineCustomerRef,
   shoplineRecurringReady,
 } from "@/lib/shopline";
-import { foundingWindow, isBuyoutWithUpdates, isPlan, isSubscription, isUpdatePlan, planOnSale } from "@/lib/site";
+import { foundingWindow, isBuyoutWithUpdates, isPlan, isSubscription, isTeamPlan, isUpdatePlan, planOnSale } from "@/lib/site";
 
 export type CheckoutState = { error?: string };
 
@@ -56,25 +57,35 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const wantsCard = formData.get("method") !== "other";
 
   // 選的幣別要真的可以用（SHOPLINE 收新台幣、Polar 收美金）
-  // 買斷 2027-01-12 停賣、Founding 只在開賣期間（planOnSale）
+  // Founding 只在開賣期間（planOnSale）；Pro、Team 買斷一直在賣
   if (!isPlan(plan) || !planOnSale(plan) || !paymentOptions(plan)[currency]) return { error: t.closed };
   const provider = providerFor(currency);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { error: t.email };
+  // 限流放在查 email 狀態之前：不然可以無限次用「沒有買斷」「已經在訂閱」的錯誤訊息列舉別人的 email
+  const ip = clientIp(new Request("http://x", { headers: await headers() }));
+  if (await rateLimited(ip)) return { error: t.rate };
   if (plan === "founding" && (await foundingSold()) >= foundingWindow.seats) return { error: t.soldOut };
+  // 要延長哪一把授權在這裡就決定，記在訂單上（target）；入帳時只延長這一把，不再用 email 找
+  let target: string | undefined;
   // 更新續購：這個 email 要有附更新期的 Pro / Team 買斷授權，不然付了錢也沒有東西可以延長
-  if (isUpdatePlan(plan) && !(await buyoutLicenseFor(email, plan).catch(() => null))) return { error: t.noBuyout };
+  if (isUpdatePlan(plan)) {
+    const buyout = await buyoutLicenseFor(email, plan).catch(() => null);
+    if (!buyout) return { error: t.noBuyout };
+    target = buyout.id;
+  }
   // 月訂、年訂會自動續扣：新台幣要能綁卡（內嵌式 SDK），而且同一個 email 不能同時有兩份自動扣款
   if (isSubscription(plan)) {
     if (provider === "shopline" && !shoplineRecurringReady()) return { error: t.closed };
     if (await hasActiveAutoRenew(email).catch(() => false)) return { error: t.alreadySubscribed };
+    // 已取消或到期的同類訂閱：再訂一次延長那一把（授權碼不變）；個人和 Team 不互相延長
+    const existing = await subscriptionLicenseFor(email).catch(() => null);
+    if (existing && isTeamPlan(existing.plan) === isTeamPlan(plan)) target = existing.id;
   }
-  const ip = clientIp(new Request("http://x", { headers: await headers() }));
-  if (await rateLimited(ip)) return { error: t.rate };
 
   const bindCard = provider === "shopline" && isBuyoutWithUpdates(plan) && wantsCard && shoplineRecurringReady();
   let order;
   try {
-    order = await createOrder(plan, email, { provider, bindCard });
+    order = await createOrder(plan, email, { provider, bindCard, target });
   } catch {
     return { error: t.upstream };
   }
@@ -140,9 +151,10 @@ export async function payWithCard(orderId: string, paySession: string): Promise<
   const result = await createCardBindPayment(order, paySession, ip, locale === "zh-TW" || locale === "zh-CN" ? "zh-TW" : "en");
   if (!result.ok) return { error: t.card };
   await attachSession(order.id, result.tradeOrderId).catch(() => {});
-  // 回應就帶了綁好的卡：先暫存，入帳時接到授權上（通知先到也一樣）
+  // 回應就帶了綁好的卡：記在這筆訂單上，入帳（trade.succeeded）時才接到這筆訂單的授權。
+  // 3D 驗證沒完成、付款沒成功，就不會動到任何授權
   if (result.customerId && result.instrumentId) {
-    await rememberShoplineCard(await shoplineCustomerRef(order.email), result.customerId, result.instrumentId).catch(() => null);
+    await rememberOrderCard(order.id, result.customerId, result.instrumentId).catch(() => {});
   }
   return { nextAction: result.nextAction ?? undefined, done: !result.nextAction && result.status === "SUCCEEDED" };
 }

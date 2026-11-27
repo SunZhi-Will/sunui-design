@@ -60,20 +60,13 @@ export default async function CheckoutDonePage({ searchParams }: { searchParams:
     );
   }
 
-  const key = owner && order.keyEnc ? await decryptLicenseKey(order.keyEnc, process.env.SUNUI_ADMIN_TOKEN ?? "dev-secret") : null;
-
-  // 訂閱續約：授權碼沒變，只顯示新的到期日（付款的瀏覽器才附上授權碼）
+  // 續訂、續購更新：延長的是既有授權，授權碼不變，這裡不顯示。結帳不驗證 email，
+  // 付款的人不一定是授權的主人；授權碼只在原本的購買信與 /account（要信箱驗證）看得到
   if (order.renewal) {
     return (
       <Shell>
         <h1 className="text-2xl font-semibold tracking-tight">{t.renewedTitle}</h1>
         <p className="mt-2 text-sm text-subtle">{t.renewedBody(order.periodEnd ? formatDay(order.periodEnd) : "")}</p>
-        {key && (
-          <>
-            <p className="mt-6 text-sm font-medium">{t.keyLabel}</p>
-            <Code copy={t.copied} label={t.copy}>{key}</Code>
-          </>
-        )}
         <p className="mt-4 font-mono text-xs text-subtle">{order.id}</p>
         <Link href="/" className="mt-6 inline-flex rounded-md px-4 py-2 text-sm font-medium btn-primary">
           {t.browse}
@@ -82,6 +75,7 @@ export default async function CheckoutDonePage({ searchParams }: { searchParams:
     );
   }
 
+  const key = owner && order.keyEnc ? await decryptLicenseKey(order.keyEnc, process.env.SUNUI_ADMIN_TOKEN ?? "dev-secret") : null;
   if (!key) {
     return (
       <Shell>

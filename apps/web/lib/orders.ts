@@ -3,7 +3,9 @@
 // order:{id}          hash：plan、amountTwd、email、status、createdAt、paidAt、sessionId、tradeId、licenseId、keyEnc、viewToken、refundedTwd、
 //                     renewal（1 = 延長既有訂閱）、periodEnd（訂閱：這筆付款後授權的到期時間）、recurring（1 = 自動續扣的那一期）、
 //                     licenseIds、seatKeysEnc（Team：5 個席位各一把授權碼，逗號分隔的 id 與加密的 JSON 陣列）、
-//                     provider（shopline / polar，沒有這欄的舊訂單是 shopline）、amountUsd（polar 訂單的美金金額，此時 amountTwd 為 0）
+//                     provider（shopline / polar，沒有這欄的舊訂單是 shopline）、amountUsd（polar 訂單的美金金額，此時 amountTwd 為 0）、
+//                     target（續購、續訂、自動續扣：建立訂單時就決定要延長的授權 id，入帳只延長這一把）、
+//                     slpCustomer、slpInstrument（這筆綁卡付款綁好的卡，入帳時接到這筆訂單的授權上）、orphan（付了錢但目標授權已不能延長，要人工退款）
 // orders              zset：createdAt → 訂單編號（後台列表）
 // ordersession:{sid}  string：SHOPLINE sessionId 或 Polar checkout id → 訂單編號
 // ordertrade:{tid}    string：SHOPLINE tradeOrderId → 訂單編號（退款、爭議的通知只帶這個）
@@ -11,7 +13,8 @@
 // license:{hash}      hash：id、orderId、plan、status（active / revoked）、email、createdAt、display、
 //                     expiresAt（只有訂閱有）、remindedFor（已寄過到期提醒的 expiresAt）、seat（Team 的席位編號）、
 //                     autoRenew（1 = 到期自動扣款，0 = 已取消）、renewVia（polar / shopline）、polarSubscription、polarCustomer、
-//                     slpCustomer、slpInstrument（SHOPLINE 會員 id 與綁定的卡）、chargeFails、lastChargeAt、pastDueSince
+//                     slpCustomer、slpInstrument（SHOPLINE 會員 id 與綁定的卡）、chargeFails、lastChargeAt、pastDueSince、
+//                     pendingOrder（SHOPLINE 續扣回「處理中」的訂單：結果出來前不再扣這一期）
 // licid:{id}          string：授權 id → 授權碼雜湊
 // licenses            zset：createdAt → 授權 id
 // licsub:{emailHash}  string：email → 這個人的訂閱授權 id。再買一期就延長這把，授權碼不變
@@ -77,6 +80,13 @@ export type Order = {
   provider: Provider;
   /** Polar 訂單的美金金額（整數美元）；SHOPLINE 訂單沒有 */
   amountUsd?: number;
+  /** 續購、續訂、自動續扣：要延長的授權 id（建立訂單時決定，不在入帳時用 email 找） */
+  target?: string;
+  /** 綁卡付款回應帶回的卡：入帳時只接到這筆訂單的授權上 */
+  slpCustomer?: string;
+  slpInstrument?: string;
+  /** 付了錢但目標授權已撤銷或不見了：沒有延長任何授權，要人工退款 */
+  orphan?: boolean;
 };
 
 export type Provider = "shopline" | "polar";
@@ -128,6 +138,8 @@ export type License = {
   lastChargeAt?: string;
   /** 扣款失敗、還在寬限期內 */
   pastDueSince?: string;
+  /** SHOPLINE 續扣回「處理中」的訂單編號：付款通知出結果前不再扣這一期 */
+  pendingOrder?: string;
 };
 
 // 自動續扣的純判斷放在 subscription-core.ts（沒有 I/O，單元測試直接引用）
@@ -199,6 +211,10 @@ function toOrder(raw: Record<string, string>): Order | null {
     amountUsd: raw.amountUsd ? Number(raw.amountUsd) : undefined,
     recurring: raw.recurring === "1",
     bindCard: raw.bindCard === "1",
+    target: raw.target || undefined,
+    slpCustomer: raw.slpCustomer || undefined,
+    slpInstrument: raw.slpInstrument || undefined,
+    orphan: raw.orphan === "1",
   };
 }
 
@@ -226,13 +242,14 @@ function toLicense(raw: Record<string, string>): License | null {
     chargeFails: raw.chargeFails ? Number(raw.chargeFails) : undefined,
     lastChargeAt: raw.lastChargeAt || undefined,
     pastDueSince: raw.pastDueSince || undefined,
+    pendingOrder: raw.pendingOrder || undefined,
   };
 }
 
 export async function createOrder(
   plan: Plan,
   email: string,
-  options: { test?: boolean; provider?: Provider; recurring?: boolean; bindCard?: boolean } = {},
+  options: { test?: boolean; provider?: Provider; recurring?: boolean; bindCard?: boolean; target?: string } = {},
 ) {
   const provider = options.provider ?? "shopline";
   const order: Order = {
@@ -249,6 +266,7 @@ export async function createOrder(
     ...(options.test ? { test: true } : {}),
     ...(options.recurring ? { recurring: true } : {}),
     ...(options.bindCard ? { bindCard: true } : {}),
+    ...(options.target ? { target: options.target } : {}),
   };
   const flags = new Set(["test", "recurring", "bindCard"]);
   const fields = Object.entries(order).flatMap(([k, v]) => [k, flags.has(k) ? "1" : String(v)]);
@@ -376,13 +394,13 @@ export async function fulfillOrder(
   // 更新續購：延長這個人買斷授權的更新期一年（從到期日或現在，取較晚的往後加），授權碼不變。
   // 結帳頁已經檢查過有可以續購的授權；萬一找不到（例如付款期間被撤銷），訂單照樣記成已付款並標記，留給人處理退款
   if (isUpdatePlan(order.plan)) {
-    const target = await buyoutLicenseFor(order.email, order.plan);
-    if (!target) {
+    // 目標授權在建立訂單時就決定（order.target）；沒有這欄的舊訂單才用 email 找
+    const found = order.target ? await licenseById(order.target) : await buyoutLicenseFor(order.email, order.plan).then((l) => (l ? licenseById(l.id) : null));
+    const target = found && found.license.status === "active" && found.license.expiresAt && updatePlanFor(found.license.plan) === order.plan ? found.license : null;
+    if (!found || !target) {
       await run([["HSET", `order:${order.id}`, ...paidFields, "renewal", "1", "orphan", "1"], ...tradeIndex]);
       return null;
     }
-    const found = await licenseById(target.id);
-    if (!found) return null;
     const current = target.expiresAt ? new Date(target.expiresAt) : nowDate;
     const expiresAt = addTerm(order.plan, current > nowDate ? current : nowDate).toISOString();
     const original = await getOrder(target.orderId);
@@ -391,7 +409,7 @@ export async function fulfillOrder(
     await run([
       // 自動續購成功：重試次數歸零、扣款失敗標記清掉（和訂閱續期一樣）
       ["HSET", `license:${found.hash}`, "expiresAt", expiresAt, "chargeFails", 0],
-      ["HDEL", `license:${found.hash}`, "remindedFor", "pastDueSince", "lastChargeAt"],
+      ["HDEL", `license:${found.hash}`, "remindedFor", "pastDueSince", "lastChargeAt", "pendingOrder"],
       ...seats.flatMap((hash): RedisCommand[] => [
         ["HSET", `license:${hash}`, "expiresAt", expiresAt],
         ["HDEL", `license:${hash}`, "pastDueSince"],
@@ -403,9 +421,19 @@ export async function fulfillOrder(
   }
 
   if (isSubscription(order.plan)) {
-    const subKey = await subscriptionKey(order.email);
-    const [existingId] = await run([["GET", subKey]]);
-    const existing = typeof existingId.result === "string" ? await licenseById(existingId.result) : null;
+    // 要延長哪一把在建立訂單時就決定（order.target）：同一人買了新的一把之後，舊的那一把的續扣不會延長到新的
+    let existing: Awaited<ReturnType<typeof licenseById>> = null;
+    if (order.target) {
+      existing = await licenseById(order.target);
+      // 目標不能延長了（撤銷、換成別種方案）：自動續扣的錢不可以變成一把新授權，記成 orphan 留給人退款
+      if (order.recurring && !(existing && existing.license.status === "active" && isTeamPlan(existing.license.plan) === isTeamPlan(order.plan))) {
+        await run([["HSET", `order:${order.id}`, ...paidFields, "renewal", "1", "orphan", "1"], ...tradeIndex]);
+        return null;
+      }
+    } else {
+      const [existingId] = await run([["GET", await subscriptionKey(order.email)]]);
+      existing = typeof existingId.result === "string" ? await licenseById(existingId.result) : null;
+    }
     // 個人訂閱和 Team 年訂不互相延長（席位數不同）：換方案時發新的授權，訂閱指向新的那一把
     if (existing && existing.license.status === "active" && isTeamPlan(existing.license.plan) === isTeamPlan(order.plan)) {
       const current = existing.license.expiresAt ? new Date(existing.license.expiresAt) : nowDate;
@@ -422,7 +450,7 @@ export async function fulfillOrder(
       await run([
         // 方案跟著最新一期走（月訂改年訂時後台顯示年訂）
         ["HSET", `license:${existing.hash}`, "expiresAt", expiresAt, "plan", order.plan, "chargeFails", 0],
-        ["HDEL", `license:${existing.hash}`, "pastDueSince", "lastChargeAt"],
+        ["HDEL", `license:${existing.hash}`, "pastDueSince", "lastChargeAt", "pendingOrder"],
         ...seats.flatMap((hash): RedisCommand[] => [
           ["HSET", `license:${hash}`, "expiresAt", expiresAt],
           ["HDEL", `license:${hash}`, "pastDueSince"],
@@ -606,6 +634,15 @@ export async function markReminded(license: License) {
 /** 拒付（chargeback）：持卡人已經在要回這筆錢，授權先撤銷，訂單標成爭議中。 */
 export async function disputeOrder(order: Order) {
   await run([["HSET", `order:${order.id}`, "status", "disputed"]]);
+  // 續購、續訂的拒付只拿回那一期：到期日往回扣，不撤銷授權（付這筆錢的人不一定是授權的主人）
+  if (order.renewal) {
+    if (order.status !== "paid" || !order.licenseId) return;
+    const found = await licenseById(order.licenseId);
+    if (found?.license.expiresAt) {
+      await setLicenseFields(found.license.id, { expiresAt: addTerm(order.plan, new Date(found.license.expiresAt), -1).toISOString() });
+    }
+    return;
+  }
   for (const id of orderLicenseIds(order)) await setLicenseStatus(id, "revoked");
 }
 
@@ -833,62 +870,78 @@ export async function syncSubscriptionPlan(licenseId: string, plan: Plan | null)
 }
 
 /* ---------- SHOPLINE 綁卡對回授權 ---------- */
-// slpref:{customerRef}      string：SHOPLINE 顧客編號（email 雜湊）→ 授權 id。入帳後才有
-// slppending:{customerRef}  string：入帳前先到的綁卡結果（JSON：customerId、instrumentId），1 天後過期
+// 卡片一律綁到「這筆訂單發出或延長的授權」或「帳戶頁指定的授權」，不再用 email 找：
+// 同一人第二次刷卡不會把卡掛到舊授權，也不會替已取消的授權重新打開續扣。
+// slppending:{customerRef}  string：入帳前先到的綁卡結果（JSON：customerId、instrumentId），1 小時後過期；只在綁卡付款的訂單入帳時讀
+// cardchange:{customerRef}  string：帳戶頁換卡時指定的授權 id，1 小時後過期；customer.instrument.binded 只接到這一把
+
+/** 綁卡付款回應帶回的卡：先記在訂單上，入帳時才接到授權（3D 驗證沒完成就不會動到任何授權）。 */
+export async function rememberOrderCard(orderId: string, customerId: string, instrumentId: string) {
+  if (!customerId || !instrumentId) return;
+  await run([["HSET", `order:${orderId}`, "slpCustomer", customerId, "slpInstrument", instrumentId]]);
+}
+
+/** 通知比入帳先到、又不是換卡：暫存，等綁卡付款的訂單入帳時接上。 */
+export async function rememberPendingCard(customerRef: string, customerId: string, instrumentId: string) {
+  if (!customerRef || !customerId || !instrumentId) return;
+  await run([["SET", `slppending:${customerRef}`, JSON.stringify({ customerId, instrumentId }), "EX", 60 * 60]]);
+}
 
 /**
- * 收到綁好的卡（付款回應、trade.succeeded、customer.instrument.binded 都可能先到）：
- * 已經知道是哪一把授權就直接啟用續扣（換卡時回傳舊卡讓呼叫端解除綁定），還不知道就先暫存。
+ * 綁卡付款的訂單入帳後：把卡接到這筆訂單的授權並開啟續扣（結帳頁已揭露自動續扣）。
+ * 卡的來源依序是：付款通知帶的、付款回應記在訂單上的、先到的暫存。
  */
-export async function rememberShoplineCard(customerRef: string, customerId: string, instrumentId: string) {
+export async function linkShoplineCustomer(licenseId: string, customerRef: string, card?: { customerId: string; instrumentId: string }, order?: Pick<Order, "slpCustomer" | "slpInstrument">) {
+  let found = card?.customerId && card.instrumentId ? card : null;
+  if (!found && order?.slpCustomer && order.slpInstrument) found = { customerId: order.slpCustomer, instrumentId: order.slpInstrument };
+  if (!found && customerRef) {
+    const [pending] = await run([["GET", `slppending:${customerRef}`]]);
+    if (typeof pending.result === "string") {
+      try {
+        const parsed = JSON.parse(pending.result) as { customerId?: unknown; instrumentId?: unknown };
+        if (typeof parsed.customerId === "string" && typeof parsed.instrumentId === "string") found = { customerId: parsed.customerId, instrumentId: parsed.instrumentId };
+      } catch {
+        // 壞掉的暫存就當沒有
+      }
+    }
+  }
+  if (customerRef) await run([["DEL", `slppending:${customerRef}`]]);
+  if (!found) return;
+  await setLicenseFields(licenseId, { autoRenew: "1", renewVia: "shopline", slpCustomer: found.customerId, slpInstrument: found.instrumentId, chargeFails: 0 }, ["lastChargeAt"]);
+}
+
+/** 帳戶頁要換卡：記下要換的是哪一把授權，綁卡通知只接到這一把。 */
+export async function startCardChange(customerRef: string, licenseId: string) {
+  if (!customerRef) return;
+  await run([["SET", `cardchange:${customerRef}`, licenseId, "EX", 60 * 60]]);
+}
+
+/**
+ * 換卡完成（換卡回應或 customer.instrument.binded）：只換帳戶頁指定的那一把，不動 autoRenew
+ * （已取消的換了卡也不會重新扣款）。回傳授權與要解除綁定的舊卡；沒有進行中的換卡回 null。
+ */
+export async function finishCardChange(customerRef: string, customerId: string, instrumentId: string) {
   if (!customerRef || !customerId || !instrumentId) return null;
-  const [r] = await run([["GET", `slpref:${customerRef}`]]);
-  if (typeof r.result !== "string") {
-    await run([["SET", `slppending:${customerRef}`, JSON.stringify({ customerId, instrumentId }), "EX", 24 * 60 * 60]]);
-    return null;
-  }
-  let license = await getLicense(r.result);
-  // 授權換過碼（reissueLicense）：舊的那把已撤銷，改找這個人目前的訂閱
-  if (license && license.status !== "active") {
-    license = await subscriptionLicenseFor(license.email);
-    if (license) await run([["SET", `slpref:${customerRef}`, license.id]]);
-  }
-  if (!license || license.status !== "active") return null;
+  const [r] = await run([["GET", `cardchange:${customerRef}`]]);
+  if (typeof r.result !== "string") return null;
+  const license = await getLicense(r.result);
+  await run([["DEL", `cardchange:${customerRef}`]]);
+  if (!license || license.status !== "active" || license.renewVia !== "shopline") return null;
   const previous = license.slpInstrument && license.slpInstrument !== instrumentId ? { customerId: license.slpCustomer ?? "", instrumentId: license.slpInstrument } : null;
-  await attachCard(license, customerId, instrumentId);
+  const changed = license.slpInstrument !== instrumentId;
+  // 換了新卡：重試次數歸零，寬限期內扣款失敗的人換卡後不用等
+  await setLicenseFields(license.id, { slpCustomer: customerId, slpInstrument: instrumentId, ...(changed ? { chargeFails: 0 } : {}) }, changed ? ["lastChargeAt"] : []);
   return { license, previous };
 }
 
-async function attachCard(license: License, customerId: string, instrumentId: string) {
-  const changed = license.slpInstrument !== instrumentId;
-  // 換了新卡：重試次數歸零、馬上可以再扣一次（寬限期內扣款失敗的人換卡後不用等）
-  await setLicenseFields(
-    license.id,
-    { autoRenew: "1", renewVia: "shopline", slpCustomer: customerId, slpInstrument: instrumentId, ...(changed ? { chargeFails: 0 } : {}) },
-    changed ? ["lastChargeAt"] : [],
-  );
+/** 續扣回「處理中」：記下訂單，結果出來前排程不再扣這一期。 */
+export async function markChargePending(licenseId: string, orderId: string) {
+  await setLicenseFields(licenseId, { pendingOrder: orderId, lastChargeAt: new Date().toISOString() });
 }
 
-/** 新台幣訂閱入帳後：記下這個顧客編號對應的授權，把先到的綁卡結果（或這次通知帶的卡）接上去。 */
-export async function linkShoplineCustomer(licenseId: string, customerRef: string, card?: { customerId: string; instrumentId: string }) {
-  if (!customerRef) return;
-  const [, pending] = await run([
-    ["SET", `slpref:${customerRef}`, licenseId],
-    ["GET", `slppending:${customerRef}`],
-  ]);
-  let found = card?.customerId && card.instrumentId ? card : null;
-  if (!found && typeof pending.result === "string") {
-    try {
-      const parsed = JSON.parse(pending.result) as { customerId?: unknown; instrumentId?: unknown };
-      if (typeof parsed.customerId === "string" && typeof parsed.instrumentId === "string") found = { customerId: parsed.customerId, instrumentId: parsed.instrumentId };
-    } catch {
-      // 壞掉的暫存就當沒有
-    }
-  }
-  if (!found) return;
-  const license = await getLicense(licenseId);
-  if (license) await attachCard(license, found.customerId, found.instrumentId);
-  await run([["DEL", `slppending:${customerRef}`]]);
+/** 處理中的續扣有結果了（失敗；成功時入帳會清掉）。 */
+export async function clearChargePending(licenseId: string) {
+  await setLicenseFields(licenseId, {}, ["pendingOrder"]);
 }
 
 /** 卡解除綁定後清掉授權上的卡（取消到期後由 cron 呼叫）。 */

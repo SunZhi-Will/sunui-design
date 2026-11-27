@@ -158,6 +158,20 @@ export function notifyOwner(order: Order, issued?: Fulfilled) {
   );
 }
 
+/** 付了錢但沒有延長任何授權（目標授權已撤銷或不見了）：通知作者到 SHOPLINE / Polar 後台退款。 */
+export function notifyOwnerOrphan(order: Order) {
+  const owners = (process.env.SUNUI_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
+  return send(
+    owners,
+    `要退款：SunUI ${PLAN_NAME[order.plan]} ${orderAmountLabel(order)} 沒有延長任何授權`,
+    [
+      `訂單 ${order.id} 已付款，但要延長的授權（${order.target ?? "依 email"}）已撤銷或不存在，所以沒有延長任何授權。`,
+      order.recurring ? "這是自動續扣的那一期，該授權的自動續扣已經關閉。" : "",
+      `請到${order.provider === "polar" ? " Polar" : " SHOPLINE"} 後台退款。後台：${siteUrl()}/admin/orders`,
+    ].filter(Boolean).join("\n"),
+  );
+}
+
 /** 疑似分享：同一把授權碼一天內從超過 10 個 IP 安裝。只通知作者，由作者決定要不要在後台重發。 */
 export function notifyOwnerSharing(license: License, ips: number) {
   const owners = (process.env.SUNUI_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);

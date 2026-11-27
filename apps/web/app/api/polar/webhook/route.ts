@@ -160,7 +160,7 @@ async function handleRenewal(parsed: ParsedPolarEvent, secret: string, record: R
       record(license.orderId, "not_subscription");
       return accepted({ ignored: true });
     }
-    const order = await createOrder(plan, license.email, { provider: "polar", recurring: true });
+    const order = await createOrder(plan, license.email, { provider: "polar", recurring: true, target: license.id });
     if (parsed.currency !== "usd" || parsed.netAmount !== prices[plan] * 100) {
       await markAmountMismatch(order, parsed.polarOrderId);
       record(order.id, "amount_mismatch");
