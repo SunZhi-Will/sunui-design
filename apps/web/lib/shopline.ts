@@ -12,7 +12,7 @@
 
 import type { Order } from "./orders";
 import { randomHex, sha256 } from "./redis";
-import { isBuyoutWithUpdates, pricesTwd, type SubscriptionPlan, type UpdatePlan } from "./site";
+import { pricesTwd, type SubscriptionPlan, type UpdatePlan } from "./site";
 import { PRODUCT_PREFIX } from "./shopline-core";
 import { siteUrl } from "./site";
 
@@ -38,7 +38,7 @@ export type SessionResult = { ok: true; url: string; sessionId?: string } | { ok
 
 /** 導轉式結帳開放的付款方式（docs.shoplinepayments.com/appendix/paymentMethod/）。順序就是 SHOPLINE 頁面上的順序。 */
 const ALL_METHODS = ["CreditCard", "ApplePay", "LinePay", "JKOPay", "VirtualAccount", "ChaileaseBNPL"] as const;
-type Method = (typeof ALL_METHODS)[number];
+export type Method = (typeof ALL_METHODS)[number];
 
 /**
  * 這筆訂單在導轉式結帳可以用的付款方式。SHOPLINE_PAYMENT_METHODS（逗號分隔）可以只開一部分，
@@ -53,15 +53,12 @@ export function redirectPaymentMethods(): Method[] {
 }
 
 /**
- * 各付款方式的選項。信用卡：可分 3、6、12 期；買斷選「其他付款方式」時（刷卡一次付清已經走內嵌式綁卡），
- * 這裡的信用卡只給分期，避免一次付清的卡沒綁到、之後不會自動續購。
+ * 各付款方式的選項。信用卡：一次付清（"0"）或分 3、6、12 期。
+ * 2026-11-27 起結帳頁不再分出「刷卡綁卡」，導轉式就是唯一的付款頁，一定要能一次付清。
  */
-function paymentMethodOptions(order: Order, methods: Method[]) {
+function paymentMethodOptions(_order: Order, methods: Method[]) {
   const options: Record<string, unknown> = {};
-  if (methods.includes("CreditCard")) {
-    const cardBindOffered = isBuyoutWithUpdates(order.plan) && shoplineRecurringReady();
-    options.CreditCard = { installmentCounts: cardBindOffered ? ["3", "6", "12"] : ["0", "3", "6", "12"] };
-  }
+  if (methods.includes("CreditCard")) options.CreditCard = { installmentCounts: ["0", "3", "6", "12"] };
   // ATM 虛擬帳號 3 天內轉帳（SHOPLINE 預設也是 3 天，寫明比較清楚）
   if (methods.includes("VirtualAccount")) options.VirtualAccount = { paymentExpireTime: 4320 };
   if (methods.includes("ChaileaseBNPL")) options.ChaileaseBNPL = { installmentCounts: ["3", "6", "12"] };
@@ -113,9 +110,11 @@ async function createSession(order: Order, clientIp: string, language: "zh-TW" |
       signal: AbortSignal.timeout(10000),
       cache: "no-store",
     });
-    const data = (await response.json().catch(() => null)) as { sessionUrl?: unknown; sessionId?: unknown } | null;
+    const data = (await response.json().catch(() => null)) as { sessionUrl?: unknown; sessionId?: unknown; code?: unknown; msg?: unknown; message?: unknown } | null;
     if (!response.ok || !data || typeof data.sessionUrl !== "string" || !data.sessionUrl.startsWith("https://")) {
-      console.error(`[shopline] session create ${response.status}`);
+      // 只記錯誤碼與訊息（不含 email 等個資），才看得出是哪個付款方式沒開通
+      const detail = [data?.code, data?.msg ?? data?.message].filter((v) => typeof v === "string" || typeof v === "number").join(" ").slice(0, 200);
+      console.error(`[shopline] session create ${response.status} methods=${methods.join(",")} ${detail}`);
       return { ok: false };
     }
     return { ok: true, url: data.sessionUrl, sessionId: typeof data.sessionId === "string" ? data.sessionId.slice(0, 128) : undefined };

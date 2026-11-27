@@ -9,7 +9,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { getMessages, intlLocale } from "@/lib/messages";
 import { foundingSold } from "@/lib/orders";
 import { defaultCurrency, paymentOptions } from "@/lib/payments";
-import { shoplineRecurringReady } from "@/lib/shopline";
+import { redirectPaymentMethods, shoplineRecurringReady } from "@/lib/shopline";
 import { currentUserEmail } from "@/lib/user-auth";
 import {
   addTerm,
@@ -68,6 +68,10 @@ export default async function CheckoutPage({
   const price = currency === "usd" ? `US$${usd}` : `NT$${pricesTwd[plan].toLocaleString("en-US")}`;
   const other = currency === "twd" ? "usd" : "twd";
   const signedInEmail = await currentUserEmail().catch(() => null);
+  // 付款按鈕下方的付款方式：跟 SHOPLINE_PAYMENT_METHODS 一致，不寫商家帳號沒開通的方式
+  const methods = redirectPaymentMethods();
+  const methodsHint =
+    methods.length === 1 && methods[0] === "CreditCard" ? t.quick.cardOnly : t.quick.twdMethods(methods.map((m) => t.quick.methodNames[m]));
   const m = getMessages(locale).pricing;
   // 左欄「你會得到」：和定價頁方案卡同一份清單，訂閱與更新續購的組法也一樣
   const sub = t.subscribe.features;
@@ -159,7 +163,7 @@ export default async function CheckoutPage({
                   emailHint: t.emailHint,
                   pay: t.pay,
                   paying: t.paying,
-                  payHint: currency === "twd" && !isSubscription(plan) ? t.quick.twdMethods : undefined,
+                  payHint: currency === "twd" && !isSubscription(plan) ? methodsHint : undefined,
                   sendTo: t.quick.sendTo,
                   google: t.google,
                   coupon: t.coupon,

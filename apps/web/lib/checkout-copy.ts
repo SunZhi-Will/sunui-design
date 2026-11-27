@@ -34,7 +34,11 @@ type Copy = {
    */
   quick: {
     /** 新台幣買斷：付款按鈕下方，下一頁可以選的付款方式 */
-    twdMethods: string;
+    /** 付款頁會出現的付款方式（依 SHOPLINE_PAYMENT_METHODS），組成「…，下一步再選」 */
+    methodNames: Record<"CreditCard" | "ApplePay" | "LinePay" | "JKOPay" | "VirtualAccount" | "ChaileaseBNPL", string>;
+    twdMethods: (list: string[]) => string;
+    /** 只開信用卡時 */
+    cardOnly: string;
     /** 附一年更新的買斷：不自動續購，更新期結束前寄信 */
     renewLater: string;
     /** 已登入：授權碼寄到哪 */
@@ -196,7 +200,9 @@ const en: Copy = {
   },
   renewHint: "Subscribed before? Use the same email and you keep the same key. Nothing to change in your project.",
   quick: {
-    twdMethods: "Card, installments, Apple Pay, LINE Pay, JKOPay, ATM transfer and more. You choose on the next page.",
+    methodNames: { CreditCard: "card (installments available)", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "JKOPay", VirtualAccount: "ATM transfer", ChaileaseBNPL: "zingla" },
+    twdMethods: (list) => `Pay by ${list.join(", ")}. You choose on the next page.`,
+    cardOnly: "Pay by card in full, or in 3, 6 or 12 installments. You enter your card on the next page.",
     renewLater: "One payment, no automatic renewal. We email you before the year of updates ends.",
     sendTo: "License key goes to",
     included: "What you get",
@@ -377,7 +383,9 @@ const zhTW: Copy = {
   },
   renewHint: "以前訂閱過嗎？用同一個 email 購買，授權碼不變，專案裡不用改任何設定。",
   quick: {
-    twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 轉帳等，下一步再選。",
+    methodNames: { CreditCard: "信用卡（可分期）", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 轉帳", ChaileaseBNPL: "中租 zingla" },
+    twdMethods: (list) => `可用${list.join("、")}，下一步再選。`,
+    cardOnly: "信用卡一次付清，或分 3、6、12 期，下一步填卡號。",
     renewLater: "只付這一次，不自動續購；更新期結束前會寄信提醒。",
     sendTo: "授權碼寄到",
     included: "你會得到",
@@ -559,7 +567,9 @@ const zhCN: Copy = {
   },
   renewHint: "以前订阅过？用同一个 email 购买，授权码不变，项目里不用改任何设置。",
   quick: {
-    twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 转账等，下一步再选。",
+    methodNames: { CreditCard: "信用卡（可分期）", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 转账", ChaileaseBNPL: "中租 zingla" },
+    twdMethods: (list) => `可用${list.join("、")}，下一步再选。`,
+    cardOnly: "信用卡一次付清，或分 3、6、12 期，下一步填写卡号。",
     renewLater: "只付这一次，不自动续购；更新期结束前会发邮件提醒。",
     sendTo: "授权码发送到",
     included: "你会得到",
@@ -739,7 +749,9 @@ const ja: Copy = {
   },
   renewHint: "以前登録していましたか？同じメールアドレスで購入すればキーはそのままです。プロジェクト側の変更は不要です。",
   quick: {
-    twdMethods: "カード、分割払い、Apple Pay、LINE Pay、街口、ATM 振込などから、次のページで選べます。",
+    methodNames: { CreditCard: "カード（分割払い可）", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 振込", ChaileaseBNPL: "中租 zingla" },
+    twdMethods: (list) => `${list.join("、")}が使えます。次のページで選べます。`,
+    cardOnly: "カードで一括、または 3・6・12 回の分割払い。カード情報は次のページで入力します。",
     renewLater: "1 回だけのお支払いで、自動更新はありません。アップデート期間の終了前にメールでお知らせします。",
     sendTo: "ライセンスキーの送信先",
     included: "含まれるもの",
