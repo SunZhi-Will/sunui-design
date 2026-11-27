@@ -13,7 +13,7 @@ SERVICE="${SERVICE:-sunui}"
 
 pairs=()
 for name in "$@"; do
-  read -r -s -p "  $name（貼上後按 Enter，輸入不會顯示）: " value; echo
+  read -r -s -p "  ${name}（貼上後按 Enter，輸入不會顯示）: " value; echo
   if [ -z "$value" ]; then echo "  略過 $name"; continue; fi
   pairs+=("$name=$value")
 done
@@ -27,4 +27,4 @@ unset value pairs joined
 # 流量是釘在某個版本上的（多個對話用 tag 部署），update 不會自動切過去：把 100% 切到剛建好的版本
 rev="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format='value(status.latestCreatedRevisionName)')"
 gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-revisions "$rev=100" 2>&1 | tail -1
-echo "完成：100% 流量在 $rev。"
+echo "完成：100% 流量在 ${rev}。"
