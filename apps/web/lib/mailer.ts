@@ -330,3 +330,8 @@ export function sendAccountLink(email: string, link: string) {
     ].join("\n"),
   );
 }
+
+/** 登入驗證碼。文字由呼叫端依語言給（lib/messages.ts 的 login.mail）。 */
+export function sendLoginCode(email: string, code: string, copy: { subject: string; body: string; ignore: string }) {
+  return send([email], copy.subject.replace("{code}", code), [copy.body, "", code, "", copy.ignore].join("\n"));
+}

@@ -1,0 +1,51 @@
+import { cookies, headers } from "next/headers";
+
+import { pipeline, sha256 } from "@/lib/redis";
+import { USER_COOKIE, USER_SESSION_TTL_SECONDS, createUserSession, userSecret, verifyUserSession } from "@/lib/user-session";
+
+/** 目前登入的 email（server component、server action 用）。沒登入回 null。 */
+export async function currentUserEmail() {
+  const secret = userSecret();
+  if (!secret) return null;
+  return verifyUserSession((await cookies()).get(USER_COOKIE)?.value, secret);
+}
+
+const cookieBase = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+
+export async function startUserSession(email: string) {
+  const secret = userSecret();
+  if (!secret) throw new Error("SUNUI_ADMIN_TOKEN is not set");
+  (await cookies()).set(USER_COOKIE, await createUserSession(email, secret), { ...cookieBase, maxAge: USER_SESSION_TTL_SECONDS });
+}
+
+export async function endUserSession() {
+  (await cookies()).delete({ name: USER_COOKIE, path: "/" });
+}
+
+export { cookieBase as userCookieBase };
+
+export async function requestIp() {
+  return (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
+
+const memoryHits = new Map<string, number[]>();
+
+/**
+ * 次數上限：同一個 key（IP 或 email）在 windowSeconds 內最多 limit 次。
+ * Redis 可用時跨 instance 計算，否則退回這個 instance 的記憶體。
+ */
+export async function tooMany(kind: string, id: string, limit: number, windowSeconds: number) {
+  const now = Date.now();
+  try {
+    const key = `rl:user:${kind}:${(await sha256(`${kind}:${id}`)).slice(0, 24)}:${Math.floor(now / 1000 / windowSeconds)}`;
+    const replies = await pipeline([["INCR", key], ["EXPIRE", key, windowSeconds]]);
+    if (replies) return Number(replies[0]?.result) > limit;
+  } catch {
+    // 退回記憶體版
+  }
+  const mem = `${kind}:${id}`;
+  const recent = (memoryHits.get(mem) ?? []).filter((t) => now - t < windowSeconds * 1000);
+  recent.push(now);
+  memoryHits.set(mem, recent);
+  return recent.length > limit;
+}

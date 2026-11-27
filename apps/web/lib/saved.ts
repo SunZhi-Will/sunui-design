@@ -63,3 +63,8 @@ export function useSaved() {
   const clear = useCallback(() => write(empty), []);
   return { saved, toggle, clear };
 }
+
+// 登入後和帳號同步（components/saved-sync.tsx）：讀目前清單、整份換掉、訂閱變動。
+export const readSaved = read;
+export const replaceSaved = write;
+export const subscribeSaved = subscribe;

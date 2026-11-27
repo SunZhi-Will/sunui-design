@@ -4,10 +4,12 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { FoundingBar } from "@/components/founding-bar";
 import { HideOnPaths } from "@/components/hide-on-paths";
 import { SiteFooter } from "@/components/site-footer";
+import { SavedSync } from "@/components/saved-sync";
 import { SiteHeader } from "@/components/site-header";
 import { getLocale } from "@/lib/i18n-server";
 import { getMessages } from "@/lib/messages";
 import { siteUrl } from "@/lib/site";
+import { currentUserEmail } from "@/lib/user-auth";
 import { defaultDarkScript, THEME_STORAGE_KEY } from "@/lib/theme";
 import { themeScript } from "@/registry/free/theme-picker/theme-script";
 
@@ -33,6 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function SiteLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const locale = await getLocale();
+  const signedIn = Boolean(await currentUserEmail());
   return (
     // 主題 class 由下面的內嵌腳本在第一次繪製前加上，伺服器端沒有，所以略過這一層的 hydration 比對
     <html lang={locale} suppressHydrationWarning>
@@ -53,6 +56,7 @@ export default async function SiteLayout({ children, modal }: { children: React.
         <SiteFooter />
         {/* 型錄卡片展開的面板（攔截路由 @modal/(.)blocks/[slug]） */}
         {modal}
+        {signedIn && <SavedSync />}
       </body>
     </html>
   );

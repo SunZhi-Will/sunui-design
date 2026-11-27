@@ -1,0 +1,149 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+import { hashToStrings, pipeline, sha256, type RedisCommand } from "@/lib/redis";
+
+// 使用者資料：只存登入後真的用得到的東西（名字、頭像、候補名單、收藏）。
+//
+// user:{emailHash}        hash：email、name、picture、createdAt、lastLoginAt、waitlistAt、saved（JSON 陣列）
+// waitlist:founding       zset：emailHash → 加入時間（毫秒）。名次 = ZRANK + 1
+//
+// 正式環境用 Upstash Redis。本機沒設定 Redis 時寫到 .data/users.json，只給開發用。
+
+export type UserProfile = {
+  email: string;
+  name: string;
+  picture: string;
+  createdAt: string;
+  waitlistAt: string | null;
+  saved: string[];
+};
+
+const WAITLIST = "waitlist:founding";
+const MAX_SAVED = 300;
+
+async function userKey(email: string) {
+  return `user:${(await sha256(`user:${email}`)).slice(0, 32)}`;
+}
+
+function parseSaved(raw: string | undefined) {
+  try {
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((v): v is string => typeof v === "string" && /^[a-z0-9-]{1,80}$/.test(v)).slice(0, MAX_SAVED) : [];
+  } catch {
+    return [];
+  }
+}
+
+function toProfile(email: string, raw: Record<string, string>): UserProfile {
+  return {
+    email,
+    name: raw.name ?? "",
+    picture: raw.picture ?? "",
+    createdAt: raw.createdAt ?? new Date().toISOString(),
+    waitlistAt: raw.waitlistAt || null,
+    saved: parseSaved(raw.saved),
+  };
+}
+
+// ---- 本機檔案版（沒有 Redis 時） ----
+
+type DevStore = { users: Record<string, Record<string, string>>; waitlist: [string, number][] };
+const devFile = () => path.join(process.cwd(), ".data", "users.json");
+
+async function readDev(): Promise<DevStore> {
+  try {
+    return JSON.parse(await readFile(devFile(), "utf8")) as DevStore;
+  } catch {
+    return { users: {}, waitlist: [] };
+  }
+}
+
+async function writeDev(store: DevStore) {
+  await mkdir(path.dirname(devFile()), { recursive: true });
+  await writeFile(devFile(), JSON.stringify(store, null, 2));
+}
+
+function devAllowed() {
+  if (process.env.NODE_ENV === "production") throw new Error("Redis is not configured");
+}
+
+async function redis(commands: RedisCommand[]) {
+  const replies = await pipeline(commands);
+  if (!replies) return null;
+  const failed = replies.find((r) => r.error);
+  if (failed) throw new Error(`Redis error: ${failed.error}`);
+  return replies;
+}
+
+// ---- 對外 ----
+
+/** 登入成功時呼叫：第一次登入就建立資料，之後更新名字、頭像與最後登入時間。 */
+export async function upsertUser(email: string, profile: { name?: string; picture?: string } = {}) {
+  const key = await userKey(email);
+  const now = new Date().toISOString();
+  const fields: string[] = ["email", email, "lastLoginAt", now];
+  if (profile.name) fields.push("name", profile.name.slice(0, 80));
+  if (profile.picture?.startsWith("https://")) fields.push("picture", profile.picture.slice(0, 500));
+  const replies = await redis([["HSETNX", key, "createdAt", now], ["HSET", key, ...fields]]);
+  if (replies) return;
+  devAllowed();
+  const store = await readDev();
+  const current = store.users[key] ?? { createdAt: now };
+  for (let i = 0; i < fields.length; i += 2) current[fields[i]] = fields[i + 1];
+  store.users[key] = current;
+  await writeDev(store);
+}
+
+export async function getUser(email: string): Promise<UserProfile> {
+  const key = await userKey(email);
+  const replies = await redis([["HGETALL", key]]);
+  if (replies) return toProfile(email, hashToStrings(replies[0]?.result));
+  devAllowed();
+  return toProfile(email, (await readDev()).users[key] ?? {});
+}
+
+/** 候補名單的名次（1 起算）與總人數；沒加入回 null。 */
+export async function waitlistPosition(email: string) {
+  const key = await userKey(email);
+  const replies = await redis([["ZRANK", WAITLIST, key], ["ZCARD", WAITLIST]]);
+  if (replies) {
+    const rank = replies[0]?.result;
+    return typeof rank === "number" ? { position: rank + 1, total: Number(replies[1]?.result) || rank + 1 } : null;
+  }
+  devAllowed();
+  const list = (await readDev()).waitlist;
+  const index = list.findIndex(([k]) => k === key);
+  return index >= 0 ? { position: index + 1, total: list.length } : null;
+}
+
+/** 加入候補名單。已經在名單上就不動（名次不會因為重按而往後）。回傳是不是這次才加入。 */
+export async function joinWaitlist(email: string) {
+  const key = await userKey(email);
+  const at = Date.now();
+  const iso = new Date(at).toISOString();
+  const replies = await redis([
+    ["ZADD", WAITLIST, "NX", at, key],
+    ["HSETNX", key, "waitlistAt", iso],
+    ["HSET", key, "email", email],
+  ]);
+  if (replies) return Number(replies[0]?.result) === 1;
+  devAllowed();
+  const store = await readDev();
+  if (store.waitlist.some(([k]) => k === key)) return false;
+  store.waitlist.push([key, at]);
+  store.users[key] = { createdAt: iso, ...store.users[key], email, waitlistAt: iso };
+  await writeDev(store);
+  return true;
+}
+
+export async function setSaved(email: string, saved: string[]) {
+  const key = await userKey(email);
+  const value = JSON.stringify(parseSaved(JSON.stringify(saved)));
+  const replies = await redis([["HSET", key, "email", email, "saved", value]]);
+  if (replies) return;
+  devAllowed();
+  const store = await readDev();
+  store.users[key] = { createdAt: new Date().toISOString(), ...store.users[key], email, saved: value };
+  await writeDev(store);
+}

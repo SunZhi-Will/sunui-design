@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
-import { verifyAccountToken } from "@/lib/account";
+import { signAccountToken, verifyAccountToken } from "@/lib/account";
 import { checkoutCopy } from "@/lib/checkout-copy";
 import { getI18n } from "@/lib/i18n-server";
 import { intlLocale } from "@/lib/messages";
-import { getLicense, GRACE_MS, licenseExpired, type License } from "@/lib/orders";
+import { buyoutLicenseOf, getLicense, GRACE_MS, licenseExpired, subscriptionLicenseFor, type License } from "@/lib/orders";
 import { polarPortalUrl } from "@/lib/polar";
 import { shoplineSdkConfig } from "@/lib/shopline";
+import { currentUserEmail } from "@/lib/user-auth";
 import { isTeamPlan, prices, pricesTwd, renewalPlan, updatePlanFor } from "@/lib/site";
 
 import { LinkForm, RenewalActions } from "./client";
 import { MemberCard } from "./member-card";
+import { AccountOverview } from "./overview";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +23,36 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.account.metaTitle, robots: { index: false } };
 }
 
-// 管理訂閱：沒有帳號系統，靠寄到訂閱 email 的簽章連結（lib/account.ts）。
+// 管理訂閱：登入後（/login，Google 或電子郵件驗證碼）用登入的 email 找授權；舊的簽章連結（lib/account.ts）也照樣能用。
+// 登入的人最上面有帳號總覽（候補名單、收藏）。沒登入、也沒有有效連結就導到 /login。
 // 美金（Polar）：取消、恢復走 Polar API，換卡與收據走 Polar 客戶入口。新台幣（SHOPLINE）：取消、恢復、內嵌式換卡都在這頁。
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ t?: string; card?: string }> }) {
-  const { t: token = "", card } = await searchParams;
+  const { t: linkToken = "", card } = await searchParams;
   const { locale, m } = await getI18n();
   const copy = checkoutCopy(locale);
   const t = copy.account;
-  const licenseId = token ? await verifyAccountToken(token) : null;
+  const email = await currentUserEmail();
+  let token = linkToken;
+  let licenseId = token ? await verifyAccountToken(token) : null;
+  // 登入的人：用登入的 email 找訂閱或附更新期的買斷，換一張短效的管理 token 給下面的按鈕用
+  if (!licenseId && email) {
+    const owned = await subscriptionLicenseFor(email)
+      .then((found) => found ?? buyoutLicenseOf(email))
+      .catch(() => null);
+    if (owned) {
+      licenseId = owned.id;
+      token = (await signAccountToken(owned.id)) ?? "";
+    }
+  }
   const license = licenseId ? await getLicense(licenseId).catch(() => null) : null;
+  const active = Boolean(license && license.status === "active");
+  const overview = email ? <AccountOverview email={email} t={m.login.me} signOutLabel={m.login.signOut} hasLicense={active} /> : null;
 
-  if (!license || license.status !== "active") {
+  if (email && (!license || !active)) {
+    return <div className="mx-auto max-w-5xl py-14 sm:py-20">{overview}</div>;
+  }
+  if (!license || !active) {
+    if (!token) redirect("/login?next=/account");
     return (
       <div className="mx-auto grid max-w-5xl items-center gap-12 py-14 sm:py-20 md:grid-cols-[1.05fr_1fr] md:gap-16">
         <div className="mx-auto w-full max-w-[400px] md:order-2 md:max-w-none">
@@ -103,9 +125,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-5xl py-14 sm:py-20">
-      <header className="max-w-2xl">
+      {overview}
+      <header className={overview ? "mt-16 max-w-2xl border-t border-line pt-12" : "max-w-2xl"}>
         <p className="text-xs font-medium tracking-[0.16em] text-subtle uppercase">{t.eyebrow}</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{t.welcome}</h1>
+        {overview ? (
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{t.welcome}</h2>
+        ) : (
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{t.welcome}</h1>
+        )}
         <p className={`mt-3 text-[15px] leading-relaxed ${pastDue ? "font-medium text-fg" : "text-subtle"}`}>{status}</p>
         {card && license.renewVia === "shopline" && <p className="mt-2 text-sm text-subtle">{t.cardSaved}</p>}
       </header>
