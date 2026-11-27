@@ -28,11 +28,22 @@ type Copy = {
   };
   /** 結帳頁條款連結的文字 */
   termsLink: string;
-  /** 幣別選擇：新台幣走 SHOPLINE，美金走 Polar */
-  payWith: { label: string; twd: string; twdHint: string; usd: string; usdHint: string };
-  /** 新台幣買斷的付款方式：刷卡（更新到期自動續購）或其他方式（不續購） */
-  method: { label: string; card: string; cardHint: (renew: string) => string; other: string; otherHint: string };
-  /** 刷卡買斷的自動續購揭露 */
+  /**
+   * 結帳頁（2026-11-27 簡化）：不再讓買家選付款方式，新台幣買斷直接到 SHOPLINE 付款頁選；
+   * 幣別依語系自動決定，切換只是一行小字連結；已登入就帶入 email。
+   */
+  quick: {
+    payAmount: (price: string) => string;
+    /** 新台幣買斷：付款按鈕下方，下一頁可以選的付款方式 */
+    twdMethods: string;
+    /** 附一年更新的買斷：不自動續購，更新期結束前寄信 */
+    renewLater: string;
+    /** 已登入：授權碼寄到哪 */
+    sendTo: (email: string) => string;
+    switchTwd: string;
+    switchUsd: string;
+  };
+  /** 刷卡買斷的自動續購揭露（舊的綁卡訂單在刷卡頁還會用到） */
   buyoutRenewNote: (price: string, renew: string, date: string) => string;
   /** 選美金時，價格下方的說明 */
   chargedInUsd: string;
@@ -173,12 +184,13 @@ const en: Copy = {
     teamUpdate: "Another year of new Pro blocks and updates for all 5 Team keys. Charged once, never automatically. Same keys.",
   },
   renewHint: "Subscribed before? Use the same email and you keep the same key. Nothing to change in your project.",
-  method: {
-    label: "Payment method",
-    card: "Credit card",
-    cardHint: (renew) => `Next year of updates renews automatically at ${renew}. Turn it off anytime.`,
-    other: "Installments, ATM transfer, Apple Pay, LINE Pay, JKOPay or zingla",
-    otherHint: "Pay once. No automatic renewal; we email you before the year of updates ends.",
+  quick: {
+    payAmount: (price) => `Pay ${price}`,
+    twdMethods: "Card, installments, Apple Pay, LINE Pay, JKOPay, ATM transfer and more. You choose on the next page.",
+    renewLater: "One payment, no automatic renewal. We email you before the year of updates ends.",
+    sendTo: (email) => `License key goes to ${email}`,
+    switchTwd: "Pay in NT$ (Taiwan cards)",
+    switchUsd: "Pay in US$ (international cards)",
   },
   buyoutRenewNote: (price, renew, date) =>
     `${price} today. The license is yours forever. On ${date} the next year of new blocks and updates renews automatically at ${renew}, and every year after that, until you turn it off. We email you 7 days before each charge. Turn it off anytime from your account page; nothing you have stops working.`,
@@ -197,13 +209,6 @@ const en: Copy = {
     orMonthly: (price) => `Or subscribe from ${price} / month`,
   },
   termsLink: "Read the license",
-  payWith: {
-    label: "Pay in",
-    twd: "NT$",
-    twdHint: "Taiwan cards",
-    usd: "US$",
-    usdHint: "International cards",
-  },
   chargedInUsd: "Charged in US dollars through Polar, our reseller. Sales tax or VAT is added at checkout where your country requires it.",
   billedBoth: "International cards pay in US dollars; Taiwan cards can pay in New Taiwan dollars at checkout.",
   priceGuard: (date, founding) => `Buying before ${date}? If you would rather have the ${founding} founding price, ask for the difference back once founding opens.`,
@@ -345,12 +350,13 @@ const zhTW: Copy = {
     teamUpdate: "為團隊 5 把授權碼再加一年的新區塊與更新。只扣這一次，不會自動扣款，授權碼不變。",
   },
   renewHint: "以前訂閱過嗎？用同一個 email 購買，授權碼不變，專案裡不用改任何設定。",
-  method: {
-    label: "付款方式",
-    card: "信用卡",
-    cardHint: (renew) => `一年後自動續購更新 ${renew}，可隨時關閉。`,
-    other: "信用卡分期、ATM 轉帳、Apple Pay、LINE Pay、街口、中租 zingla",
-    otherHint: "只付這一次，不自動續購；更新期結束前寄信提醒。",
+  quick: {
+    payAmount: (price) => `前往付款 ${price}`,
+    twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 轉帳等，下一步再選。",
+    renewLater: "只付這一次，不自動續購；更新期結束前會寄信提醒。",
+    sendTo: (email) => `授權碼寄到 ${email}`,
+    switchTwd: "改用新台幣付款（台灣發卡）",
+    switchUsd: "改用美金付款（海外發卡）",
   },
   buyoutRenewNote: (price, renew, date) =>
     `今天付 ${price}，授權永久是你的。${date} 起會自動續購下一年的新區塊與更新 ${renew}，之後每年一次，直到你關閉為止。每次扣款前 7 天寄信通知，隨時可以在帳戶頁關閉，關閉後已有的全部照常可用。`,
@@ -369,13 +375,6 @@ const zhTW: Copy = {
     orMonthly: (price) => `或訂閱：${price} / 月起`,
   },
   termsLink: "查看授權條款",
-  payWith: {
-    label: "付款幣別",
-    twd: "新台幣",
-    twdHint: "台灣發卡",
-    usd: "美金",
-    usdHint: "海外發卡",
-  },
   chargedInUsd: "以美金結帳，由 Polar 代收。部分國家會依法在結帳時加上當地消費稅。",
   billedBoth: "以新台幣結帳；海外發卡可在結帳頁改用美金付款。",
   priceGuard: (date, founding) => `${date}前購買 Pro，創始會員開賣後可申請退差價（創始價 ${founding}）。`,
@@ -518,12 +517,13 @@ const zhCN: Copy = {
     teamUpdate: "为团队 5 把授权码再加一年的新区块与更新。只扣这一次，不会自动扣费，授权码不变。",
   },
   renewHint: "以前订阅过？用同一个 email 购买，授权码不变，项目里不用改任何设置。",
-  method: {
-    label: "付款方式",
-    card: "信用卡",
-    cardHint: (renew) => `一年后自动续购更新 ${renew}，可随时关闭。`,
-    other: "信用卡分期、ATM 转账、Apple Pay、LINE Pay、街口、中租 zingla",
-    otherHint: "只付这一次，不自动续购；更新期结束前发邮件提醒。",
+  quick: {
+    payAmount: (price) => `前往付款 ${price}`,
+    twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 转账等，下一步再选。",
+    renewLater: "只付这一次，不自动续购；更新期结束前会发邮件提醒。",
+    sendTo: (email) => `授权码发送到 ${email}`,
+    switchTwd: "改用新台币付款（台湾发卡）",
+    switchUsd: "改用美元付款（海外发卡）",
   },
   buyoutRenewNote: (price, renew, date) =>
     `今天支付 ${price}，许可永久归你。${date} 起会自动续购下一年的新区块与更新 ${renew}，之后每年一次，直到你关闭为止。每次扣费前 7 天发邮件通知，随时可以在账户页关闭，关闭后已有的全部照常可用。`,
@@ -542,13 +542,6 @@ const zhCN: Copy = {
     orMonthly: (price) => `或订阅：${price} / 月起`,
   },
   termsLink: "查看授权条款",
-  payWith: {
-    label: "付款币种",
-    twd: "新台币",
-    twdHint: "台湾发卡",
-    usd: "美元",
-    usdHint: "海外发卡",
-  },
   chargedInUsd: "以美元结账，由 Polar 代收。部分国家会依法在结账时加上当地消费税。",
   billedBoth: "海外发卡以美元结账；台湾发卡可在结账页改用新台币付款。",
   priceGuard: (date, founding) => `${date}前购买 Pro，创始会员开售后可申请退差价（创始价 ${founding}）。`,
@@ -689,12 +682,13 @@ const ja: Copy = {
     teamUpdate: "チームの 5 本のキーに新しいブロックとアップデートをもう 1 年。請求は 1 回だけで自動更新はありません。キーはそのままです。",
   },
   renewHint: "以前登録していましたか？同じメールアドレスで購入すればキーはそのままです。プロジェクト側の変更は不要です。",
-  method: {
-    label: "お支払い方法",
-    card: "クレジットカード",
-    cardHint: (renew) => `1 年後にアップデートを ${renew} で自動更新。いつでも停止できます。`,
-    other: "カード分割払い、ATM 振込、Apple Pay、LINE Pay、街口、中租 zingla",
-    otherHint: "1 回だけのお支払い。自動更新はなく、アップデート期間の終了前にメールでお知らせします。",
+  quick: {
+    payAmount: (price) => `${price} を支払う`,
+    twdMethods: "カード、分割払い、Apple Pay、LINE Pay、街口、ATM 振込などから、次のページで選べます。",
+    renewLater: "1 回だけのお支払いで、自動更新はありません。アップデート期間の終了前にメールでお知らせします。",
+    sendTo: (email) => `ライセンスキーの送信先：${email}`,
+    switchTwd: "新台湾ドルで支払う（台湾発行のカード）",
+    switchUsd: "米ドルで支払う（海外発行のカード）",
   },
   buyoutRenewNote: (price, renew, date) =>
     `本日 ${price}。ライセンスはずっとあなたのものです。${date} に翌年の新しいブロックとアップデートを ${renew} で自動更新し、停止するまで毎年続きます。各請求の 7 日前にメールでお知らせし、アカウントページからいつでも停止できます。停止しても手元のものはすべて使えます。`,
@@ -713,13 +707,6 @@ const ja: Copy = {
     orMonthly: (price) => `月額 ${price} からのプランもあります`,
   },
   termsLink: "ライセンスを読む",
-  payWith: {
-    label: "支払い通貨",
-    twd: "新台湾ドル",
-    twdHint: "台湾発行のカード",
-    usd: "米ドル",
-    usdHint: "海外発行のカード",
-  },
   chargedInUsd: "米ドルで決済され、販売代理の Polar が受け付けます。国によっては決済時に消費税や VAT が加算されます。",
   billedBoth: "海外発行のカードは米ドルで決済されます。台湾発行のカードは決済ページで新台湾ドルを選べます。",
   priceGuard: (date, founding) => `${date}より前に Pro を購入した方は、創設メンバーの販売開始後に差額の返金を申請できます（創設価格 ${founding}）。`,

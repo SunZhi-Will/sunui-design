@@ -12,6 +12,7 @@ export function CheckoutForm({
   plan,
   currency,
   method = "card",
+  signedInEmail,
   googleClientId,
   locale,
   t,
@@ -20,20 +21,35 @@ export function CheckoutForm({
   currency: "twd" | "usd";
   /** 新台幣買斷：card = 內嵌式刷卡並綁卡（更新到期自動續購），other = 導轉式（分期、ATM、行動支付、零卡） */
   method?: "card" | "other";
+  /** 已登入的 email：直接帶入，只顯示「授權碼寄到 …」，頁面上只剩付款按鈕 */
+  signedInEmail?: string;
   /** 有設定 GOOGLE_CLIENT_ID 才顯示「用 Google 繼續」 */
   googleClientId?: string;
   locale: string;
-  t: { emailLabel: string; emailHint: string; pay: string; paying: string; google: GoogleCopy };
+  t: {
+    emailLabel: string;
+    emailHint: string;
+    pay: string;
+    paying: string;
+    /** 付款按鈕下方：下一頁可以選的付款方式 */
+    payHint?: string;
+    /** 已登入時的「授權碼寄到 {email}」 */
+    sendTo: string;
+    google: GoogleCopy;
+  };
 }) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(startCheckout, {});
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(signedInEmail ?? "");
+  // 已登入：收起 email 欄位，按「更換」才展開
+  const [editing, setEditing] = useState(!signedInEmail);
+  const collapsed = !editing && Boolean(signedInEmail);
   // Google 驗證過的 email；使用者改了欄位內容就不再標示為已驗證
   const [verified, setVerified] = useState<string>();
   const fromGoogle = verified !== undefined && verified === email;
 
   return (
     <div className="space-y-3">
-      {googleClientId && (
+      {googleClientId && !collapsed && (
         <>
           <GoogleButton
             clientId={googleClientId}
@@ -60,34 +76,51 @@ export function CheckoutForm({
         <input type="hidden" name="plan" value={plan} />
         <input type="hidden" name="currency" value={currency} />
         <input type="hidden" name="method" value={method} />
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium">{t.emailLabel}</span>
-          <input
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="h-11 w-full rounded-md border border-line bg-bg px-3 text-sm outline-none focus:border-fg"
-          />
-          {fromGoogle ? (
-            <span className="flex items-center gap-2 text-xs text-subtle">
-              <span className="text-[color:var(--sunui-success)]">✓ {t.google.filled}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("");
-                  setVerified(undefined);
-                }}
-                className="underline underline-offset-2 hover:text-fg"
-              >
-                {t.google.change}
-              </button>
-            </span>
-          ) : null}
-          <span className="block text-xs text-subtle">{t.emailHint}</span>
-        </label>
+        {collapsed ? (
+          <p className="flex flex-wrap items-center gap-x-2 text-sm">
+            <input type="hidden" name="email" value={email} />
+            <span>{t.sendTo.replace("{email}", email)}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("");
+                setEditing(true);
+              }}
+              className="text-xs text-subtle underline underline-offset-2 hover:text-fg"
+            >
+              {t.google.change}
+            </button>
+          </p>
+        ) : (
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">{t.emailLabel}</span>
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-11 w-full rounded-md border border-line bg-bg px-3 text-sm outline-none focus:border-fg"
+            />
+            {fromGoogle ? (
+              <span className="flex items-center gap-2 text-xs text-subtle">
+                <span className="text-[color:var(--sunui-success)]">✓ {t.google.filled}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail("");
+                    setVerified(undefined);
+                  }}
+                  className="underline underline-offset-2 hover:text-fg"
+                >
+                  {t.google.change}
+                </button>
+              </span>
+            ) : null}
+            <span className="block text-xs text-subtle">{t.emailHint}</span>
+          </label>
+        )}
         {state.error && (
           <p role="alert" className="text-sm text-destructive">
             {state.error}
@@ -100,6 +133,7 @@ export function CheckoutForm({
         >
           {pending ? t.paying : t.pay}
         </button>
+        {t.payHint && <p className="text-center text-xs text-subtle">{t.payHint}</p>}
       </form>
     </div>
   );

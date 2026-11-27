@@ -9,6 +9,7 @@ import { intlLocale } from "@/lib/messages";
 import { foundingSold } from "@/lib/orders";
 import { defaultCurrency, paymentOptions } from "@/lib/payments";
 import { shoplineRecurringReady } from "@/lib/shopline";
+import { currentUserEmail } from "@/lib/user-auth";
 import {
   addTerm,
   foundingState,
@@ -21,9 +22,7 @@ import {
   planUsd,
   pricesTwd,
   termOf,
-  updatePlanFor,
 } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
 import { CheckoutForm } from "./checkout-form";
 
@@ -39,7 +38,7 @@ export default async function CheckoutPage({
   searchParams,
 }: {
   params: Promise<{ plan: string }>;
-  searchParams: Promise<{ pay?: string; method?: string }>;
+  searchParams: Promise<{ pay?: string }>;
 }) {
   const { plan } = await params;
   if (!isPlan(plan)) notFound();
@@ -63,12 +62,11 @@ export default async function CheckoutPage({
   // 創始會員開賣前買 Pro 買斷：保證開賣後可以退差價
   const showGuard = plan === "pro" && foundingState() === "upcoming";
   const shortDate = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", day: "numeric", timeZone: "Asia/Taipei" });
-  // 新台幣買斷可以選付款方式：刷卡（綁卡，更新到期自動續購）或其他方式（分期、ATM、行動支付、零卡，不續購）。
-  // 內嵌式 SDK 沒設定好時只剩其他方式
-  const chooseMethod = currency === "twd" && isBuyoutWithUpdates(plan) && shoplineRecurringReady();
-  const method: "card" | "other" = chooseMethod && query.method !== "other" ? "card" : "other";
-  const update = updatePlanFor(plan);
-  const renewTwd = update ? `NT$${pricesTwd[update].toLocaleString("en-US")}` : "";
+  // 2026-11-27 簡化：不讓買家選付款方式。新台幣買斷一律到 SHOPLINE 付款頁（所有付款方式在那裡選），不綁卡、不自動續購；
+  // 更新期結束前寄信提醒。月訂、年訂本來就只有刷卡綁卡一條路。
+  const price = currency === "usd" ? `US$${usd}` : `NT$${twd}`;
+  const other = currency === "twd" ? "usd" : "twd";
+  const signedInEmail = await currentUserEmail().catch(() => null);
 
   return (
     <div className="mx-auto max-w-md py-16 sm:py-20">
@@ -79,31 +77,6 @@ export default async function CheckoutPage({
         <p className="text-sm font-medium text-subtle">SunUI Pro</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t.planName[plan]}</h1>
         <p className="mt-1 text-sm text-subtle">{t.planNote[plan]}</p>
-
-        {options.twd && options.usd && (
-          <div className="mt-6">
-            <p className="text-xs font-medium text-subtle">{t.payWith.label}</p>
-            <div role="radiogroup" aria-label={t.payWith.label} className="mt-2 grid grid-cols-2 gap-2">
-              {(["twd", "usd"] as const).map((c) => (
-                <Link
-                  key={c}
-                  href={`/checkout/${plan}?pay=${c}`}
-                  replace
-                  scroll={false}
-                  role="radio"
-                  aria-checked={currency === c}
-                  className={cn(
-                    "rounded-md border px-3 py-2 text-sm transition-colors",
-                    currency === c ? "border-fg bg-bg" : "border-line text-subtle hover:border-fg/50 hover:text-fg",
-                  )}
-                >
-                  <span className="block font-medium">{t.payWith[c]}</span>
-                  <span className="block text-xs text-subtle">{c === "twd" ? t.payWith.twdHint : t.payWith.usdHint}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
 
         {currency === "usd" ? (
           <>
@@ -130,36 +103,7 @@ export default async function CheckoutPage({
             <p className="mt-2 text-xs text-subtle">{t.renewHint}</p>
           </>
         )}
-        {chooseMethod && (
-          <div className="mt-6">
-            <p className="text-xs font-medium text-subtle">{t.method.label}</p>
-            <div role="radiogroup" aria-label={t.method.label} className="mt-2 grid gap-2">
-              {(["card", "other"] as const).map((m) => (
-                <Link
-                  key={m}
-                  href={`/checkout/${plan}?pay=twd&method=${m}`}
-                  replace
-                  scroll={false}
-                  role="radio"
-                  aria-checked={method === m}
-                  className={cn(
-                    "rounded-md border px-3 py-2 text-sm transition-colors",
-                    method === m ? "border-fg bg-bg" : "border-line text-subtle hover:border-fg/50 hover:text-fg",
-                  )}
-                >
-                  <span className="block font-medium">{t.method[m]}</span>
-                  <span className="block text-xs text-subtle">{m === "card" ? t.method.cardHint(renewTwd) : t.method.otherHint}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-        {/* 刷卡買斷的自動續購揭露：付款前就看得到之後每年扣多少、從哪天開始、怎麼關閉 */}
-        {chooseMethod && method === "card" && (
-          <p className="mt-4 rounded-md border border-line bg-bg p-3 text-xs text-subtle">
-            {t.buyoutRenewNote(`NT$${twd}`, renewTwd, formatDay(addTerm(plan, new Date())))}
-          </p>
-        )}
+        {isBuyoutWithUpdates(plan) && <p className="mt-4 text-xs text-subtle">{t.quick.renewLater}</p>}
         {showGuard && (
           <p className="mt-4 rounded-md border border-line bg-bg p-3 text-xs text-subtle">
             {t.priceGuard(
@@ -173,10 +117,19 @@ export default async function CheckoutPage({
           <CheckoutForm
             plan={plan}
             currency={currency}
-            method={method}
+            method="other"
+            signedInEmail={signedInEmail ?? undefined}
             googleClientId={googleClientId()}
             locale={locale}
-            t={{ emailLabel: t.emailLabel, emailHint: t.emailHint, pay: t.pay, paying: t.paying, google: t.google }}
+            t={{
+              emailLabel: t.emailLabel,
+              emailHint: t.emailHint,
+              pay: t.quick.payAmount(price),
+              paying: t.paying,
+              payHint: currency === "twd" && !isSubscription(plan) ? t.quick.twdMethods : undefined,
+              sendTo: t.quick.sendTo("{email}"),
+              google: t.google,
+            }}
           />
         </div>
         <p className="mt-4 text-xs text-subtle">
@@ -184,6 +137,14 @@ export default async function CheckoutPage({
           <Link href="/license" className="underline underline-offset-2 hover:text-fg">
             {t.termsLink}
           </Link>
+          {options.twd && options.usd && (
+            <>
+              {" · "}
+              <Link href={`/checkout/${plan}?pay=${other}`} replace scroll={false} className="underline underline-offset-2 hover:text-fg">
+                {other === "usd" ? t.quick.switchUsd : t.quick.switchTwd}
+              </Link>
+            </>
+          )}
         </p>
       </div>
       <p className="mt-4 text-center text-xs text-subtle">{currency === "usd" ? t.secureUsd : t.secure}</p>
