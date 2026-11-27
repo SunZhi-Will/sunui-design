@@ -9,7 +9,7 @@ images:
   - "${_IMAGE}:latest"
 substitutions:
   _IMAGE: us-east4-docker.pkg.dev/sunkoro/sunui/web
-options:
-  # next build 要排 212 個區塊的預覽，預設機器記憶體不夠
-  machineType: E2_HIGHCPU_8
-timeout: 1800s
+# 不指定 machineType：預設 e2-standard-2 有每月 2,500 分鐘免費額度，記憶體同樣 8GB。
+# E2_HIGHCPU_8 沒有免費額度，2026-11 這裡 33 次建置花掉 NT$75（當月帳單 83%）。
+# 預設機型只是 CPU 少、比較慢，所以 timeout 拉長。
+timeout: 3600s
