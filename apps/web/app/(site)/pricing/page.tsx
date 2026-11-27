@@ -166,13 +166,6 @@ export default async function PricingPage() {
     { label: cmp.rows.keySwap, cells: [false, false, false, true, false, true] },
     { label: cmp.rows.support, cells: [false, false, false, true, false, true] },
   ];
-  // Founding 開賣中：表格在 Pro 旁邊多一欄，買斷和終身的差別（更新一年 vs 終身）橫著看就懂
-  if (state === "open") {
-    const foundingCells: CompareRow["cells"] = [v.once, "1", true, good(v.lifetime), true, good(v.forever), false, false];
-    const at = compareColumns.findIndex((column) => column.name === t.pro.name) + 1;
-    compareColumns.splice(at, 0, { name: t.foundingEyebrow, price: foundingPrice.primary });
-    compareRows.forEach((r, i) => r.cells.splice(at, 0, foundingCells[i]));
-  }
 
   // 已售席次：賣出 10 席以上才顯示剩幾席，0 席的進度條只會讓人卻步
   const sold = state === "open" ? await foundingSold().catch(() => 0) : 0;
