@@ -4,7 +4,7 @@
 // session cookie：`<email base64url>.<到期秒數>.<簽章>`，30 天。無狀態，不需要資料庫也能登入。
 // 驗證碼 cookie：`<email base64url>.<到期秒數>.<簽章(email.到期.驗證碼)>`，10 分鐘。
 //   驗證碼本身不存在任何地方：使用者送回來的碼重算一次簽章，對得上才算數。cookie 只在申請的瀏覽器上，
-//   所以碼被別人看到也沒用；暴力猜碼由每個 IP 的次數上限擋住（lib/user-auth 的 tooMany）。
+//   所以碼被別人看到也沒用；暴力猜碼由次數上限擋住：每個 IP、每一張驗證碼、每個信箱能拿幾張（login/actions.ts）。
 // HMAC key 由 SUNUI_ADMIN_TOKEN 衍生，用途字串和後台、/account 連結不同。只用 Web Crypto，方便單元測試。
 
 export const USER_COOKIE = "sunui_user";
@@ -107,9 +107,22 @@ export function ticketEmail(ticket: string | undefined) {
   return encoded ? decodeEmail(encoded) : null;
 }
 
-/** 登入後要回去的同站路徑。只收 / 開頭、不是 // 的相對路徑，避免被拿來導到別的網站。 */
+/** 登入後要回去的同站路徑。只收 / 開頭、解析後仍在同一個網站的路徑，避免被拿來導到別的網站。 */
 export function safeNext(value: unknown, fallback = "/account") {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  if (value.startsWith("/login") || value.startsWith("/admin")) return fallback;
-  return value.slice(0, 300);
+  if (typeof value !== "string" || !value.startsWith("/") || value.length > 300) return fallback;
+  // 瀏覽器解析網址時會丟掉 tab 和換行，反斜線當成斜線：/<tab>/evil.com 會變成 //evil.com。整串不收這些字元
+  if (/[\u0000-\u001f\u007f\\]/.test(value)) return fallback;
+  // 要看解析完的路徑：/.//evil.com、/a/..//evil.com、/%2e//evil.com 正規化後都是 //evil.com，
+  // Next 的前端導頁會把它當成別的網站。回傳正規化後的值，檢查的和實際導向的才是同一個
+  const base = "https://same-site.invalid";
+  let url: URL;
+  try {
+    url = new URL(value, base);
+  } catch {
+    return fallback;
+  }
+  const { origin, pathname, search, hash } = url;
+  if (origin !== base || pathname.startsWith("//")) return fallback;
+  if (pathname.startsWith("/login") || pathname.startsWith("/admin")) return fallback;
+  return pathname + search + hash;
 }

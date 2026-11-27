@@ -2,6 +2,7 @@
 // 限流與 IP 計數放在 Redis（多個 serverless instance 共用）；沒設定 Redis 時退回單一 instance 記憶體。
 // Redis 裡只存 key 的 SHA-256 與加鹽雜湊後的 IP，不存原文。
 
+import { clientIpFrom } from "./client-ip";
 import { LICENSE_KEY_PATTERN } from "./license-key";
 import { notifyOwnerSharing } from "./mailer";
 import { flagSharing, licenseExpired, lookupLicense } from "./orders";
@@ -37,7 +38,7 @@ export function readBearer(request: Request) {
 }
 
 export function clientIp(request: Request) {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return clientIpFrom(request.headers);
 }
 
 export async function checkLicense(key: string, ip: string): Promise<LicenseResult> {

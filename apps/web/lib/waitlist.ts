@@ -13,7 +13,10 @@ export async function addWaitlistContact(email: string, source: string): Promise
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ email, unsubscribed: false, ...(segmentId ? { segments: [{ id: segmentId }] } : {}) }),
+      // 登入流程會等這個請求，Resend 沒回應時不能一直卡著
+      signal: AbortSignal.timeout(8000),
     }).catch(() => null);
+    if (!response?.ok && response?.status !== 409) console.error(`[waitlist] Resend responded ${response?.status ?? "no response"}`);
     return response && (response.ok || response.status === 409) ? "ok" : "failed";
   }
   if (process.env.NODE_ENV !== "production") {

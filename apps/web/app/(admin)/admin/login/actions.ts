@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { adminToken } from "@/lib/admin";
+import { clientIpFrom } from "@/lib/client-ip";
 import {
   ADMIN_COOKIE,
   createLoginLink,
@@ -28,7 +29,8 @@ async function tooManyAttempts(ip: string) {
   try {
     const key = `rl:admin:${(await sha256(`admin:${ip}`)).slice(0, 24)}:${Math.floor(now / 1000 / WINDOW_SECONDS)}`;
     const replies = await pipeline([["INCR", key], ["EXPIRE", key, WINDOW_SECONDS]]);
-    if (replies) return Number(replies[0]?.result) > MAX_ATTEMPTS;
+    // 單一指令出錯時 result 不是數字，不能當成「沒超過」，要退回記憶體版
+    if (replies && typeof replies[0]?.result === "number") return replies[0].result > MAX_ATTEMPTS;
   } catch {
     // 退回記憶體版
   }
@@ -39,7 +41,7 @@ async function tooManyAttempts(ip: string) {
 }
 
 async function clientIp() {
-  return (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return clientIpFrom(await headers());
 }
 
 /** session 與 nonce 都用 Lax：從信箱點連結是跨站導覽，Strict 的 cookie 不會被帶上。 */

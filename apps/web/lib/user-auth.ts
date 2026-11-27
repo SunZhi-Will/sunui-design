@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 
+import { clientIpFrom } from "@/lib/client-ip";
 import { pipeline, sha256 } from "@/lib/redis";
 import { USER_COOKIE, USER_SESSION_TTL_SECONDS, createUserSession, userSecret, verifyUserSession } from "@/lib/user-session";
 
@@ -25,7 +26,7 @@ export async function endUserSession() {
 export { cookieBase as userCookieBase };
 
 export async function requestIp() {
-  return (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return clientIpFrom(await headers());
 }
 
 const memoryHits = new Map<string, number[]>();
@@ -39,7 +40,8 @@ export async function tooMany(kind: string, id: string, limit: number, windowSec
   try {
     const key = `rl:user:${kind}:${(await sha256(`${kind}:${id}`)).slice(0, 24)}:${Math.floor(now / 1000 / windowSeconds)}`;
     const replies = await pipeline([["INCR", key], ["EXPIRE", key, windowSeconds]]);
-    if (replies) return Number(replies[0]?.result) > limit;
+    // 單一指令出錯時 result 不是數字，不能當成「沒超過」，要退回記憶體版
+    if (replies && typeof replies[0]?.result === "number") return replies[0].result > limit;
   } catch {
     // 退回記憶體版
   }

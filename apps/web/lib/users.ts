@@ -5,7 +5,7 @@ import { hashToStrings, pipeline, sha256, type RedisCommand } from "@/lib/redis"
 
 // 使用者資料：只存登入後真的用得到的東西（名字、頭像、候補名單、收藏）。
 //
-// user:{emailHash}        hash：email、name、picture、createdAt、lastLoginAt、waitlistAt、saved（JSON 陣列）
+// user:{emailHash}        hash：email、name、picture、createdAt、lastLoginAt、waitlistAt、waitlistSyncedAt、saved（JSON 陣列）
 // waitlist:founding       zset：emailHash → 加入時間（毫秒）。名次 = ZRANK + 1
 //
 // 正式環境用 Upstash Redis。本機沒設定 Redis 時寫到 .data/users.json，只給開發用。
@@ -16,6 +16,8 @@ export type UserProfile = {
   picture: string;
   createdAt: string;
   waitlistAt: string | null;
+  /** 這個人已經寫進 Resend 的寄信名單 */
+  waitlistSynced: boolean;
   saved: string[];
 };
 
@@ -42,6 +44,7 @@ function toProfile(email: string, raw: Record<string, string>): UserProfile {
     picture: raw.picture ?? "",
     createdAt: raw.createdAt ?? new Date().toISOString(),
     waitlistAt: raw.waitlistAt || null,
+    waitlistSynced: Boolean(raw.waitlistSyncedAt),
     saved: parseSaved(raw.saved),
   };
 }
@@ -135,6 +138,17 @@ export async function joinWaitlist(email: string) {
   store.users[key] = { createdAt: iso, ...store.users[key], email, waitlistAt: iso };
   await writeDev(store);
   return true;
+}
+
+export async function markWaitlistSynced(email: string) {
+  const key = await userKey(email);
+  const at = new Date().toISOString();
+  const replies = await redis([["HSET", key, "waitlistSyncedAt", at]]);
+  if (replies) return;
+  devAllowed();
+  const store = await readDev();
+  store.users[key] = { createdAt: at, ...store.users[key], email, waitlistSyncedAt: at };
+  await writeDev(store);
 }
 
 export async function setSaved(email: string, saved: string[]) {

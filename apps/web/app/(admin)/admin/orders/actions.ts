@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 
+import { clientIpFrom } from "@/lib/client-ip";
 import { isAdmin } from "@/lib/admin";
 import { createOrder } from "@/lib/orders";
 import { createCheckoutSession } from "@/lib/shopline";
@@ -19,7 +20,7 @@ export async function testShopline(_prev: TestState): Promise<TestState> {
   const owner = (process.env.SUNUI_ADMIN_EMAILS ?? "").split(",")[0]?.trim() || "owner@example.com";
   try {
     const order = await createOrder("pro", owner, { test: true });
-    const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "0.0.0.0";
+    const ip = clientIpFrom(await headers(), "0.0.0.0");
     const session = await createCheckoutSession(order, ip, "zh-TW");
     if (!session.ok) return { error: "SHOPLINE 拒絕了建立結帳的請求。檢查商家編號與 API key，詳細原因在 Vercel 的函式記錄（[shopline]）。", orderId: order.id };
     return { url: session.url, orderId: order.id, amount: order.amountTwd };

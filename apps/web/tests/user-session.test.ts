@@ -9,6 +9,7 @@ import {
   verifyCodeTicket,
   verifyUserSession,
 } from "../lib/user-session.ts";
+import { clientIpFrom } from "../lib/client-ip.ts";
 
 const SECRET = "test-secret";
 
@@ -38,4 +39,22 @@ test("safeNext keeps only same-site paths", () => {
   assert.equal(safeNext("https://evil.com"), "/account");
   assert.equal(safeNext("/\\evil.com"), "/account");
   assert.equal(safeNext("/login?next=/x"), "/account");
+  // 瀏覽器會把 tab、換行丟掉，反斜線當斜線
+  for (const sneaky of ["/\t/evil.com", "/\n/evil.com", "/\r\n//evil.com", "/\t\\evil.com", "/a\\..\\evil.com"]) {
+    assert.equal(safeNext(sneaky), "/account", JSON.stringify(sneaky));
+  }
+  // 正規化後變成 //evil.com、/login、/admin 的寫法
+  for (const dotted of ["/.//evil.com", "/a/..//evil.com", "/%2e//evil.com", "/%2E%2E//evil.com", "/./login", "/a/../admin"]) {
+    assert.equal(safeNext(dotted), "/account", dotted);
+  }
+  assert.equal(safeNext("/blocks?q=anime%20button"), "/blocks?q=anime%20button");
+  assert.equal(safeNext("/checkout/pro?currency=usd#form"), "/checkout/pro?currency=usd#form");
+});
+
+test("client IP is the entry added by the platform, not what the request claims", () => {
+  const from = (value: string | null) => clientIpFrom({ get: () => value });
+  assert.equal(from("203.0.113.7"), "203.0.113.7");
+  assert.equal(from("1.1.1.1, 203.0.113.7"), "203.0.113.7");
+  assert.equal(from("spoofed,2.2.2.2 , 203.0.113.7"), "203.0.113.7");
+  assert.equal(from(null), "unknown");
 });
