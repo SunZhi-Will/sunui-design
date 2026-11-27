@@ -146,6 +146,11 @@ export default async function AdminOrders() {
             <span key="a" className="whitespace-nowrap tabular-nums">
               {orderAmountLabel(o)}
               {o.provider === "polar" && <span className="ml-1.5 text-xs text-subtle">Polar</span>}
+              {o.coupon && (
+                <span className="ml-1.5 font-mono text-xs text-subtle" title={`折 NT$${o.discountTwd ?? 0}`}>
+                  {o.coupon}
+                </span>
+              )}
             </span>,
             <StatusDot key="s" tone={STATUS[o.status].tone}>
               {STATUS[o.status].label}

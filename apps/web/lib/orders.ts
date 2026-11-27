@@ -5,7 +5,8 @@
 //                     licenseIds、seatKeysEnc（Team：5 個席位各一把授權碼，逗號分隔的 id 與加密的 JSON 陣列）、
 //                     provider（shopline / polar，沒有這欄的舊訂單是 shopline）、amountUsd（polar 訂單的美金金額，此時 amountTwd 為 0）、
 //                     target（續購、續訂、自動續扣：建立訂單時就決定要延長的授權 id，入帳只延長這一把）、
-//                     slpCustomer、slpInstrument（這筆綁卡付款綁好的卡，入帳時接到這筆訂單的授權上）、orphan（付了錢但目標授權已不能延長，要人工退款）
+//                     slpCustomer、slpInstrument（這筆綁卡付款綁好的卡，入帳時接到這筆訂單的授權上）、orphan（付了錢但目標授權已不能延長，要人工退款）、
+//                     coupon、discountTwd（用了優惠碼：碼與折抵的新台幣，amountTwd 已是折後金額）
 // orders              zset：createdAt → 訂單編號（後台列表）
 // ordersession:{sid}  string：SHOPLINE sessionId 或 Polar checkout id → 訂單編號
 // ordertrade:{tid}    string：SHOPLINE tradeOrderId → 訂單編號（退款、爭議的通知只帶這個）
@@ -87,6 +88,9 @@ export type Order = {
   slpInstrument?: string;
   /** 付了錢但目標授權已撤銷或不見了：沒有延長任何授權，要人工退款 */
   orphan?: boolean;
+  /** 用了優惠碼：碼與折抵的新台幣（amountTwd 已是折後金額） */
+  coupon?: string;
+  discountTwd?: number;
 };
 
 export type Provider = "shopline" | "polar";
@@ -215,6 +219,8 @@ function toOrder(raw: Record<string, string>): Order | null {
     slpCustomer: raw.slpCustomer || undefined,
     slpInstrument: raw.slpInstrument || undefined,
     orphan: raw.orphan === "1",
+    coupon: raw.coupon || undefined,
+    discountTwd: raw.discountTwd ? Number(raw.discountTwd) : undefined,
   };
 }
 
@@ -249,7 +255,15 @@ function toLicense(raw: Record<string, string>): License | null {
 export async function createOrder(
   plan: Plan,
   email: string,
-  options: { test?: boolean; provider?: Provider; recurring?: boolean; bindCard?: boolean; target?: string } = {},
+  options: {
+    test?: boolean;
+    provider?: Provider;
+    recurring?: boolean;
+    bindCard?: boolean;
+    target?: string;
+    /** 結帳時伺服器檢查過的優惠碼（只有新台幣） */
+    coupon?: { code: string; discountTwd: number };
+  } = {},
 ) {
   const provider = options.provider ?? "shopline";
   const order: Order = {
@@ -257,7 +271,7 @@ export async function createOrder(
     plan,
     provider,
     // Polar 收美金：台幣金額記 0，銷售額才不會重複計算
-    amountTwd: provider === "polar" ? 0 : pricesTwd[plan],
+    amountTwd: provider === "polar" ? 0 : pricesTwd[plan] - (options.coupon?.discountTwd ?? 0),
     ...(provider === "polar" ? { amountUsd: prices[plan] } : {}),
     email: email.trim().toLowerCase(),
     status: "pending",
@@ -267,6 +281,7 @@ export async function createOrder(
     ...(options.recurring ? { recurring: true } : {}),
     ...(options.bindCard ? { bindCard: true } : {}),
     ...(options.target ? { target: options.target } : {}),
+    ...(options.coupon && provider !== "polar" ? { coupon: options.coupon.code, discountTwd: options.coupon.discountTwd } : {}),
   };
   const flags = new Set(["test", "recurring", "bindCard"]);
   const fields = Object.entries(order).flatMap(([k, v]) => [k, flags.has(k) ? "1" : String(v)]);
@@ -385,6 +400,8 @@ export async function fulfillOrder(
 ): Promise<Fulfilled | null> {
   const [lock] = await run([["SET", `order:${order.id}:fulfill`, "1", "NX"]]);
   if (lock.result !== "OK") return null;
+  // 優惠碼的已使用次數在付款成功時才加（入帳鎖之後，一筆訂單只加一次）
+  if (order.coupon) await run([["HINCRBY", `coupon:${order.coupon}`, "used", 1]]).catch(() => {});
 
   const nowDate = new Date();
   const now = nowDate.toISOString();

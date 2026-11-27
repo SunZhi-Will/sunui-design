@@ -39,6 +39,7 @@ const NAV: NavEntry[] = [
     icon: "sales",
     children: [
       { href: "/admin/orders", label: "訂單", icon: "orders" },
+      { href: "/admin/coupons", label: "優惠碼", icon: "dollar" },
       { href: "/admin#funnel", label: "購買漏斗", icon: "funnel" },
     ],
   },

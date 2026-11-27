@@ -7,7 +7,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { intlLocale } from "@/lib/messages";
 import { decryptLicenseKey } from "@/lib/license-key";
 import { decryptSeatKeys, getOrder, ORDER_COOKIE } from "@/lib/orders";
-import { siteUrl } from "@/lib/site";
+import { isBuyoutWithUpdates, pricesTwd, siteUrl, updatePlanFor } from "@/lib/site";
 
 import { CopyButton, WaitForPayment } from "./client";
 
@@ -93,7 +93,18 @@ export default async function CheckoutDonePage({ searchParams }: { searchParams:
     <Shell>
       <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
       <p className="mt-2 text-sm text-subtle">{t.paidBody}</p>
-      {order.periodEnd && <p className="mt-1 text-sm text-subtle">{t.subscriptionUntil(formatDay(order.periodEnd))}</p>}
+      {/* 一次付清（沒綁卡）：寫更新到哪天、之後續購多少，不會自動扣款；訂閱與舊的綁卡買斷才寫下次扣款日 */}
+      {order.periodEnd &&
+        (isBuyoutWithUpdates(order.plan) && !order.bindCard ? (
+          <p className="mt-1 text-sm text-subtle">
+            {checkoutCopy(locale).account.updatesUntil(
+              formatDay(order.periodEnd),
+              `NT$${pricesTwd[updatePlanFor(order.plan) ?? order.plan].toLocaleString("en-US")}`,
+            )}
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-subtle">{t.subscriptionUntil(formatDay(order.periodEnd))}</p>
+        ))}
 
       {seatKeys ? (
         <>

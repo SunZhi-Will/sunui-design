@@ -33,7 +33,6 @@ type Copy = {
    * 幣別依語系自動決定，切換只是一行小字連結；已登入就帶入 email。
    */
   quick: {
-    payAmount: (price: string) => string;
     /** 新台幣買斷：付款按鈕下方，下一頁可以選的付款方式 */
     twdMethods: string;
     /** 附一年更新的買斷：不自動續購，更新期結束前寄信 */
@@ -44,6 +43,16 @@ type Copy = {
     included: string;
     switchTwd: string;
     switchUsd: string;
+  };
+  /** 結帳頁優惠碼（只有新台幣、一次付清的方案） */
+  coupon: {
+    toggle: string;
+    placeholder: string;
+    apply: string;
+    remove: string;
+    label: string;
+    total: string;
+    errors: Record<"invalid" | "expired" | "used" | "plan" | "currency", string>;
   };
   /** 刷卡買斷的自動續購揭露（舊的綁卡訂單在刷卡頁還會用到） */
   buyoutRenewNote: (price: string, renew: string, date: string) => string;
@@ -187,13 +196,27 @@ const en: Copy = {
   },
   renewHint: "Subscribed before? Use the same email and you keep the same key. Nothing to change in your project.",
   quick: {
-    payAmount: (price) => `Pay ${price}`,
     twdMethods: "Card, installments, Apple Pay, LINE Pay, JKOPay, ATM transfer and more. You choose on the next page.",
     renewLater: "One payment, no automatic renewal. We email you before the year of updates ends.",
     sendTo: "License key goes to",
     included: "What you get",
     switchTwd: "Pay in NT$ (Taiwan cards)",
     switchUsd: "Pay in US$ (international cards)",
+  },
+  coupon: {
+    toggle: "Have a promo code?",
+    placeholder: "Promo code",
+    apply: "Apply",
+    remove: "Remove",
+    label: "Discount",
+    total: "Total",
+    errors: {
+      invalid: "That promo code is not valid.",
+      expired: "That promo code has expired.",
+      used: "That promo code has been used up.",
+      plan: "That promo code does not apply to this plan.",
+      currency: "Promo codes work with NT$ payment only.",
+    },
   },
   buyoutRenewNote: (price, renew, date) =>
     `${price} today. The license is yours forever. On ${date} the next year of new blocks and updates renews automatically at ${renew}, and every year after that, until you turn it off. We email you 7 days before each charge. Turn it off anytime from your account page; nothing you have stops working.`,
@@ -354,13 +377,27 @@ const zhTW: Copy = {
   },
   renewHint: "以前訂閱過嗎？用同一個 email 購買，授權碼不變，專案裡不用改任何設定。",
   quick: {
-    payAmount: (price) => `前往付款 ${price}`,
     twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 轉帳等，下一步再選。",
     renewLater: "只付這一次，不自動續購；更新期結束前會寄信提醒。",
     sendTo: "授權碼寄到",
     included: "你會得到",
     switchTwd: "改用新台幣付款（台灣發卡）",
     switchUsd: "改用美金付款（海外發卡）",
+  },
+  coupon: {
+    toggle: "有優惠碼？",
+    placeholder: "輸入優惠碼",
+    apply: "套用",
+    remove: "移除",
+    label: "優惠",
+    total: "總計",
+    errors: {
+      invalid: "這組優惠碼無效。",
+      expired: "這組優惠碼已過期。",
+      used: "這組優惠碼已經用完了。",
+      plan: "這組優惠碼不適用這個方案。",
+      currency: "優惠碼只能用在新台幣付款。",
+    },
   },
   buyoutRenewNote: (price, renew, date) =>
     `今天付 ${price}，授權永久是你的。${date} 起會自動續購下一年的新區塊與更新 ${renew}，之後每年一次，直到你關閉為止。每次扣款前 7 天寄信通知，隨時可以在帳戶頁關閉，關閉後已有的全部照常可用。`,
@@ -522,13 +559,27 @@ const zhCN: Copy = {
   },
   renewHint: "以前订阅过？用同一个 email 购买，授权码不变，项目里不用改任何设置。",
   quick: {
-    payAmount: (price) => `前往付款 ${price}`,
     twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 转账等，下一步再选。",
     renewLater: "只付这一次，不自动续购；更新期结束前会发邮件提醒。",
     sendTo: "授权码发送到",
     included: "你会得到",
     switchTwd: "改用新台币付款（台湾发卡）",
     switchUsd: "改用美元付款（海外发卡）",
+  },
+  coupon: {
+    toggle: "有优惠码？",
+    placeholder: "输入优惠码",
+    apply: "使用",
+    remove: "移除",
+    label: "优惠",
+    total: "总计",
+    errors: {
+      invalid: "这个优惠码无效。",
+      expired: "这个优惠码已过期。",
+      used: "这个优惠码已经用完了。",
+      plan: "这个优惠码不适用于这个方案。",
+      currency: "优惠码只能用于新台币付款。",
+    },
   },
   buyoutRenewNote: (price, renew, date) =>
     `今天支付 ${price}，许可永久归你。${date} 起会自动续购下一年的新区块与更新 ${renew}，之后每年一次，直到你关闭为止。每次扣费前 7 天发邮件通知，随时可以在账户页关闭，关闭后已有的全部照常可用。`,
@@ -688,13 +739,27 @@ const ja: Copy = {
   },
   renewHint: "以前登録していましたか？同じメールアドレスで購入すればキーはそのままです。プロジェクト側の変更は不要です。",
   quick: {
-    payAmount: (price) => `${price} を支払う`,
     twdMethods: "カード、分割払い、Apple Pay、LINE Pay、街口、ATM 振込などから、次のページで選べます。",
     renewLater: "1 回だけのお支払いで、自動更新はありません。アップデート期間の終了前にメールでお知らせします。",
     sendTo: "ライセンスキーの送信先",
     included: "含まれるもの",
     switchTwd: "新台湾ドルで支払う（台湾発行のカード）",
     switchUsd: "米ドルで支払う（海外発行のカード）",
+  },
+  coupon: {
+    toggle: "クーポンコードをお持ちですか？",
+    placeholder: "クーポンコード",
+    apply: "適用",
+    remove: "削除",
+    label: "割引",
+    total: "合計",
+    errors: {
+      invalid: "このクーポンコードは無効です。",
+      expired: "このクーポンコードは期限切れです。",
+      used: "このクーポンコードは上限に達しました。",
+      plan: "このクーポンコードはこのプランには使えません。",
+      currency: "クーポンコードは新台湾ドルでのお支払いのみ使えます。",
+    },
   },
   buyoutRenewNote: (price, renew, date) =>
     `本日 ${price}。ライセンスはずっとあなたのものです。${date} に翌年の新しいブロックとアップデートを ${renew} で自動更新し、停止するまで毎年続きます。各請求の 7 日前にメールでお知らせし、アカウントページからいつでも停止できます。停止しても手元のものはすべて使えます。`,

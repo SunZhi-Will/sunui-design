@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { checkoutCopy } from "@/lib/checkout-copy";
+import { normalizeCode, quoteCoupon } from "@/lib/coupons";
 import { googleClientId, verifyGoogleCredential } from "@/lib/google-auth";
 import { getLocale } from "@/lib/i18n-server";
 import { clientIp } from "@/lib/license";
@@ -37,7 +38,7 @@ import { foundingWindow, isBuyoutWithUpdates, isPlan, isSubscription, isTeamPlan
 export type CheckoutState = { error?: string };
 
 /** 同一個 IP 10 分鐘最多 10 次：建訂單（checkout）與 Google 驗證（google）各算各的。 */
-async function rateLimited(ip: string, kind: "checkout" | "google" = "checkout") {
+async function rateLimited(ip: string, kind: "checkout" | "google" | "coupon" = "checkout") {
   try {
     const key = `rl:${kind}:${(await sha256(`${kind}:${ip}`)).slice(0, 24)}:${Math.floor(Date.now() / 600_000)}`;
     const replies = await pipeline([["INCR", key], ["EXPIRE", key, 600]]);
@@ -82,10 +83,19 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
     if (existing && isTeamPlan(existing.plan) === isTeamPlan(plan)) target = existing.id;
   }
 
+  // 優惠碼：結帳頁的套用只是預覽，這裡再檢查一次，折後金額寫進訂單
+  let coupon: { code: string; discountTwd: number } | undefined;
+  const rawCoupon = String(formData.get("coupon") ?? "").trim();
+  if (rawCoupon) {
+    const quote = await quoteCoupon(rawCoupon, plan, currency);
+    if (!quote.ok) return { error: checkoutCopy(locale).coupon.errors[quote.error] };
+    coupon = { code: quote.coupon.code, discountTwd: quote.discountTwd };
+  }
+
   const bindCard = provider === "shopline" && isBuyoutWithUpdates(plan) && wantsCard && shoplineRecurringReady();
   let order;
   try {
-    order = await createOrder(plan, email, { provider, bindCard, target });
+    order = await createOrder(plan, email, { provider, bindCard, target, coupon });
   } catch {
     return { error: t.upstream };
   }
@@ -174,4 +184,18 @@ export async function googleCheckoutEmail(credential: string): Promise<GoogleEma
   const profile = await verifyGoogleCredential(credential, clientId);
   if (!profile || profile.email.length > 254) return { error: t.failed };
   return { email: profile.email };
+}
+
+export type CouponPreview = { code?: string; discountTwd?: number; totalTwd?: number; error?: string };
+
+/** 結帳頁「套用優惠碼」：只回折扣預覽，不建立訂單、不佔使用次數。限流避免拿來猜碼。 */
+export async function previewCoupon(plan: string, code: string): Promise<CouponPreview> {
+  const t = checkoutCopy(await getLocale());
+  if (!isPlan(plan)) return { error: t.coupon.errors.invalid };
+  if (!normalizeCode(code)) return { error: t.coupon.errors.invalid };
+  const ip = clientIp(new Request("http://x", { headers: await headers() }));
+  if (await rateLimited(ip, "coupon")) return { error: t.errors.rate };
+  const quote = await quoteCoupon(code, plan, "twd");
+  if (!quote.ok) return { error: t.coupon.errors[quote.error] };
+  return { code: quote.coupon.code, discountTwd: quote.discountTwd, totalTwd: quote.totalTwd };
 }
