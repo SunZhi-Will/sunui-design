@@ -1,13 +1,16 @@
 "use client";
 
-import { useId, useState } from "react";
+import { animate, useReducedMotion } from "framer-motion";
+import { useEffect, useId, useRef, useState } from "react";
+
+import { EASE_SITE } from "@/lib/motion";
 
 import { intlLocale, type Messages } from "@/lib/messages";
 import { format, type Locale } from "@/lib/i18n";
 
 /**
  * 價格頁的省時計算機：用 agency 的語言（一年幾檔活動 × 每檔省幾天 × 日薪）把 Pro 的價格換算成省下的錢。
- * 參考 reports/Planes 參考分析-2026-11-08.md 第 6 節。數字即時更新，不做滾動動畫。
+ * 參考 reports/Planes 參考分析-2026-11-08.md 第 6 節。2026-11-28 起結果數字用補間滾到新值（reduced motion 直接換）。
  */
 export function SavingsCalculator({ price, locale, t }: { price: number; locale: Locale; t: Messages["pricing"]["calculator"] }) {
   const id = useId();
@@ -19,6 +22,8 @@ export function SavingsCalculator({ price, locale, t }: { price: number; locale:
   const savedDays = campaigns * days;
   const worth = savedDays * dayRate;
   const net = worth - price;
+  const shownWorth = useTweened(worth);
+  const shownNet = useTweened(net);
   const money = new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   const dayCount = (n: number) =>
     format(n === 1 ? t.dayValue : t.daysValue, { n: new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 1 }).format(n) });
@@ -66,12 +71,12 @@ export function SavingsCalculator({ price, locale, t }: { price: number; locale:
             </div>
             <div>
               <dt className="text-xs text-subtle">{t.worth}</dt>
-              <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums">{money.format(worth)}</dd>
+              <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums">{money.format(shownWorth)}</dd>
             </div>
           </div>
           <div className="border-t border-line pt-6">
             <dt className="text-sm text-subtle">{format(t.net, { price })}</dt>
-            <dd className="mt-2 text-5xl font-semibold tracking-[-0.03em] text-[var(--save,inherit)] tabular-nums">{money.format(net)}</dd>
+            <dd className="mt-2 text-5xl font-semibold tracking-[-0.03em] text-[var(--save,inherit)] tabular-nums">{money.format(shownNet)}</dd>
           </div>
         </dl>
         <p className="text-xs text-pretty text-subtle">{t.note}</p>
@@ -120,4 +125,28 @@ function Slider({
       />
     </div>
   );
+}
+
+/** 數字補間：拖動滑桿時結果平順地追上去 */
+function useTweened(value: number) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(value);
+  const current = useRef(value);
+  useEffect(() => {
+    if (reduce) {
+      current.current = value;
+      setShown(value);
+      return;
+    }
+    const controls = animate(current.current, value, {
+      duration: 0.5,
+      ease: EASE_SITE,
+      onUpdate: (v) => {
+        current.current = v;
+        setShown(Math.round(v));
+      },
+    });
+    return () => controls.stop();
+  }, [value, reduce]);
+  return shown;
 }

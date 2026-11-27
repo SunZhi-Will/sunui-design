@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/pricing/motion-bits";
 import { cn } from "@/lib/utils";
 
 /** 一格的內容：true 打勾、false 不包含、字串直接顯示；{ text, good } 是這一列裡比較好的值，用字重強調 */
@@ -42,7 +43,7 @@ export function PlanCompare({
       <h2 id="compare-title" className="text-center text-2xl font-semibold tracking-tight">
         {title}
       </h2>
-      <div className="mt-8 overflow-x-auto rounded-2xl bg-card shadow-e1">
+      <Reveal className="mt-8 overflow-x-auto rounded-2xl bg-card shadow-e1">
         {/* Founding 開賣期間多一欄（七個方案），最小寬度跟著加，避免每欄被擠到斷成好幾行 */}
         <table className={cn("w-full table-fixed border-collapse text-sm", columns.length > 6 ? "min-w-[880px]" : "min-w-[760px]")}>
           {/* 五個方案等寬，不讓某一欄的長字把別欄擠扁 */}
@@ -64,8 +65,9 @@ export function PlanCompare({
                 <th
                   key={column.name}
                   scope="col"
-                  className={cn("px-4 py-4 text-left align-bottom", column.highlight && "bg-accent-soft/50")}
+                  className={cn("relative px-4 py-4 text-left align-bottom", column.highlight && "pearl-stops bg-accent-soft/50")}
                 >
+                  {column.highlight && <span aria-hidden="true" className="pearl-surface absolute inset-x-0 top-0 h-0.5" />}
                   <span className="block font-medium">{column.name}</span>
                   <span className="mt-1 block text-xs font-normal whitespace-nowrap text-subtle tabular-nums">
                     <span className="font-medium text-[var(--tone)]">{column.price}</span>
@@ -77,10 +79,10 @@ export function PlanCompare({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.label} className="border-t border-line">
+              <tr key={row.label} className="group/row border-t border-line transition-colors hover:bg-muted/40">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 bg-card px-5 py-3.5 text-left font-normal text-pretty text-subtle"
+                  className="sticky left-0 z-10 bg-card px-5 py-3.5 text-left font-normal text-pretty text-subtle transition-colors group-hover/row:text-fg"
                 >
                   {row.label}
                 </th>
@@ -96,7 +98,7 @@ export function PlanCompare({
             ))}
           </tbody>
         </table>
-      </div>
+      </Reveal>
       {allPlans && allPlans.items.length > 0 && (
         <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-subtle">
           <span className="font-medium text-fg">{allPlans.label}</span>

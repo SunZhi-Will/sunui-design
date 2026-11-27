@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { LicenseCard } from "@/components/pricing/license-card";
+import { DrawCheck, Reveal } from "@/components/pricing/motion-bits";
+import { SceneStrip } from "@/components/pricing/scene-strip";
+import homeCards from "@/content/home-cards.json";
 import { checkoutCopy } from "@/lib/checkout-copy";
 import { couponEligiblePlan } from "@/lib/coupons";
 import { googleClientId } from "@/lib/google-auth";
@@ -25,6 +29,7 @@ import {
   type Plan,
   termOf,
 } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 import { CheckoutForm } from "./checkout-form";
 
@@ -85,39 +90,85 @@ export default async function CheckoutPage({
   };
   const included = features[plan] ?? [];
 
+  // 左欄縮圖帶：首頁帶狀型錄的 Pro 卡片圖（更新續購不放，買的人已經有了）
+  const scenes = isBuyoutWithUpdates(plan) || plan === "founding" || isSubscription(plan) ? homeCards.pro.map((card) => card.name) : [];
+
   return (
-    <div className="mx-auto max-w-4xl py-12 sm:py-16">
-      <Link href="/pricing" className="text-sm text-subtle transition-colors hover:text-fg">
-        ← {t.back}
-      </Link>
+    <div className="relative mx-auto max-w-5xl py-10 sm:py-14">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-[420px] bg-[linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_55%_70%_at_30%_0%,black,transparent_75%)]" />
 
-      {/* 金額只在付款卡上出現一次。手機：方案、付款卡、清單由上而下；桌面：左欄方案與清單，右欄付款卡 */}
-      <div className="mt-8 grid gap-10 md:grid-cols-[1fr_380px] md:items-start md:gap-x-14 md:gap-y-0">
-        <section className="order-1 md:col-start-1 md:row-start-1">
-          <p className="text-sm font-medium text-subtle">SunUI Pro</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{t.planName[plan]}</h1>
-          <p className="mt-2 max-w-md text-subtle">{t.planNote[plan]}</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Link href="/pricing" className="group inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-fg">
+          <span aria-hidden="true" className="transition-transform duration-200 ease-site group-hover:-translate-x-0.5">
+            ←
+          </span>
+          {t.back}
+        </Link>
+        {/* 三個步驟：方案已選好，現在在填信箱，付款在下一頁 */}
+        <ol className="rise flex items-center gap-2 text-xs">
+          {t.quick.flow.map((step, i) => (
+            <li key={step} className="flex items-center gap-2">
+              <span
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium",
+                  i === 0 && "text-subtle",
+                  i === 1 && "bg-card text-fg shadow-e1",
+                  i === 2 && "text-subtle/70",
+                )}
+                aria-current={i === 1 ? "step" : undefined}
+              >
+                <span
+                  className={cn(
+                    "grid size-4 place-items-center rounded-full text-[10px] tabular-nums",
+                    i === 0 ? "bg-[color:var(--sunui-success)] text-white" : i === 1 ? "bg-fg text-bg" : "bg-muted",
+                  )}
+                >
+                  {i === 0 ? "✓" : i + 1}
+                </span>
+                {step}
+              </span>
+              {i < 2 && <span aria-hidden="true" className="h-px w-4 bg-line-strong" />}
+            </li>
+          ))}
+        </ol>
+      </div>
 
-          {/* 收款幣別的說明，不再重複金額 */}
+      <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_400px] md:items-start md:gap-x-16 md:gap-y-0">
+        <section className="order-1 min-w-0 md:col-start-1 md:row-start-1">
+          <p className="rise text-sm font-medium text-subtle">SunUI Pro</p>
+          <h1 className="rise mt-1 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl" style={{ ["--i" as string]: 1 }}>
+            {t.planName[plan]}
+          </h1>
+          <p className="rise mt-3 max-w-md text-pretty text-subtle" style={{ ["--i" as string]: 2 }}>
+            {t.planNote[plan]}
+          </p>
           {currency === "usd" ? (
             <p className="mt-3 max-w-md text-xs text-subtle">{t.chargedInUsd}</p>
           ) : (
             locale !== "zh-TW" && <p className="mt-3 max-w-md text-xs text-subtle">{t.billedInTwd}</p>
           )}
+          <div className="mt-8 hidden sm:block">
+            <LicenseCard plan={t.planName[plan]} />
+          </div>
         </section>
 
-        <section className="order-3 md:col-start-1 md:row-start-2">
+        <section className="order-3 min-w-0 md:col-start-1 md:row-start-2">
+          {scenes.length > 0 && (
+            <div className="mt-2 md:mt-10">
+              <SceneStrip names={scenes} label={t.quick.unlocks} />
+            </div>
+          )}
           {included.length > 0 && (
-            <div className="border-t border-line pt-8 md:mt-8">
+            <div className="mt-10 border-t border-line pt-8">
               <h2 className="text-sm font-medium">{t.quick.included}</h2>
-              <ul className="mt-4 space-y-3">
-                {included.map((item) => (
-                  <li key={item} className="flex gap-3 text-sm">
-                    <svg viewBox="0 0 16 16" aria-hidden className="mt-0.5 size-4 shrink-0 text-[color:var(--sunui-success)]">
-                      <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    <span>{item}</span>
-                  </li>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {included.map((item, i) => (
+                  <Reveal as="li" key={item} index={i} className="flex gap-3 rounded-xl bg-card p-3.5 text-sm shadow-e1">
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--sunui-success)_14%,transparent)] text-[color:var(--sunui-success)]">
+                      <DrawCheck delay={0.2 + i * 0.07} className="size-3" />
+                    </span>
+                    <span className="text-pretty">{item}</span>
+                  </Reveal>
                 ))}
               </ul>
             </div>
@@ -145,38 +196,39 @@ export default async function CheckoutPage({
 
         {/* 付款卡：桌面在右欄，捲動時固定在畫面裡 */}
         <aside className="order-2 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1">
-          <div className="rounded-xl bg-card p-6 shadow-e2 sm:p-7">
-            <div>
-              <CheckoutForm
-                plan={plan}
-                planName={t.planName[plan]}
-                currency={currency}
-                priceTwd={pricesTwd[plan]}
-                priceUsd={usd}
-                couponEnabled={currency === "twd" && couponEligiblePlan(plan)}
-                method="other"
-                signedInEmail={signedInEmail ?? undefined}
-                googleClientId={googleClientId()}
-                locale={locale}
-                t={{
-                  emailLabel: t.emailLabel,
-                  emailHint: t.emailHint,
-                  pay: t.pay,
-                  paying: t.paying,
-                  payHint: currency === "twd" && !isSubscription(plan) ? methodsHint : undefined,
-                  sendTo: t.quick.sendTo,
-                  google: t.google,
-                  coupon: t.coupon,
-                }}
-              />
-            </div>
-            <p className="mt-5 flex gap-2 border-t border-line pt-5 text-xs leading-relaxed text-subtle">
-              <svg viewBox="0 0 16 16" aria-hidden className="mt-0.5 size-3.5 shrink-0">
-                <rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              </svg>
-              <span>{currency === "usd" ? t.secureUsd : t.secure}</span>
-            </p>
+          <div className="rise pearl-stops relative rounded-2xl bg-card p-6 shadow-e3 sm:p-7" style={{ ["--i" as string]: 2 }}>
+            <span aria-hidden="true" className="pearl-surface pointer-events-none absolute inset-x-8 top-0 h-px" />
+            <CheckoutForm
+              plan={plan}
+              planName={t.planName[plan]}
+              currency={currency}
+              priceTwd={pricesTwd[plan]}
+              priceUsd={usd}
+              couponEnabled={currency === "twd" && couponEligiblePlan(plan)}
+              method="other"
+              signedInEmail={signedInEmail ?? undefined}
+              googleClientId={googleClientId()}
+              locale={locale}
+              t={{
+                emailLabel: t.emailLabel,
+                emailHint: t.emailHint,
+                pay: t.pay,
+                paying: t.paying,
+                payHint: currency === "twd" && !isSubscription(plan) ? methodsHint : undefined,
+                sendTo: t.quick.sendTo,
+                google: t.google,
+                coupon: t.coupon,
+              }}
+            />
+            <ul className="mt-6 grid gap-2.5 border-t border-line pt-5 text-xs text-subtle">
+              {t.quick.trust.map((item, i) => (
+                <li key={item} className="flex items-center gap-2.5">
+                  <TrustIcon kind={i} />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-[11px] leading-relaxed text-subtle/80">{currency === "usd" ? t.secureUsd : t.secure}</p>
           </div>
           <p className="mt-4 px-1 text-xs text-subtle">
             {t.terms}{" "}
@@ -195,5 +247,19 @@ export default async function CheckoutPage({
         </aside>
       </div>
     </div>
+  );
+}
+
+/** 保障列的圖示：退款、鑰匙、鎖 */
+function TrustIcon({ kind }: { kind: number }) {
+  const paths = [
+    "M3 8a5 5 0 1 0 1.5-3.5M3 3v2.5h2.5",
+    "M10 3.5a2.5 2.5 0 1 1-2.2 3.7L3.5 11.5V13H5v-1.2h1.2v-1.2h1.2l.8-.8",
+    "M4.5 7.5V5.5a3.5 3.5 0 0 1 7 0v2M3.5 7.5h9v6h-9z",
+  ];
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5 shrink-0 text-fg">
+      <path d={paths[kind] ?? paths[0]} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

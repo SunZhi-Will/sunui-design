@@ -2,7 +2,11 @@
 
 import { useActionState, useState, useTransition } from "react";
 
+import { AnimatePresence, motion } from "framer-motion";
+
 import { GoogleButton } from "@/components/google-button";
+import { AnimatedAmount } from "@/components/pricing/motion-bits";
+import { EASE_SITE } from "@/lib/motion";
 
 import { googleCheckoutEmail, previewCoupon, startCheckout, type CheckoutState } from "../actions";
 
@@ -91,15 +95,29 @@ export function CheckoutForm({
       {/* 金額：沒有優惠時只有這一行 */}
       <div className="flex items-baseline justify-between gap-4">
         <span className="font-medium">{planName}</span>
-        <span className={applied ? "text-sm text-subtle tabular-nums line-through" : "text-2xl font-semibold tracking-tight tabular-nums"}>
-          {price}
+        <span
+          className={
+            applied
+              ? "text-sm text-subtle tabular-nums line-through transition-[font-size,color] duration-300 ease-site"
+              : "text-3xl font-semibold tracking-[-0.03em] tabular-nums transition-[font-size,color] duration-300 ease-site"
+          }
+        >
+          <AnimatedAmount value={price} />
         </span>
       </div>
 
       {couponEnabled && (
         <div className="mt-3">
+          <AnimatePresence mode="wait" initial={false}>
           {applied ? (
-            <>
+            <motion.div
+              key="applied"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.28, ease: EASE_SITE }}
+              className="overflow-hidden"
+            >
               <div className="flex items-center justify-between gap-4 text-sm">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="text-subtle">{t.coupon.label}</span>
@@ -119,11 +137,20 @@ export function CheckoutForm({
               </div>
               <div className="mt-3 flex items-baseline justify-between gap-4 border-t border-line pt-3">
                 <span className="font-medium">{t.coupon.total}</span>
-                <span className="text-2xl font-semibold tracking-tight tabular-nums">{twd(applied.totalTwd)}</span>
+                <span className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">
+                  <AnimatedAmount value={twd(applied.totalTwd)} />
+                </span>
               </div>
-            </>
+            </motion.div>
           ) : couponOpen ? (
-            <div>
+            <motion.div
+              key="open"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.24, ease: EASE_SITE }}
+              className="overflow-hidden p-px"
+            >
               <div className="flex gap-2">
                 <input
                   value={code}
@@ -156,12 +183,22 @@ export function CheckoutForm({
                   {couponError}
                 </p>
               )}
-            </div>
+            </motion.div>
           ) : (
-            <button type="button" onClick={() => setCouponOpen(true)} className="text-sm text-subtle underline underline-offset-2 hover:text-fg">
+            <motion.button
+              key="toggle"
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => setCouponOpen(true)}
+              className="text-sm text-subtle underline underline-offset-2 hover:text-fg"
+            >
               {t.coupon.toggle}
-            </button>
+            </motion.button>
           )}
+          </AnimatePresence>
         </div>
       )}
 
@@ -225,7 +262,7 @@ export function CheckoutForm({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-11 w-full rounded-md border border-line bg-bg px-3 text-sm outline-none focus:border-fg"
+                className="h-11 w-full rounded-md border border-line bg-bg px-3 text-sm shadow-[inset_0_1px_2px_rgb(0_0_0/0.06)] transition-[border-color,box-shadow] outline-none focus:border-fg focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
               />
               {fromGoogle ? (
                 <span className="flex items-center gap-2 text-xs text-subtle">
@@ -254,9 +291,19 @@ export function CheckoutForm({
           <button
             type="submit"
             disabled={pending || checking}
-            className="h-12 w-full rounded-lg px-4 text-[15px] font-medium disabled:opacity-50 btn-primary"
+            className="group shine flex h-12 w-full items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium disabled:opacity-60 btn-primary"
           >
-            {pending ? t.paying : t.pay}
+            {pending ? (
+              <>
+                <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+                {t.paying}
+              </>
+            ) : (
+              <>
+                {t.pay}
+                <span aria-hidden="true" className="transition-transform duration-200 ease-site group-hover:translate-x-0.5">→</span>
+              </>
+            )}
           </button>
           {t.payHint && <p className="text-center text-xs text-subtle">{t.payHint}</p>}
         </form>

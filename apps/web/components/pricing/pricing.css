@@ -1,0 +1,101 @@
+/*
+ * 價格頁與結帳頁的材質與動效（2026-11-28 改版）。
+ * 珠光是 DESIGN.md 第 2、7 節唯一的多色相例外：色相取 --sunui-spot 前後相鄰的範圍，粉彩、明度高、彩度低。
+ * 會一直轉的東西（珠光邊框）只在畫面裡才轉：元件用 IntersectionObserver 切 data-live。
+ */
+
+@property --pearl-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.pearl-stops {
+  --p1: oklch(from var(--sunui-spot) 0.88 0.08 calc(h - 60));
+  --p2: oklch(from var(--sunui-spot) 0.86 0.1 calc(h - 25));
+  --p3: oklch(from var(--sunui-spot) 0.84 0.11 h);
+  --p4: oklch(from var(--sunui-spot) 0.88 0.09 calc(h + 35));
+  --p5: oklch(from var(--sunui-spot) 0.92 0.06 calc(h + 70));
+}
+
+/* 珠光邊框：外層 1px 的 conic，慢慢繞一圈；內層蓋回卡片底色 */
+.pearl-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--pearl-angle), var(--p1), var(--p2), var(--p3), var(--p4), var(--p5), var(--p1));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: pearl-spin 9s linear infinite;
+  animation-play-state: paused;
+}
+[data-live="true"] .pearl-ring {
+  animation-play-state: running;
+}
+
+/* 珠光面：conic 加正上方一點白色高光，放在小面積的材質上（徽章、授權卡、頂邊） */
+.pearl-surface {
+  background-color: color-mix(in oklch, var(--sunui-spot) 22%, white);
+  background-image:
+    radial-gradient(120% 90% at var(--sheen-x, 30%) var(--sheen-y, 0%), rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 60%),
+    conic-gradient(from 200deg at 60% 60%, var(--p1), var(--p2), var(--p3), var(--p4), var(--p5), var(--p1));
+}
+
+@keyframes pearl-spin {
+  to {
+    --pearl-angle: 360deg;
+  }
+}
+
+/* 開場：每一行往上 10px 淡入。第一幀已經有版面，只是透明度在動 */
+.rise {
+  animation: rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}
+
+/* 按鈕上掃過的一道光（hover 時） */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.shine:hover::after {
+  transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  transform: translateX(120%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pearl-ring {
+    animation: none;
+  }
+  .rise {
+    animation-name: fade;
+  }
+  .shine::after {
+    display: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

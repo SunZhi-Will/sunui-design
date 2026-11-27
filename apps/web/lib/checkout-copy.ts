@@ -33,6 +33,12 @@ type Copy = {
    * 幣別依語系自動決定，切換只是一行小字連結；已登入就帶入 email。
    */
   quick: {
+    /** 結帳頁上方的三個步驟 */
+    flow: [string, string, string];
+    /** 付款卡下方的保障 */
+    trust: [string, string, string];
+    /** 左欄縮圖牆的說明 */
+    unlocks: string;
     /** 新台幣買斷：付款按鈕下方，下一頁可以選的付款方式 */
     /** 付款頁會出現的付款方式（依 SHOPLINE_PAYMENT_METHODS），組成「…，下一步再選」 */
     methodNames: Record<"CreditCard" | "ApplePay" | "LinePay" | "JKOPay" | "VirtualAccount" | "ChaileaseBNPL", string>;
@@ -214,6 +220,9 @@ const en: Copy = {
   },
   renewHint: "Subscribed before? Use the same email and you keep the same key. Nothing to change in your project.",
   quick: {
+    flow: ["Plan", "Email", "Payment"],
+    trust: ["14-day refund", "License key right after payment", "Secure payment"],
+    unlocks: "A few of the scenes you unlock",
     methodNames: { CreditCard: "card (installments available)", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "JKOPay", VirtualAccount: "ATM transfer", ChaileaseBNPL: "zingla" },
     twdMethods: (list) => `Pay by ${list.join(", ")}. You choose on the next page.`,
     cardOnly: "Pay by card in full, or in 3, 6 or 12 installments. You enter your card on the next page.",
@@ -409,6 +418,9 @@ const zhTW: Copy = {
   },
   renewHint: "以前訂閱過嗎？用同一個 email 購買，授權碼不變，專案裡不用改任何設定。",
   quick: {
+    flow: ["方案", "信箱", "付款"],
+    trust: ["14 天內可退款", "付款後立即拿到授權碼", "安全付款"],
+    unlocks: "解鎖的場景，這裡只是一部分",
     methodNames: { CreditCard: "信用卡（可分期）", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 轉帳", ChaileaseBNPL: "中租 zingla" },
     twdMethods: (list) => `可用${list.join("、")}，下一步再選。`,
     cardOnly: "信用卡一次付清，或分 3、6、12 期，下一步填卡號。",
@@ -605,6 +617,9 @@ const zhCN: Copy = {
   },
   renewHint: "以前订阅过？用同一个 email 购买，授权码不变，项目里不用改任何设置。",
   quick: {
+    flow: ["方案", "邮箱", "付款"],
+    trust: ["14 天内可退款", "付款后立即拿到授权码", "安全付款"],
+    unlocks: "解锁的场景，这里只是一部分",
     methodNames: { CreditCard: "信用卡（可分期）", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 转账", ChaileaseBNPL: "中租 zingla" },
     twdMethods: (list) => `可用${list.join("、")}，下一步再选。`,
     cardOnly: "信用卡一次付清，或分 3、6、12 期，下一步填写卡号。",
@@ -799,6 +814,9 @@ const ja: Copy = {
   },
   renewHint: "以前登録していましたか？同じメールアドレスで購入すればキーはそのままです。プロジェクト側の変更は不要です。",
   quick: {
+    flow: ["プラン", "メール", "お支払い"],
+    trust: ["14 日間返金可能", "支払い後すぐにライセンスキー", "安全なお支払い"],
+    unlocks: "使えるようになるシーンの一部",
     methodNames: { CreditCard: "カード（分割払い可）", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 振込", ChaileaseBNPL: "中租 zingla" },
     twdMethods: (list) => `${list.join("、")}が使えます。次のページで選べます。`,
     cardOnly: "カードで一括、または 3・6・12 回の分割払い。カード情報は次のページで入力します。",
