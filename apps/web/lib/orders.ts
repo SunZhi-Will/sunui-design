@@ -601,6 +601,12 @@ export async function reissueLicense(licenseId: string, secret: string) {
   if (orderFields.length) commands.push(["HSET", `order:${order.id}`, ...orderFields]);
   // 訂閱：續約要找到新的這一把
   // 訂閱續約、買斷的更新續購都要找到新的這一把
+  // Founding：一 email 一席的索引要指到新的這一把，不然舊的撤銷後同一個 email 又能再買一席
+  if (old.plan === "founding") {
+    const fKey = await foundingKey(old.email);
+    const [current] = await run([["GET", fKey]]);
+    if (current.result === old.id) commands.push(["SET", fKey, license.id]);
+  }
   if (old.expiresAt) {
     for (const ownerKey of [await subscriptionKey(old.email), await buyoutKey(old.email)]) {
       const [current] = await run([["GET", ownerKey]]);

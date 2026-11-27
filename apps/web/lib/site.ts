@@ -53,7 +53,7 @@ export function planOnSale(plan: Plan, now = new Date()) {
 export function licenseSummary(now = new Date()) {
   const base = `Pro is a one-time $${prices.pro} (Team: $${prices.team} for ${prices.teamSeats} people) that you own forever, with a year of new blocks and updates included; another year of updates is $${prices.proUpdate} (Team $${prices.teamUpdate}); paid by card in NT$ it renews automatically until turned off; paid in US$, or in NT$ another way (installments, ATM, LINE Pay and more), it is renewed by hand. Or subscribe for $${prices.monthly}/month or $${prices.yearly}/year (Team $${prices.teamYearly}/year), cancel anytime. Every plan covers unlimited personal and client projects, and installed blocks stay licensed forever.`;
   return foundingState(now) === "open"
-    ? `${base} Founding members pay $${prices.founding} once for lifetime Pro with every future update, until the seats run out.`
+    ? `${base} Founding members pay $${prices.founding} once for Pro with every future update, one per person and not transferable, until the seats run out.`
     : base;
 }
 
