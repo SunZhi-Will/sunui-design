@@ -45,7 +45,7 @@ export default async function SiteLayout({ children, modal }: { children: React.
         <script dangerouslySetInnerHTML={{ __html: themeScript(THEME_STORAGE_KEY) }} />
         <script dangerouslySetInnerHTML={{ __html: defaultDarkScript() }} />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh overflow-x-clip`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} flex min-h-dvh flex-col overflow-x-clip`}>
         <SiteHeader />
         {/* 公告條放在頁首下面：首頁、定價、結帳不顯示它，放上面的話頁首會在換頁時上下跳 */}
         <HideOnPaths prefixes={["/", "/pricing", "/checkout"]}>
@@ -53,7 +53,7 @@ export default async function SiteLayout({ children, modal }: { children: React.
         </HideOnPaths>
         {/* 首頁的滿寬段落用 50vw 往外推，vw 含捲軸寬度，會比內容區多出幾 px。
             body 的 clip 會傳到視窗上變成 hidden，程式仍能橫向捲過去，所以在這一層裁掉 */}
-        <div className="overflow-x-clip">
+        <div className="flex-1 overflow-x-clip">
           <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">{children}</main>
         </div>
         <SiteFooter />

@@ -48,7 +48,7 @@ export async function SiteHeader() {
               className="grid size-8 place-items-center rounded-md text-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
             >
               {email ? (
-                <span className="grid size-6 place-items-center rounded-full bg-fg text-[12px] font-semibold text-bg uppercase">
+                <span className="grid size-6 place-items-center rounded-full bg-fg text-[12px] leading-none font-semibold text-bg uppercase [text-box:trim-both_cap_alphabetic]">
                   {email.slice(0, 1)}
                 </span>
               ) : (
