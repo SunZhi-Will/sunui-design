@@ -22,6 +22,7 @@
 // polarsub:{subId}    string：Polar 訂閱 id → 授權 id（續扣的 order 用這個找授權）
 // charge:{lic}:{exp}:{n} string：SHOPLINE 續扣鎖（SET NX），同一期同一次重試不會扣兩次
 // seats:founding      counter：已付款的 Founding 筆數（退款會扣回）
+// licfound:{emailHash} string：email → 這個人的 Founding 授權 id。每個 email 限一席（2026-11-28 起；之前賣出的沒有這筆索引）
 // webhook:log         list：最近 200 則付款通知的處理結果（不含個資）
 //
 // 訂單與授權不設過期：這是帳務資料。訂閱的「到期」是授權上的 expiresAt，不是 Redis TTL。
@@ -163,6 +164,19 @@ async function subscriptionKey(email: string) {
 /** email → 這個人最新一筆附更新期的買斷（Pro / Team）授權 id。更新續購延長這一把。 */
 async function buyoutKey(email: string) {
   return `licbuy:${(await sha256(`licbuy:${email.trim().toLowerCase()}`)).slice(0, 32)}`;
+}
+
+/** email → 這個人的 Founding 授權 id。Founding 每個 email 限一席，防止囤貨轉賣。 */
+async function foundingKey(email: string) {
+  return `licfound:${(await sha256(`licfound:${email.trim().toLowerCase()}`)).slice(0, 32)}`;
+}
+
+/** 這個 email 是否已經有一把有效的 Founding 授權（退款撤銷的不算，可以再買）。 */
+export async function hasFoundingLicense(email: string) {
+  const [r] = await run([["GET", await foundingKey(email)]]);
+  if (typeof r.result !== "string") return false;
+  const license = await getLicense(r.result);
+  return license?.status === "active";
 }
 
 /**
@@ -529,7 +543,8 @@ export async function fulfillOrder(
     ...tradeIndex,
   );
   if (ownerKey) commands.push(["SET", ownerKey, licenseId]);
-  if (order.plan === "founding") commands.push(["INCR", "seats:founding"]);
+  // 結帳時檢查過名額，但從建單到付款之間可能有人先付：已經付款的照樣發，最多超賣幾席，不退別人的錢
+  if (order.plan === "founding") commands.push(["INCR", "seats:founding"], ["SET", await foundingKey(order.email), licenseId]);
   await run(commands);
   return { key, licenseId, renewal: false, expiresAt };
 }

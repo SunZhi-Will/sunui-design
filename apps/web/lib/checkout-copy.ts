@@ -86,7 +86,7 @@ type Copy = {
   terms: string;
   secure: string;
   secureUsd: string;
-  errors: { email: string; closed: string; soldOut: string; upstream: string; rate: string; alreadySubscribed: string; card: string; noBuyout: string };
+  errors: { email: string; closed: string; soldOut: string; upstream: string; rate: string; alreadySubscribed: string; card: string; noBuyout: string; foundingOwned: string };
   /** 新台幣訂閱的內嵌式刷卡頁（SHOPLINE SDK，綁卡並付款） */
   card: {
     metaTitle: string;
@@ -203,7 +203,7 @@ const en: Copy = {
   back: "Back to pricing",
   planName: { founding: "Founding member", pro: "Pro", team: "Team", monthly: "Pro monthly", yearly: "Pro yearly", teamYearly: "Team yearly", proUpdate: "Pro updates, 1 more year", teamUpdate: "Team updates, 1 more year" },
   planNote: {
-    founding: "Lifetime Pro at the founding price. Limited seats.",
+    founding: "Pro with every future update, at the founding price. One per person, limited seats.",
     pro: "One-time payment, yours forever. Every Pro block, plus new blocks and updates for a year.",
     team: "One-time payment, 5 license keys (one per developer), yours forever. New blocks and updates for a year.",
     monthly: "Pro for 1 developer, billed every month until you cancel.",
@@ -281,6 +281,7 @@ const en: Copy = {
     email: "Please enter a valid email address.",
     closed: "This plan is not on sale right now.",
     soldOut: "Founding seats are sold out.",
+    foundingOwned: "This email already has a founding license. Founding is limited to one per person.",
     upstream: "The payment page could not be opened. Please try again in a moment.",
     rate: "Too many attempts. Please try again later.",
     alreadySubscribed: "This email already has a subscription that renews automatically. Manage it from your account page instead of buying a second one.",
@@ -397,7 +398,7 @@ const zhTW: Copy = {
   back: "回到定價",
   planName: { founding: "創始會員", pro: "Pro", team: "Team", monthly: "Pro 月訂", yearly: "Pro 年訂", teamYearly: "Team 年訂", proUpdate: "Pro 更新再一年", teamUpdate: "團隊更新再一年" },
   planNote: {
-    founding: "以創始價取得終身 Pro，名額有限。",
+    founding: "以創始價取得 Pro 與終身所有更新。每人限購一份，名額有限。",
     pro: "一次付清，永久擁有。含全部 Pro 區塊，以及一年內的新區塊與更新。",
     team: "一次付清，5 把授權碼，每位開發者一把，永久擁有。含一年內的新區塊與更新。",
     monthly: "Pro，1 位開發者，每月自動扣款直到取消。",
@@ -475,6 +476,7 @@ const zhTW: Copy = {
     email: "請輸入正確的 email。",
     closed: "這個方案目前沒有開放購買。",
     soldOut: "創始會員名額已售完。",
+    foundingOwned: "這個 email 已經有創始會員授權。創始會員每人限購一份。",
     upstream: "付款頁開不起來，請稍後再試。",
     rate: "嘗試次數太多，請稍後再試。",
     alreadySubscribed: "這個 email 已經有自動續扣中的訂閱，不用再買一份，到帳戶頁管理即可。",
@@ -592,7 +594,7 @@ const zhCN: Copy = {
   back: "回到定价",
   planName: { founding: "创始会员", pro: "Pro", team: "Team", monthly: "Pro 月付", yearly: "Pro 年付", teamYearly: "Team 年付", proUpdate: "Pro 更新再一年", teamUpdate: "团队更新再一年" },
   planNote: {
-    founding: "以创始价获得终身 Pro，名额有限。",
+    founding: "以创始价获得 Pro 与终身所有更新。每人限购一份，名额有限。",
     pro: "一次付清，永久拥有。含全部 Pro 区块，以及一年内的新区块与更新。",
     team: "一次付清，5 把授权码，每位开发者一把，永久拥有。含一年内的新区块与更新。",
     monthly: "Pro，1 位开发者，每月自动扣费直到取消。",
@@ -669,6 +671,7 @@ const zhCN: Copy = {
     email: "请输入正确的 email。",
     closed: "这个方案目前没有开放购买。",
     soldOut: "创始会员名额已售完。",
+    foundingOwned: "这个邮箱已经有创始会员许可。创始会员每人限购一份。",
     upstream: "付款页打不开，请稍后再试。",
     rate: "尝试次数太多，请稍后再试。",
     alreadySubscribed: "这个 email 已经有自动续费中的订阅，不用再买一份，到账户页管理即可。",
@@ -785,7 +788,7 @@ const ja: Copy = {
   back: "料金ページに戻る",
   planName: { founding: "ファウンディングメンバー", pro: "Pro", team: "Team", monthly: "Pro 月額", yearly: "Pro 年額", teamYearly: "Team 年額", proUpdate: "Pro アップデート 1 年延長", teamUpdate: "チーム アップデート 1 年延長" },
   planNote: {
-    founding: "創設価格で生涯 Pro。席数限定。",
+    founding: "創設価格で Pro と生涯すべてのアップデート。お一人様 1 つ、席数限定。",
     pro: "買い切りでずっと使える。すべての Pro ブロックと、1 年間の新しいブロックとアップデート。",
     team: "買い切り、ライセンスキー 5 本（開発者 1 名につき 1 本）でずっと使える。1 年間の新しいブロックとアップデート。",
     monthly: "開発者 1 名の Pro。停止するまで毎月請求します。",
@@ -863,6 +866,7 @@ const ja: Copy = {
     email: "正しいメールアドレスを入力してください。",
     closed: "このプランは現在販売していません。",
     soldOut: "ファウンディングメンバーの席は完売しました。",
+    foundingOwned: "このメールアドレスはすでにファウンディングメンバーのライセンスをお持ちです。お一人様 1 つまでです。",
     upstream: "支払いページを開けませんでした。しばらくしてからもう一度お試しください。",
     rate: "試行回数が多すぎます。しばらくしてからお試しください。",
     alreadySubscribed: "このメールアドレスにはすでに自動更新中のサブスクリプションがあります。2 つ目を購入せず、アカウントページから管理してください。",

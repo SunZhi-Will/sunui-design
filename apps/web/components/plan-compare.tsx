@@ -43,7 +43,8 @@ export function PlanCompare({
         {title}
       </h2>
       <div className="mt-8 overflow-x-auto rounded-2xl bg-card shadow-e1">
-        <table className="w-full min-w-[760px] table-fixed border-collapse text-sm">
+        {/* Founding 開賣期間多一欄（七個方案），最小寬度跟著加，避免每欄被擠到斷成好幾行 */}
+        <table className={cn("w-full table-fixed border-collapse text-sm", columns.length > 6 ? "min-w-[880px]" : "min-w-[760px]")}>
           {/* 五個方案等寬，不讓某一欄的長字把別欄擠扁 */}
           <colgroup>
             <col className="w-[22%]" />

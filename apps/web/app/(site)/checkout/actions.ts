@@ -17,6 +17,7 @@ import {
   fulfillOrder,
   getOrder,
   hasActiveAutoRenew,
+  hasFoundingLicense,
   linkPolarSubscription,
   linkShoplineCustomer,
   ORDER_COOKIE,
@@ -66,6 +67,8 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const ip = clientIp(new Request("http://x", { headers: await headers() }));
   if (await rateLimited(ip)) return { error: t.rate };
   if (plan === "founding" && (await foundingSold()) >= foundingWindow.seats) return { error: t.soldOut };
+  // Founding 每個 email 限一席：名額少，不讓一個人囤好幾把轉賣（放在限流之後，不能拿來列舉 email）
+  if (plan === "founding" && (await hasFoundingLicense(email).catch(() => false))) return { error: t.foundingOwned };
   // 要延長哪一把授權在這裡就決定，記在訂單上（target）；入帳時只延長這一把，不再用 email 找
   let target: string | undefined;
   // 更新續購：這個 email 要有附更新期的 Pro / Team 買斷授權，不然付了錢也沒有東西可以延長
