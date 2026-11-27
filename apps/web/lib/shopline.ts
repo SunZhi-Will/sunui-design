@@ -1,7 +1,7 @@
 // SHOPLINE Payments。兩條路：
 // - 導轉式結帳（sessions/create，不綁卡）：Founding、手動更新續購，以及買斷選「其他付款方式」。開放信用卡（含分期）、
 //   Apple Pay、LINE Pay、街口、ATM 虛擬帳號、中租 zingla（redirectPaymentMethods，可用 SHOPLINE_PAYMENT_METHODS 縮小；
-//   付款頁只顯示商家帳號已開通的方式，結帳頁說明只寫 SHOPLINE_ACTIVE_METHODS，見 activePaymentMethods）。
+//   清單要和商家後台已啟用的方式一致，有一種沒啟用就只剩信用卡）。
 //   請求格式照作者 VideoAligner 的 plusCheckout，已在 PostVault 用真實付款驗證過。
 // - 內嵌式 SDK 綁卡付款：月訂、年訂、Team 年訂，以及買斷選「信用卡」（一年後自動續購更新）。之後每一期由 SunUI 的 cron
 //   用存下來的卡扣款（paymentBehavior = Recurring，顧客不在場）。導轉式不能綁卡，所以訂閱一定走內嵌式。
@@ -42,15 +42,22 @@ const ALL_METHODS = ["CreditCard", "ApplePay", "LinePay", "JKOPay", "VirtualAcco
 export type Method = (typeof ALL_METHODS)[number];
 
 /**
- * 這筆訂單在導轉式結帳可以用的付款方式。SHOPLINE_PAYMENT_METHODS（逗號分隔）可以只開一部分，
- * 例如商家帳號還沒開通某種方式時。沒設定時全部開。
+ * 沒設定 SHOPLINE_PAYMENT_METHODS 時用的清單：商家後台「付款方式管理」已啟用的方式。
+ * 街口要先向街口申請 SHOPLINE 專用 Store ID 才能啟用，2026-11-28 還沒啟用，所以不放。
+ */
+const DEFAULT_METHODS: Method[] = ["CreditCard", "ApplePay", "LinePay", "VirtualAccount", "ChaileaseBNPL"];
+
+/**
+ * 導轉式結帳送給 SHOPLINE、也寫在結帳頁說明裡的付款方式。SHOPLINE_PAYMENT_METHODS（逗號分隔）要和
+ * 商家後台「付款方式管理」已啟用的方式完全一致：清單裡只要有一種沒啟用，SHOPLINE 就回 4204，
+ * 退回後的付款頁只剩信用卡（2026-11-28 街口沒啟用時就是這樣，見 reports/SHOPLINE付款方式只剩信用卡深度分析-2026-11-28.md）。
  */
 export function redirectPaymentMethods(): Method[] {
   const configured = (process.env.SHOPLINE_PAYMENT_METHODS ?? "")
     .split(",")
     .map((m) => m.trim())
     .filter((m): m is Method => (ALL_METHODS as readonly string[]).includes(m));
-  return configured.length ? configured : [...ALL_METHODS];
+  return configured.length ? configured : [...DEFAULT_METHODS];
 }
 
 /**
@@ -66,26 +73,12 @@ function paymentMethodOptions(_order: Order, methods: Method[]) {
   return options;
 }
 
-/**
- * 付款頁上買家真的看得到的方式，用在結帳頁付款按鈕下方的說明（FAQ 在 lib/messages.ts，開通新方式時一起改）。
- *
- * SHOPLINE 的導轉式付款頁只顯示商家帳號已開通的方式：allowPaymentMethodList 寫了沒開通的方式，API 照樣接受，
- * 付款頁會把它濾掉，而且沒有 API 可以查哪些已開通（2026-11-28 實測與官方文件，見 reports/SHOPLINE付款方式只剩信用卡深度分析-2026-11-28.md）。
- * 所以請求照樣送完整清單（SHOPLINE 一開通就自動出現），說明文字只寫 SHOPLINE_ACTIVE_METHODS 列出的方式，
- * 沒設定時只寫信用卡。SHOPLINE 開通新方式後，把它加進這個環境變數。
- */
-export function activePaymentMethods(): Method[] {
-  const active = (process.env.SHOPLINE_ACTIVE_METHODS ?? "CreditCard").split(",").map((m) => m.trim());
-  const list = redirectPaymentMethods().filter((m) => active.includes(m));
-  return list.length ? list : ["CreditCard"];
-}
-
 export async function createCheckoutSession(order: Order, clientIp: string, language: "zh-TW" | "en"): Promise<SessionResult> {
   const methods = redirectPaymentMethods();
   const first = await createSession(order, clientIp, language, methods);
   if (first.ok || methods.length === 1) return first;
-  // 2026-11-28 實測：同一份完整清單第一次回 4204，換冪等鍵重送一次就成功，所以先原樣重試一次；
-  // 再失敗才退回只用信用卡，不讓客戶卡在結帳頁
+  // 被拒（多半是清單裡有沒啟用的方式，4204）：先原樣重試一次（暫時性錯誤），再失敗才退回只用信用卡，
+  // 不讓客戶卡在結帳頁。log 會記下 SHOPLINE 的錯誤碼與送出的方式
   const retry = await createSession(order, clientIp, language, methods, "r");
   if (retry.ok) return retry;
   return createSession(order, clientIp, language, ["CreditCard"], "card");

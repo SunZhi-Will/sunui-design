@@ -715,7 +715,7 @@ const en = {
       },
       {
         q: "How can I pay?",
-        a: "In NT$, by credit card through SHOPLINE Payments, in full or in 3, 6 or 12 installments. In US$, international cards through Polar. Subscriptions and automatic update renewal also use a credit card.",
+        a: "In NT$ through SHOPLINE Payments: credit card (in full or in 3, 6 or 12 installments), ATM transfer, Apple Pay, LINE Pay and Chailease zingla. In US$, international cards through Polar. Subscriptions and automatic update renewal need a credit card. With ATM transfer, your key is emailed as soon as the transfer arrives.",
       },
       {
         q: "What happens if I cancel?",
@@ -1584,7 +1584,7 @@ const zhTW: Messages = {
     faqTitle: "常見問題",
     faqs: [
       { q: "這是訂閱制嗎？", a: "由你選。Pro 一次付清就永久擁有，含一年內的新區塊與更新。之後再一年比重買便宜，要不要續由你決定，不會自動扣款。也可以按月或按年訂閱。每次扣款前 7 天都會寄信通知，已安裝的區塊永久可用。創始會員則含終身所有更新。" },
-      { q: "可以用哪些方式付款？", a: "新台幣透過 SHOPLINE Payments 刷信用卡，可以一次付清，也可以分 3、6、12 期；美金透過 Polar 刷海外信用卡。訂閱與自動續購更新也是用信用卡。" },
+      { q: "可以用哪些方式付款？", a: "新台幣透過 SHOPLINE Payments，可以用信用卡（一次付清，或分 3、6、12 期）、ATM 轉帳、Apple Pay、LINE Pay 與中租 zingla 銀角零卡；美金透過 Polar 刷海外信用卡。訂閱與自動續購更新需要信用卡。選 ATM 轉帳的話，入帳後會立刻把授權碼寄到你的信箱。" },
       { q: "取消之後會怎樣？", a: "Pro 會用到已付期間結束。之後，訂閱期間裝好的每個 Pro 區塊都永久保有授權，客戶專案也一樣。你只是不再取得新區塊、私有 registry 與移植指南。" },
       { q: "可以退款嗎？", a: "可以。付款後 14 天內，只要這把授權在付款後還沒下載過任何 Pro 區塊，就能全額退款。請用付款的 email 寄信給我們。續扣的款項不按比例退款。" },
       {
@@ -2428,7 +2428,7 @@ const zhCN: Messages = {
     faqTitle: "常见问题",
     faqs: [
       { q: "这是订阅制吗？", a: "由你选择。Pro 一次付清即永久拥有，含一年内的新区块与更新。之后再一年比重买便宜，要不要续由你决定，不会自动扣费。也可以按月或按年订阅。每次扣费前 7 天都会发邮件通知，已安装的区块永久可用。创始会员则含终身所有更新。" },
-      { q: "可以用哪些方式付款？", a: "新台币通过 SHOPLINE Payments 刷信用卡，可以一次付清，也可以分 3、6、12 期；美元通过 Polar 刷海外信用卡。订阅与自动续购更新也是用信用卡。" },
+      { q: "可以用哪些方式付款？", a: "新台币通过 SHOPLINE Payments，可以用信用卡（一次付清，或分 3、6、12 期）、ATM 转账、Apple Pay、LINE Pay 与中租 zingla 银角零卡；美元通过 Polar 刷海外信用卡。订阅与自动续购更新需要信用卡。选 ATM 转账的话，入账后会立刻把授权码发到你的邮箱。" },
       { q: "取消之后会怎样？", a: "Pro 会用到已付期间结束。之后，订阅期间装好的每个 Pro 区块都永久保有许可，客户项目也一样。你只是不再获得新区块、私有 registry 与移植指南。" },
       { q: "可以退款吗？", a: "可以。付款后 14 天内，只要这把许可在付款后还没下载过任何 Pro 区块，就能全额退款。请用付款的 email 发邮件给我们。续费款项不按比例退款。" },
       {
@@ -3281,7 +3281,7 @@ const ja: Messages = {
     faqTitle: "よくある質問",
     faqs: [
       { q: "サブスクリプションですか？", a: "お好みで選べます。買い切りの Pro はずっとあなたのもので、1 年間の新しいブロックとアップデートが付きます。翌年は買い直すより安く、延長したいときだけ手動で追加します。自動で請求されることはありません。月額・年額のサブスクもあります。どの請求も 7 日前にお知らせし、インストール済みのブロックはずっと使えます。創設メンバーは生涯すべてのアップデートが付きます。" },
-      { q: "支払い方法は？", a: "台湾ドルでは SHOPLINE Payments でクレジットカード（一括、または 3・6・12 回の分割払い）。米ドルでは Polar 経由で海外のカード。サブスクとアップデートの自動更新もクレジットカードです。" },
+      { q: "支払い方法は？", a: "台湾ドルでは SHOPLINE Payments で、クレジットカード（一括、または 3・6・12 回の分割払い）、ATM 振込、Apple Pay、LINE Pay、中租 zingla。米ドルでは Polar 経由で海外のカード。サブスクとアップデートの自動更新にはクレジットカードが必要です。ATM 振込の場合は、入金を確認したらすぐにキーをメールでお送りします。" },
       { q: "停止するとどうなりますか？", a: "支払い済みの期間の終わりまで Pro を使えます。その後も、登録中にインストールした Pro ブロックはクライアントのプロジェクトも含めてずっとライセンスが有効です。新しいブロック、プライベート registry、移植ガイドが使えなくなるだけです。" },
       { q: "返金できますか？", a: "はい。お支払いから 14 日以内で、そのライセンスでお支払い後に Pro ブロックを一度もダウンロードしていなければ全額返金します。お支払いに使ったメールアドレスからご連絡ください。更新分の日割り返金はありません。" },
       {

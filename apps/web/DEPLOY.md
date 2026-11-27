@@ -43,7 +43,7 @@ bash apps/web/scripts/cloudrun-env.sh
 gcloud run services update sunui --project sunkoro --region us-east4 --update-env-vars SUNUI_SALES_OPEN=1
 ```
 
-SHOPLINE 付款方式：付款頁只顯示商家帳號已開通的方式。`SHOPLINE_ACTIVE_METHODS`（逗號分隔，預設 `CreditCard`）決定結帳頁說明寫哪些方式；SHOPLINE 開通新方式後加進去，並改 `lib/messages.ts` 的付款方式 FAQ。不要再設 `SHOPLINE_PAYMENT_METHODS`，請求要送完整清單。細節：`reports/SHOPLINE付款方式只剩信用卡深度分析-2026-11-28.md`。
+SHOPLINE 付款方式：`SHOPLINE_PAYMENT_METHODS`（逗號分隔）要和 SHOPLINE 後台「付款方式管理」已啟用的方式完全一致，有一種沒啟用，付款頁就只剩信用卡。目前是 `CreditCard,ApplePay,LinePay,VirtualAccount,ChaileaseBNPL`（街口未啟用）。啟用新方式後加進去，並改 `lib/messages.ts` 的付款方式 FAQ。細節：`reports/SHOPLINE付款方式只剩信用卡深度分析-2026-11-28.md`。
 
 `NEXT_PUBLIC_*` 是建置時寫進 JS 的，在 `apps/web/Dockerfile` 的 `ARG` 設定，改了要重新建映像。
 

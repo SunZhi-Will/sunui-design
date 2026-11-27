@@ -13,7 +13,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { getMessages, intlLocale } from "@/lib/messages";
 import { foundingSold } from "@/lib/orders";
 import { defaultCurrency, paymentOptions } from "@/lib/payments";
-import { activePaymentMethods, shoplineRecurringReady } from "@/lib/shopline";
+import { redirectPaymentMethods, shoplineRecurringReady } from "@/lib/shopline";
 import { currentUserEmail } from "@/lib/user-auth";
 import {
   addTerm,
@@ -73,8 +73,8 @@ export default async function CheckoutPage({
   const price = currency === "usd" ? `US$${usd}` : `NT$${pricesTwd[plan].toLocaleString("en-US")}`;
   const other = currency === "twd" ? "usd" : "twd";
   const signedInEmail = await currentUserEmail().catch(() => null);
-  // 付款按鈕下方的付款方式：只寫商家帳號已開通、付款頁真的看得到的方式（SHOPLINE_ACTIVE_METHODS）
-  const methods = activePaymentMethods();
+  // 付款按鈕下方的付款方式：和送給 SHOPLINE 的清單相同（商家後台已啟用的方式）
+  const methods = redirectPaymentMethods();
   const methodsHint =
     methods.length === 1 && methods[0] === "CreditCard" ? t.quick.cardOnly : t.quick.twdMethods(methods.map((m) => t.quick.methodNames[m]));
   const m = getMessages(locale).pricing;
