@@ -2,6 +2,8 @@
   "_note": "/blocks 型錄卡片影片的補充設定（node apps/web/scripts/record-cards.mjs --catalog）。名單自動取自 registry，這裡只寫要人操作才會動的 block：demos.<name> 可以有 demo、seconds、crf，格式和 home-cards.json 一樣，座標是卡片畫面的比例。首頁 home-cards.json 已有的 block 共用首頁那支，不在這裡錄。",
   "_walls_note": "效果庫的型錄卡片同時秀哪幾種樣式（/preview/<name>/wall）。2026-11-23：一張卡只秀一個樣式看起來太空。",
   "demos": {
+    "dot-globe": { "demo": [{ "wait": 800 }, { "sel": "button[aria-pressed]", "nth": 0, "ms": 500 }, { "wait": 2400 }, { "sel": "button[aria-pressed]", "nth": 0, "ms": 400 }, { "wait": 1800 }], "seconds": 7 },
+    "store-atlas": { "stage": "/preview/store-atlas/card", "seconds": 9 },
     "anime-fx": { "demo": [{ "wait": 600 }, { "sel": "button", "nth": 0, "ms": 400 }, { "wait": 700 }, { "sel": "button", "nth": 2, "ms": 400 }, { "wait": 900 }, { "sel": "button", "nth": 8, "ms": 400 }, { "wait": 1200 }, { "sel": "button", "nth": 7, "ms": 400 }, { "wait": 900 }], "seconds": 7 },
     "anime-button": { "demo": [{ "wait": 500 }, { "sel": "button", "nth": 0, "ms": 500 }, { "wait": 2800 }], "seconds": 7 },
     "anime-checkbox": { "demo": [{ "wait": 500 }, { "sel": "label", "nth": 1, "ms": 500 }, { "wait": 1200 }, { "sel": "label", "nth": 2, "ms": 500 }, { "wait": 1600 }, { "sel": "label", "nth": 2, "ms": 400 }, { "wait": 500 }, { "sel": "label", "nth": 1, "ms": 400 }, { "wait": 600 }], "seconds": 7 },

@@ -133,7 +133,7 @@ export function BlockSheet({
                 </h2>
               </div>
               {/* 面板夠寬時才有意義：sm 以下整個面板就是手機寬，不顯示 */}
-              <div role="radiogroup" aria-label={viewportLabels.viewport} className="hidden rounded-md bg-accent-soft p-0.5 sm:flex">
+              <div role="radiogroup" aria-label={viewportLabels.viewport} className="hidden rounded-md bg-muted p-0.5 sm:flex">
                 {viewports.map((v) => (
                   <button
                     key={v.key}
@@ -144,7 +144,7 @@ export function BlockSheet({
                     title={`${viewportLabels[v.key]}${v.key === "desktop" ? "" : ` · ${v.width}`}`}
                     onClick={() => setViewport(v.key)}
                     className={cn(
-                      "grid h-7 w-8 place-items-center rounded-[4px] transition-[color,background-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      "grid h-7 w-8 place-items-center rounded-[4px] transition-[color,background-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-fg",
                       viewport === v.key ? "bg-card text-fg shadow-e1" : "text-subtle hover:text-fg",
                     )}
                   >

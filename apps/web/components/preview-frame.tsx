@@ -127,7 +127,7 @@ export function PreviewFrame({
     <div className="overflow-hidden rounded-xl bg-card shadow-e1">
       <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
         <div className="flex items-center gap-3">
-          <div role="radiogroup" aria-label={labels.viewport} className="flex rounded-md bg-accent-soft p-0.5">
+          <div role="radiogroup" aria-label={labels.viewport} className="flex rounded-md bg-muted p-0.5">
             {viewports.map((v) => {
               const active = custom === null && viewport === v.key;
               return (
@@ -143,7 +143,7 @@ export function PreviewFrame({
                     setCustom(null);
                   }}
                   className={cn(
-                    "grid h-7 w-8 place-items-center rounded-[4px] transition-[color,background-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    "grid h-7 w-8 place-items-center rounded-[4px] transition-[color,background-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-fg",
                     active ? "bg-card text-fg shadow-e1" : "text-subtle hover:text-fg",
                   )}
                 >

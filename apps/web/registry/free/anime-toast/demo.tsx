@@ -17,7 +17,8 @@ export default function AnimeToastDemo() {
   const t = useDemoText(copy);
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex min-h-56 w-full max-w-sm items-center justify-center px-2 py-14">
+    // transform makes this box the containing block for the fixed toast region, so the demo keeps the toast inside its frame
+    <div className="relative flex min-h-72 w-full max-w-sm items-start justify-center px-2 pt-14 pb-28 [transform:translateZ(0)]">
       <button type="button" onClick={() => setOpen(true)} className="rounded-[12px] border-[3px] border-foreground bg-card px-5 py-2.5 text-[15px] font-extrabold italic outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--sunui-spot,var(--primary))]">
         {t.save}
       </button>

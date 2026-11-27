@@ -6312,6 +6312,65 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "dot-globe",
+      "type": "registry:ui",
+      "title": "Dot Globe",
+      "description": "A globe drawn as a field of lit dots on a 2D canvas: real coastlines from Natural Earth, a satin sphere shade and a rim light from above, with no WebGL or 3D library. Markers carry a label and a short figure; tap one and the camera flies to it, tap again or press Esc to fly back out. Drag or use the arrow keys to turn it. Nothing spins on its own, it redraws only while something moves, follows your theme colours and switches instantly with reduced motion. The engine (projection, land dots, shading, camera flight) is exported for building your own scenes; SunUI Pro's Store Atlas is built on it.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "categories": [
+        "map",
+        "hero",
+        "marketing",
+        "data"
+      ],
+      "meta": {
+        "tier": "free",
+        "series": "craft",
+        "interaction": "drag",
+        "addedAt": "2026-11-27",
+        "usage": {
+          "whenToUse": [
+            "A store locator, shipping regions, event cities or user map on a landing or about page",
+            "A hero visual for anything with locations, without pulling in three.js or a map provider"
+          ],
+          "watchOut": [
+            "Fine coastlines at close zoom only cover East and Southeast Asia (94 to 146 E, 8 S to 44 N); elsewhere the coast stays coarse",
+            "Keep markers to about a dozen and set side on close pairs so labels do not overlap",
+            "It shows positions, not a street map; link out to a real map for directions"
+          ],
+          "aliases": [
+            "globe",
+            "3d globe",
+            "dotted globe",
+            "world map",
+            "store locator",
+            "earth",
+            "map pins",
+            "cobe alternative"
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "registry/free/dot-globe/dot-globe.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/free/dot-globe/dot-globe-core.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/free/dot-globe/dot-globe-land.ts",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

@@ -410,6 +410,9 @@
   "anime-loader": {
     "av1": true
   },
+  "dot-globe": {
+    "av1": false
+  },
   "cart-drawer": {
     "av1": true
   },
@@ -685,5 +688,8 @@
   },
   "anime-preregister": {
     "av1": false
+  },
+  "store-atlas": {
+    "av1": true
   }
 }

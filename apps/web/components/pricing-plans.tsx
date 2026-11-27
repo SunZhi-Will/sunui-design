@@ -66,7 +66,7 @@ export function PricingPlans({
   return (
     <section id="subscribe" aria-label={labels.plans} className="mx-auto mt-14 max-w-6xl scroll-mt-24">
       <div className={cn("flex justify-center", !hasOneTime && "hidden")}>
-        <div role="radiogroup" aria-label={labels.group} className="relative inline-grid grid-cols-2 rounded-full bg-accent-soft p-1">
+        <div role="radiogroup" aria-label={labels.group} className="relative inline-grid grid-cols-2 rounded-full bg-muted p-1">
           {/* 滑動的底塊：寬度固定是一半，切換時橫移，不重排文字 */}
           <span
             aria-hidden="true"
@@ -83,7 +83,7 @@ export function PricingPlans({
               aria-checked={mode === option.value}
               onClick={() => setMode(option.value)}
               className={cn(
-                "relative min-w-28 rounded-full px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent",
+                "relative min-w-28 rounded-full px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-fg",
                 mode === option.value ? "text-fg" : "text-subtle hover:text-fg",
               )}
             >
