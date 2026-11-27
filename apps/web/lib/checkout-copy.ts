@@ -39,7 +39,9 @@ type Copy = {
     /** 附一年更新的買斷：不自動續購，更新期結束前寄信 */
     renewLater: string;
     /** 已登入：授權碼寄到哪 */
-    sendTo: (email: string) => string;
+    sendTo: string;
+    /** 左欄功能清單的標題 */
+    included: string;
     switchTwd: string;
     switchUsd: string;
   };
@@ -188,7 +190,8 @@ const en: Copy = {
     payAmount: (price) => `Pay ${price}`,
     twdMethods: "Card, installments, Apple Pay, LINE Pay, JKOPay, ATM transfer and more. You choose on the next page.",
     renewLater: "One payment, no automatic renewal. We email you before the year of updates ends.",
-    sendTo: (email) => `License key goes to ${email}`,
+    sendTo: "License key goes to",
+    included: "What you get",
     switchTwd: "Pay in NT$ (Taiwan cards)",
     switchUsd: "Pay in US$ (international cards)",
   },
@@ -354,7 +357,8 @@ const zhTW: Copy = {
     payAmount: (price) => `前往付款 ${price}`,
     twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 轉帳等，下一步再選。",
     renewLater: "只付這一次，不自動續購；更新期結束前會寄信提醒。",
-    sendTo: (email) => `授權碼寄到 ${email}`,
+    sendTo: "授權碼寄到",
+    included: "你會得到",
     switchTwd: "改用新台幣付款（台灣發卡）",
     switchUsd: "改用美金付款（海外發卡）",
   },
@@ -521,7 +525,8 @@ const zhCN: Copy = {
     payAmount: (price) => `前往付款 ${price}`,
     twdMethods: "信用卡、分期、Apple Pay、LINE Pay、街口、ATM 转账等，下一步再选。",
     renewLater: "只付这一次，不自动续购；更新期结束前会发邮件提醒。",
-    sendTo: (email) => `授权码发送到 ${email}`,
+    sendTo: "授权码发送到",
+    included: "你会得到",
     switchTwd: "改用新台币付款（台湾发卡）",
     switchUsd: "改用美元付款（海外发卡）",
   },
@@ -686,7 +691,8 @@ const ja: Copy = {
     payAmount: (price) => `${price} を支払う`,
     twdMethods: "カード、分割払い、Apple Pay、LINE Pay、街口、ATM 振込などから、次のページで選べます。",
     renewLater: "1 回だけのお支払いで、自動更新はありません。アップデート期間の終了前にメールでお知らせします。",
-    sendTo: (email) => `ライセンスキーの送信先：${email}`,
+    sendTo: "ライセンスキーの送信先",
+    included: "含まれるもの",
     switchTwd: "新台湾ドルで支払う（台湾発行のカード）",
     switchUsd: "米ドルで支払う（海外発行のカード）",
   },

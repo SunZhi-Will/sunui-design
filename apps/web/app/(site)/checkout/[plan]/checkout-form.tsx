@@ -33,7 +33,7 @@ export function CheckoutForm({
     paying: string;
     /** 付款按鈕下方：下一頁可以選的付款方式 */
     payHint?: string;
-    /** 已登入時的「授權碼寄到 {email}」 */
+    /** 已登入時 email 上方的小標「授權碼寄到」 */
     sendTo: string;
     google: GoogleCopy;
   };
@@ -77,20 +77,29 @@ export function CheckoutForm({
         <input type="hidden" name="currency" value={currency} />
         <input type="hidden" name="method" value={method} />
         {collapsed ? (
-          <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <div className="flex items-center gap-3 rounded-lg bg-muted p-3">
             <input type="hidden" name="email" value={email} />
-            <span>{t.sendTo.replace("{email}", email)}</span>
+            <span
+              aria-hidden
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-fg text-sm font-semibold uppercase text-bg"
+            >
+              {email.charAt(0)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-subtle">{t.sendTo}</span>
+              <span className="block truncate text-sm font-medium">{email}</span>
+            </span>
             <button
               type="button"
               onClick={() => {
                 setEmail("");
                 setEditing(true);
               }}
-              className="text-xs text-subtle underline underline-offset-2 hover:text-fg"
+              className="shrink-0 text-xs text-subtle underline underline-offset-2 hover:text-fg"
             >
               {t.google.change}
             </button>
-          </p>
+          </div>
         ) : (
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">{t.emailLabel}</span>
@@ -129,7 +138,7 @@ export function CheckoutForm({
         <button
           type="submit"
           disabled={pending}
-          className="h-11 w-full rounded-md px-4 text-sm font-medium disabled:opacity-50 btn-primary"
+          className="h-12 w-full rounded-lg px-4 text-[15px] font-medium disabled:opacity-50 btn-primary"
         >
           {pending ? t.paying : t.pay}
         </button>
