@@ -138,7 +138,18 @@ export function ShoplineCardForm({
 
   return (
     <div className="space-y-4">
-      <div id="slp-card" ref={container} className="min-h-24" />
+      {/* SHOPLINE 的欄位與協議文字是固定的深色字、白色輸入框，不跟網站深色主題。
+          所以放在一塊固定淺色的底板上：深色模式也看得清楚，白色輸入框在淺灰底上有邊界。 */}
+      <div className="relative rounded-lg bg-[#f4f4f5] p-3 text-[#2c2c2c] ring-1 ring-black/5 [color-scheme:light] sm:p-4">
+        <div id="slp-card" ref={container} className="min-h-24" />
+        {state === "loading" && (
+          <div className="absolute inset-3 space-y-2 sm:inset-4" aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-11 animate-pulse rounded-md bg-white/80" />
+            ))}
+          </div>
+        )}
+      </div>
       {state === "loading" && <p className="text-sm text-subtle">{labels.loading}</p>}
       {state === "error" && (
         <p role="alert" className="text-sm text-destructive">

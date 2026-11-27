@@ -96,6 +96,20 @@ type Copy = {
     pay: (price: string) => string;
     paying: string;
     secure: string;
+    /** 金額後面的週期，例如「/ 年」 */
+    per: Record<"month" | "year", string>;
+    /** 付款面板標題 */
+    cardTitle: string;
+    /** 扣款時間軸：今天、下次扣款、隨時取消 */
+    steps: {
+      todayLabel: string;
+      today: (price: string) => string;
+      next: (price: string) => string;
+      nextBuyout: (price: string) => string;
+      anytimeLabel: string;
+      cancel: string;
+      cancelBuyout: string;
+    };
   };
   /** /account：用 email 連結管理訂閱 */
   account: {
@@ -281,6 +295,17 @@ const en: Copy = {
     pay: (price) => `Pay ${price} and subscribe`,
     paying: "Processing…",
     secure: "Card details go straight to SHOPLINE Payments and are saved there for renewals. SunUI never sees your card number.",
+    per: { month: "/ month", year: "/ year" },
+    cardTitle: "Card details",
+    steps: {
+      todayLabel: "Today",
+      today: (price) => `Pay ${price}, Pro unlocks right away`,
+      next: (price) => `Renews at ${price}. We email you 7 days before`,
+      nextBuyout: (price) => `Next year of updates renews at ${price}. We email you 7 days before`,
+      anytimeLabel: "Anytime",
+      cancel: "Cancel from your account page. You keep Pro until the period ends",
+      cancelBuyout: "Turn renewal off from your account page. Your license keeps working",
+    },
   },
   account: {
     metaTitle: "Manage subscription",
@@ -464,6 +489,17 @@ const zhTW: Copy = {
     pay: (price) => `付款 ${price} 並訂閱`,
     paying: "處理中…",
     secure: "卡片資料直接送到 SHOPLINE Payments，並由它保存供續扣使用。SunUI 不會看到你的卡號。",
+    per: { month: "/ 月", year: "/ 年" },
+    cardTitle: "信用卡資料",
+    steps: {
+      todayLabel: "今天",
+      today: (price) => `付款 ${price}，立即開通 Pro`,
+      next: (price) => `自動續訂 ${price}，扣款前 7 天寄信提醒`,
+      nextBuyout: (price) => `自動續購一年更新 ${price}，扣款前 7 天寄信提醒`,
+      anytimeLabel: "隨時",
+      cancel: "從帳戶頁取消，已付的期間照常可用",
+      cancelBuyout: "從帳戶頁關閉續購，已有的授權照常可用",
+    },
   },
   account: {
     metaTitle: "管理訂閱",
@@ -647,6 +683,17 @@ const zhCN: Copy = {
     pay: (price) => `支付 ${price} 并订阅`,
     paying: "处理中…",
     secure: "卡片信息直接发送到 SHOPLINE Payments，并由它保存用于续费。SunUI 不会看到你的卡号。",
+    per: { month: "/ 月", year: "/ 年" },
+    cardTitle: "信用卡信息",
+    steps: {
+      todayLabel: "今天",
+      today: (price) => `支付 ${price}，立即开通 Pro`,
+      next: (price) => `自动续订 ${price}，扣款前 7 天发邮件提醒`,
+      nextBuyout: (price) => `自动续购一年更新 ${price}，扣款前 7 天发邮件提醒`,
+      anytimeLabel: "随时",
+      cancel: "在账户页取消，已付的期间照常可用",
+      cancelBuyout: "在账户页关闭续购，已有的授权照常可用",
+    },
   },
   account: {
     metaTitle: "管理订阅",
@@ -830,6 +877,17 @@ const ja: Copy = {
     pay: (price) => `${price} を支払って登録`,
     paying: "処理中…",
     secure: "カード情報は SHOPLINE Payments に直接送られ、更新時の決済用に保管されます。SunUI がカード番号を見ることはありません。",
+    per: { month: "/ 月", year: "/ 年" },
+    cardTitle: "カード情報",
+    steps: {
+      todayLabel: "今日",
+      today: (price) => `${price} を支払い、すぐに Pro が使えます`,
+      next: (price) => `${price} で自動更新。7 日前にメールでお知らせします`,
+      nextBuyout: (price) => `次の 1 年分のアップデートを ${price} で自動更新。7 日前にメールでお知らせします`,
+      anytimeLabel: "いつでも",
+      cancel: "アカウントページから解約できます。支払い済みの期間は引き続き使えます",
+      cancelBuyout: "アカウントページから自動更新をオフにできます。ライセンスはそのまま使えます",
+    },
   },
   account: {
     metaTitle: "サブスクリプションの管理",
