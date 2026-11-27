@@ -19,22 +19,22 @@ export async function SiteHeader() {
           className="-ml-1 flex shrink-0 items-center gap-2 rounded-md px-1 py-1 font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-accent"
         >
           <SunMark />
-          {/* 窄螢幕只留標誌，導覽的四個連結（含圖示）才放得下；日文的導覽字最長，440px 以下就收起 */}
-          <span className="max-[399px]:sr-only [:lang(ja)_&]:max-[439px]:sr-only">SunUI</span>
+          <span>SunUI</span>
         </Link>
-        <div className="flex items-center gap-1 text-sm sm:gap-2">
-          <nav>
+        <div className="flex items-center gap-1 text-sm sm:gap-3">
+          {/* 手機的主選單在畫面底部（MobileTabBar），頁首只留標誌與工具列 */}
+          <nav className="hidden sm:block">
             <SiteNavLinks labels={m.nav} />
           </nav>
-          <span aria-hidden="true" className="mx-0.5 hidden h-5 w-px bg-line sm:block" />
-          <div className="flex items-center gap-1.5">
+          {/* 工具列：GitHub、語言、主題、帳號都是無底色的圖示鈕，視覺上退到導覽之後；GitHub 在手機上收起，靠頁尾連結 */}
+          <div className="flex items-center">
             <a
               href={githubUrl}
               target="_blank"
               rel="noreferrer"
               aria-label={m.nav.github}
               title={m.nav.github}
-              className="hidden size-8 place-items-center rounded-md bg-card text-subtle shadow-e1 transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent sm:grid"
+              className="hidden size-8 place-items-center rounded-md text-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent sm:grid"
             >
               <GitHubMark />
             </a>
@@ -45,15 +45,18 @@ export async function SiteHeader() {
               href={email ? "/account" : "/login"}
               aria-label={email ? m.login.account : m.login.signIn}
               title={email ? `${m.login.account} (${email})` : m.login.signIn}
-              className={
-                email
-                  ? "grid size-8 place-items-center rounded-full bg-fg text-[13px] font-semibold text-bg uppercase transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-accent"
-                  : "grid size-8 place-items-center rounded-md bg-card text-subtle shadow-e1 transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
-              }
+              className="grid size-8 place-items-center rounded-md text-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
             >
-              {email ? email.slice(0, 1) : <PersonMark />}
+              {email ? (
+                <span className="grid size-6 place-items-center rounded-full bg-fg text-[12px] font-semibold text-bg uppercase">
+                  {email.slice(0, 1)}
+                </span>
+              ) : (
+                <PersonMark />
+              )}
             </Link>
-            <Link href="/pricing" className="ml-1 hidden h-8 items-center rounded-md px-3 text-[13px] font-semibold btn-primary sm:inline-flex">
+            {/* 桌機的「價格」由這顆按鈕代表，導覽裡就不重複 */}
+            <Link href="/pricing" className="ml-2 hidden h-8 items-center rounded-md px-3 text-[13px] font-semibold btn-primary sm:inline-flex">
               {m.home.hero.getPro}
             </Link>
           </div>

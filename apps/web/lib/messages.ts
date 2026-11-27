@@ -12,6 +12,7 @@ const en = {
       "Refined details and calm motion for React and Tailwind: coupons, carts, heroes, charts, menus and theme switches. Accessible, installed with the shadcn CLI.",
   },
   nav: {
+    home: "Home",
     blocks: "Blocks",
     icons: "Icons",
     docs: "Docs",
@@ -673,8 +674,12 @@ const en = {
     footnote: (n: number) =>
       `${n} Pro ${n === 1 ? "block" : "blocks"} today, new ones every week.`,
     bar: {
-      upcoming: "Founding member: lifetime Pro for $79, {seats} seats, opens {opens}.",
-      open: "Founding member: lifetime Pro for $79, {seats} seats, on sale until {closes}.",
+      label: "Founding",
+      upcoming: "$79 once, Pro with lifetime updates. Opens {opens}",
+      open: "$79 once, Pro with lifetime updates. Ends {closes}",
+      upcomingShort: "$79 lifetime updates, opens {opens}",
+      openShort: "$79 lifetime updates till {closes}",
+      seats: "{seats} seats only",
       upcomingCta: "Get notified",
       openCta: "Claim a seat",
       dismiss: "Dismiss",
@@ -900,7 +905,7 @@ const zhTW: Messages = {
     siteDescription:
       "精緻的細節與克制的動態，適用 React 與 Tailwind：優惠券、購物車，還有首屏、圖表、選單與主題切換。無障礙，用 shadcn CLI 一行安裝。",
   },
-  nav: { blocks: "區塊", icons: "圖示", docs: "文件", pricing: "價格", github: "GitHub", language: "語言", theme: "主題", themeSystem: "跟隨系統", themeLight: "淺色", themeDark: "深色", themeHint: "區塊預覽也會一起切換。" },
+  nav: { home: "首頁", blocks: "區塊", icons: "圖示", docs: "文件", pricing: "價格", github: "GitHub", language: "語言", theme: "主題", themeSystem: "跟隨系統", themeLight: "淺色", themeDark: "深色", themeHint: "區塊預覽也會一起切換。" },
   footer: { tagline: "SunUI，由 Sun 製作。免費區塊採 MIT 授權。", changelog: "更新紀錄", license: "授權條款", account: "管理訂閱" },
   feedback: {
     open: "回報問題",
@@ -1533,10 +1538,14 @@ const zhTW: Messages = {
     opensCta: (date) => `${date} 開賣，通知我`,
     footnote: (n) => `目前有 ${n} 個 Pro 區塊，每週持續新增。`,
     bar: {
-      upcoming: "創始會員：NT$2,490 終身使用 Pro，限量 {seats} 位，{opens}開賣。",
-      open: "創始會員：NT$2,490 終身使用 Pro，限量 {seats} 位，販售至{closes}。",
+      label: "創始會員",
+      upcoming: "NT$2,490 買斷 Pro，終身免費更新，{opens}開賣",
+      open: "NT$2,490 買斷 Pro，終身免費更新，{closes}截止",
+      upcomingShort: "NT$2,490 終身更新，{opens}開賣",
+      openShort: "NT$2,490 終身更新，{closes}截止",
+      seats: "限量 {seats} 位",
       upcomingCta: "開賣時通知我",
-      openCta: "搶一個席位",
+      openCta: "取得席位",
       dismiss: "關閉",
     },
     calculator: {
@@ -1738,7 +1747,7 @@ const zhCN: Messages = {
     siteDescription:
       "精致的细节与克制的动效，适用于 React 与 Tailwind：优惠券、购物车，还有首屏、图表、菜单与主题切换。无障碍，用 shadcn CLI 一行安装。",
   },
-  nav: { blocks: "区块", icons: "图标", docs: "文档", pricing: "价格", github: "GitHub", language: "语言", theme: "主题", themeSystem: "跟随系统", themeLight: "浅色", themeDark: "深色", themeHint: "区块预览也会一起切换。" },
+  nav: { home: "首页", blocks: "区块", icons: "图标", docs: "文档", pricing: "价格", github: "GitHub", language: "语言", theme: "主题", themeSystem: "跟随系统", themeLight: "浅色", themeDark: "深色", themeHint: "区块预览也会一起切换。" },
   footer: { tagline: "SunUI，由 Sun 制作。免费区块采用 MIT 许可。", changelog: "更新日志", license: "许可协议", account: "管理订阅" },
   feedback: {
     open: "反馈问题",
@@ -2363,10 +2372,14 @@ const zhCN: Messages = {
     opensCta: (date) => `${date} 开卖，通知我`,
     footnote: (n) => `目前有 ${n} 个 Pro 区块，每周持续新增。`,
     bar: {
-      upcoming: "创始会员：$79 终身使用 Pro，限量 {seats} 名，{opens}开售。",
-      open: "创始会员：$79 终身使用 Pro，限量 {seats} 名，销售至{closes}。",
+      label: "创始会员",
+      upcoming: "$79 买断 Pro，终身免费更新，{opens}开售",
+      open: "$79 买断 Pro，终身免费更新，{closes}截止",
+      upcomingShort: "$79 终身更新，{opens}开售",
+      openShort: "$79 终身更新，{closes}截止",
+      seats: "限量 {seats} 名",
       upcomingCta: "开售时通知我",
-      openCta: "抢一个名额",
+      openCta: "领取名额",
       dismiss: "关闭",
     },
     calculator: {
@@ -2568,7 +2581,7 @@ const ja: Messages = {
     siteDescription:
       "精緻なディテールと控えめなモーションを React と Tailwind で。クーポン、カートから、ヒーロー、チャート、メニュー、テーマ切り替えまで。アクセシブルで、shadcn CLI でインストール。",
   },
-  nav: { blocks: "ブロック", icons: "アイコン", docs: "ドキュメント", pricing: "料金", github: "GitHub", language: "言語", theme: "テーマ", themeSystem: "システム", themeLight: "ライト", themeDark: "ダーク", themeHint: "ブロックのプレビューも一緒に切り替わります。" },
+  nav: { home: "ホーム", blocks: "ブロック", icons: "アイコン", docs: "ドキュメント", pricing: "料金", github: "GitHub", language: "言語", theme: "テーマ", themeSystem: "システム", themeLight: "ライト", themeDark: "ダーク", themeHint: "ブロックのプレビューも一緒に切り替わります。" },
   footer: { tagline: "SunUI by Sun。無料ブロックは MIT ライセンスです。", changelog: "更新履歴", license: "ライセンス", account: "サブスク管理" },
   feedback: {
     open: "問題を報告",
@@ -3202,8 +3215,12 @@ const ja: Messages = {
     opensCta: (date) => `${date} 発売、通知を受け取る`,
     footnote: (n) => `現在 ${n} 個の Pro ブロック、毎週追加中。`,
     bar: {
-      upcoming: "創設メンバー：$79 で Pro を永久に。先着 {seats} 名、{opens}発売。",
-      open: "創設メンバー：$79 で Pro を永久に。先着 {seats} 名、{closes}まで販売中。",
+      label: "創設メンバー",
+      upcoming: "$79 の買い切りで Pro のアップデートがずっと無料。{opens}発売",
+      open: "$79 の買い切りで Pro のアップデートがずっと無料。{closes}まで",
+      upcomingShort: "$79・永久更新・{opens}発売",
+      openShort: "$79・永久更新・{closes}まで",
+      seats: "先着 {seats} 名",
       upcomingCta: "発売時に通知を受け取る",
       openCta: "枠を確保する",
       dismiss: "閉じる",
