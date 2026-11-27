@@ -25,7 +25,7 @@ gcloud builds submit --project sunkoro --config apps/web/cloudbuild.yaml
 gcloud run deploy sunui --project sunkoro --region us-east4 --image us-east4-docker.pkg.dev/sunkoro/sunui/web:latest
 ```
 
-第一條在 Cloud Build 建映像（約 10 分鐘，8 核機器，每次約 0.2 美元）。第二條換上新版，流量在新版健康後才切過去，失敗時舊版照常服務。
+第一條在 Cloud Build 建映像，用預設機型（e2-standard-2），每月前 2,500 分鐘免費，比 8 核機器慢但不收錢。不要在 `cloudbuild.yaml` 或指令加 `machineType` / `--machine-type`：付費機型沒有免費額度，2026-11 因此多花約 NT$75。本機的 Claude Code 掛了檢查，會擋下這類設定。第二條換上新版，流量在新版健康後才切過去，失敗時舊版照常服務。
 
 建置來源由 `.gcloudignore` 決定。`apps/web/registry/pro`（私有 Pro 原始碼）會上傳，只用在建置階段，不會進最後的映像（`apps/web/Dockerfile` 是多階段建置）。本機沒有 `registry/pro` 時建出來的是沒有 Pro 的版本，部署前先確認它在。
 
@@ -60,6 +60,7 @@ node apps/web/scripts/sync-media.mjs
 ## 服務設定與理由
 
 - 1 vCPU、1GiB、每個實例同時 80 個請求、開啟啟動時 CPU 加速（降低冷啟動）。
+- 不要開 `--no-cpu-throttling`（CPU 一直計費）或加大 CPU、記憶體，這些都要先問。
 - 最少 0 個實例：沒流量時不收費，代價是閒置後第一個請求慢 2 到 4 秒。開最少 1 個實例每月會多約 10 美元，現階段不划算。
 - 最多 3 個實例：擋住異常流量把帳單衝高。PH 上線當天如果實例常常滿載，再調高。
 - 逾時 300 秒：續訂排程可能跑比較久（Vercel Hobby 時是 60 秒上限）。
