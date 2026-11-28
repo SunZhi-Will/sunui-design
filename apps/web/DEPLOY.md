@@ -15,19 +15,19 @@
 
 ## 部署新版本
 
-從 repo 根目錄執行：
+一律用部署腳本：
 
 ```bash
-gcloud builds submit --project sunkoro --config apps/web/cloudbuild.yaml
+bash apps/web/scripts/deploy.sh
 ```
 
-```bash
-gcloud run deploy sunui --project sunkoro --region us-east4 --image us-east4-docker.pkg.dev/sunkoro/sunui/web:latest
-```
+它依序做五件事：檢查、建映像、換上新版、清 Cloudflare 快取、檢查 3 個網址。說明寫在腳本開頭，重點：
 
-第一條在 Cloud Build 建映像，用預設機型（e2-standard-2），每月前 2,500 分鐘免費，比 8 核機器慢但不收錢。不要在 `cloudbuild.yaml` 或指令加 `machineType` / `--machine-type`：付費機型沒有免費額度，2026-11 因此多花約 NT$75。本機的 Claude Code 掛了檢查，會擋下這類設定。第二條換上新版，流量在新版健康後才切過去，失敗時舊版照常服務。
-
-部署後檢查只看 3 個網址就好，而且用 `curl -sI`（只取標頭）：`/`、`/blocks`、一個區塊頁。不要用腳本把每個 `/blocks/*` 頁面整頁抓一遍：每頁都在 Cloud Run 即時產生，2026-11-27 這種檢查一天傳出約 500MB，超過免費額度的流量要付錢（Cloud Run 對外流量每月只有 1GB 免費）。
+- **建置用免費的預設機型**（e2-standard-2，每月前 2,500 分鐘免費，約 8 分鐘建完）。`cloudbuild.yaml` 出現 `machineType` 腳本就停止。付費機型沒有免費額度，2026-11 因此多花約 NT$75。本機的 Claude Code 也掛了檢查，會擋下這類設定。
+- **從 HEAD 的乾淨副本建置**，這個資料夾裡其他 session 還沒 commit 的修改不會被帶上線。要連目前資料夾的修改一起建，加 `--worktree`。
+- **依這次建置的 digest 部署**，不用 `:latest`。新版健康後流量才切過去，失敗時舊版照常服務。
+- **部署後一定清 `sunui.synvize.com` 的 Cloudflare 快取**。Cloudflare 會快取頁面，不清的話舊頁面會指向已經不存在的 JS 檔，網站會壞。所以金鑰檔 `~/.config/sunui/cloudflare.env` 不存在或 token 無效時，腳本在建置前就停止。
+- **部署後只檢查 3 個網址，而且只取標頭**。不要用腳本把每個 `/blocks/*` 頁面整頁抓一遍：2026-11-27 這種檢查一天傳出約 500MB，Cloud Run 對外流量每月只有 1GB 免費。
 
 建置來源由 `.gcloudignore` 決定。`apps/web/registry/pro`（私有 Pro 原始碼）會上傳，只用在建置階段，不會進最後的映像（`apps/web/Dockerfile` 是多階段建置）。本機沒有 `registry/pro` 時建出來的是沒有 Pro 的版本，部署前先確認它在。
 
