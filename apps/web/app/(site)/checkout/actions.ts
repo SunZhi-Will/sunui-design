@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { checkoutCopy } from "@/lib/checkout-copy";
+import { parseSourceCookie, SOURCE_COOKIE } from "@/lib/attribution";
 import { normalizeCode, quoteCoupon } from "@/lib/coupons";
 import { googleClientId, verifyGoogleCredential } from "@/lib/google-auth";
 import { getLocale } from "@/lib/i18n-server";
@@ -98,7 +99,9 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const bindCard = provider === "shopline" && isBuyoutWithUpdates(plan) && wantsCard && shoplineRecurringReady();
   let order;
   try {
-    order = await createOrder(plan, email, { provider, bindCard, target, coupon });
+    // 第一次來源（components/source-beacon.tsx 寫的 cookie），給後台算各管道營收
+    const firstTouch = parseSourceCookie((await cookies()).get(SOURCE_COOKIE)?.value);
+    order = await createOrder(plan, email, { provider, bindCard, target, coupon, firstTouch });
   } catch {
     return { error: t.upstream };
   }

@@ -25,6 +25,15 @@ type NavEntry = NavItem | NavParent;
 const NAV: NavEntry[] = [
   { href: "/admin", label: "總覽", icon: "overview" },
   {
+    id: "growth",
+    label: "成長",
+    icon: "spark",
+    children: [
+      { href: "/admin/growth", label: "流量與宣傳", icon: "globe" },
+      { href: "/admin/growth#campaigns", label: "短網址活動", icon: "arrow" },
+    ],
+  },
+  {
     id: "people",
     label: "客戶",
     icon: "users",
@@ -39,6 +48,7 @@ const NAV: NavEntry[] = [
     icon: "sales",
     children: [
       { href: "/admin/orders", label: "訂單", icon: "orders" },
+      { href: "/admin/orders#renewals", label: "續約管線", icon: "clock" },
       { href: "/admin/coupons", label: "優惠碼", icon: "dollar" },
       { href: "/admin#funnel", label: "購買漏斗", icon: "funnel" },
     ],
@@ -59,8 +69,8 @@ function isParent(entry: NavEntry): entry is NavParent {
   return "children" in entry;
 }
 
-// 攤平成所有頁面，手機底部分頁用
-const NAV_ITEMS: NavItem[] = NAV.flatMap((entry) => (isParent(entry) ? entry.children : [entry]));
+// 攤平成所有頁面，手機底部分頁用。頁內錨點（#）是同一頁的段落，手機上不另佔一格
+const NAV_ITEMS: NavItem[] = NAV.flatMap((entry) => (isParent(entry) ? entry.children : [entry])).filter((item) => !item.href.includes("#"));
 
 function isActive(pathname: string, href: string) {
   // 錨點項目（/admin#funnel）只是頁內捷徑，不搶頁面本身的選取狀態
@@ -447,7 +457,7 @@ export function AdminSidebar({
       {/* 手機：底部分頁 */}
       <nav
         aria-label="後台選單"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-[var(--rail)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-[var(--rail)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);

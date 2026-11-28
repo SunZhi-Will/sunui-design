@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/admin";
-import { licenseOverview } from "@/lib/admin-data";
+import { licenseOverview, renewalPipeline } from "@/lib/admin-data";
 import { eventStats } from "@/lib/events";
 import { openFeedbackCount } from "@/lib/feedback";
 import { installStats } from "@/lib/installs";
@@ -161,6 +161,8 @@ export default async function AdminOverview({
   const behind =
     foundingState(now) === "open" && daysLeft < 21 && founding < FOUNDING_GATE;
 
+  const renewals = licenses.ok ? renewalPipeline(licenses.rows) : null;
+
   const queue: QueueItem[] = [
     {
       label: "問題回報",
@@ -168,6 +170,19 @@ export default async function AdminOverview({
       count: openFeedback ?? 0,
       href: "/admin/feedback",
       tone: "bad",
+    },
+    {
+      label: "待人工退款",
+      hint: "付了錢但目標授權已不能延長，到金流後台退款",
+      count: orders.filter((o) => o.orphan && o.status === "paid").length,
+      href: "/admin/orders#renewals",
+      tone: "bad",
+    },
+    {
+      label: "扣款失敗",
+      hint: "自動續扣失敗或在寬限期內，必要時寫信提醒換卡",
+      count: renewals?.pastDue.length ?? 0,
+      href: "/admin/orders#renewals",
     },
     {
       label: "沉睡授權",

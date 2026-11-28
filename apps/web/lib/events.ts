@@ -2,6 +2,7 @@
 // 不存 license key 本身（只存 SunUI 的授權 id）、不存 IP 或 user agent 原文。
 // 寫入一律不等待、失敗不拋出：統計壞掉不能影響安裝或結帳。
 
+import type { Landing, Source } from "./attribution";
 import { dayKey, hashToRecord, lastDays, pipeline, RETENTION_SECONDS, sumRecords, type RedisCommand } from "./redis";
 
 export type FunnelField = "pricing_view" | `checkout_click:${string}`;
@@ -60,6 +61,31 @@ export function recordProDenied(block: string, status: number, now = new Date())
 
 export function recordFunnel(field: FunnelField, now = new Date()) {
   return run(hincr(`funnel:${dayKey(now)}`, field));
+}
+
+/** 每個工作階段一次的造訪（components/source-beacon.tsx）。欄位 `<source>:<landing>`；有活動代號另記一份。 */
+export function recordVisit(source: Source, landing: Landing, campaign?: string, now = new Date()) {
+  const day = dayKey(now);
+  return run([...hincr(`visit:${day}`, `${source}:${landing}`), ...(campaign ? hincr(`visitcmp:${day}`, campaign) : [])]);
+}
+
+/** 短網址 /go/<campaign> 被點的次數（伺服器端計數，不受廣告攔截影響）。 */
+export function recordCampaignClick(campaign: string, now = new Date()) {
+  return run(hincr(`campaign:${dayKey(now)}`, campaign));
+}
+
+export async function trafficStats(days: number, now = new Date()) {
+  const data = await readDaily(["visit", "visitcmp", "campaign"], days, now);
+  if (!data) return null;
+  return {
+    days,
+    /** 每日 `<source>:<landing>` 造訪數，新的在前 */
+    visits: data.visit.daily,
+    /** 帶 utm_campaign 的造訪，每日、新的在前 */
+    campaignVisits: data.visitcmp.daily,
+    /** 短網址點擊，每日、新的在前 */
+    campaignClicks: data.campaign.daily,
+  };
 }
 
 export function recordWebhook(type: string, now = new Date()) {

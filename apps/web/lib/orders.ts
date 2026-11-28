@@ -6,7 +6,8 @@
 //                     provider（shopline / polar，沒有這欄的舊訂單是 shopline）、amountUsd（polar 訂單的美金金額，此時 amountTwd 為 0）、
 //                     target（續購、續訂、自動續扣：建立訂單時就決定要延長的授權 id，入帳只延長這一把）、
 //                     slpCustomer、slpInstrument（這筆綁卡付款綁好的卡，入帳時接到這筆訂單的授權上）、orphan（付了錢但目標授權已不能延長，要人工退款）、
-//                     coupon、discountTwd（用了優惠碼：碼與折抵的新台幣，amountTwd 已是折後金額）
+//                     coupon、discountTwd（用了優惠碼：碼與折抵的新台幣，amountTwd 已是折後金額）、
+//                     source、campaign、firstSeen（第一次來源 cookie sunui_src：來源代號、短網址活動、第一次造訪日，2026-11-28 起）
 // orders              zset：createdAt → 訂單編號（後台列表）
 // ordersession:{sid}  string：SHOPLINE sessionId 或 Polar checkout id → 訂單編號
 // ordertrade:{tid}    string：SHOPLINE tradeOrderId → 訂單編號（退款、爭議的通知只帶這個）
@@ -27,6 +28,7 @@
 //
 // 訂單與授權不設過期：這是帳務資料。訂閱的「到期」是授權上的 expiresAt，不是 Redis TTL。
 
+import { isSource, type FirstTouch, type Source } from "./attribution";
 import { decryptLicenseKey, displayKey, encryptLicenseKey, generateLicenseKey, hashLicenseKey } from "./license-key";
 import { hashToStrings, pipeline, randomHex, sha256, type RedisCommand } from "./redis";
 import type { WebhookIds } from "./shopline-core";
@@ -92,6 +94,12 @@ export type Order = {
   /** 用了優惠碼：碼與折抵的新台幣（amountTwd 已是折後金額） */
   coupon?: string;
   discountTwd?: number;
+  /** 第一次造訪的來源代號（lib/attribution.ts），2026-11-28 之前的訂單沒有 */
+  source?: Source;
+  /** 第一次造訪時的短網址活動代號 */
+  campaign?: string;
+  /** 第一次造訪的日期（YYYY-MM-DD，UTC） */
+  firstSeen?: string;
 };
 
 export type Provider = "shopline" | "polar";
@@ -235,6 +243,9 @@ function toOrder(raw: Record<string, string>): Order | null {
     orphan: raw.orphan === "1",
     coupon: raw.coupon || undefined,
     discountTwd: raw.discountTwd ? Number(raw.discountTwd) : undefined,
+    source: isSource(raw.source) ? raw.source : undefined,
+    campaign: raw.campaign || undefined,
+    firstSeen: raw.firstSeen || undefined,
   };
 }
 
@@ -277,6 +288,8 @@ export async function createOrder(
     target?: string;
     /** 結帳時伺服器檢查過的優惠碼（只有新台幣） */
     coupon?: { code: string; discountTwd: number };
+    /** 結帳時讀到的第一次來源 cookie */
+    firstTouch?: FirstTouch | null;
   } = {},
 ) {
   const provider = options.provider ?? "shopline";
@@ -296,6 +309,9 @@ export async function createOrder(
     ...(options.bindCard ? { bindCard: true } : {}),
     ...(options.target ? { target: options.target } : {}),
     ...(options.coupon && provider !== "polar" ? { coupon: options.coupon.code, discountTwd: options.coupon.discountTwd } : {}),
+    ...(options.firstTouch
+      ? { source: options.firstTouch.source, firstSeen: options.firstTouch.day, ...(options.firstTouch.campaign ? { campaign: options.firstTouch.campaign } : {}) }
+      : {}),
   };
   const flags = new Set(["test", "recurring", "bindCard"]);
   const fields = Object.entries(order).flatMap(([k, v]) => [k, flags.has(k) ? "1" : String(v)]);

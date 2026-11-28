@@ -6,6 +6,7 @@ import { HideOnPaths } from "@/components/hide-on-paths";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SavedSync } from "@/components/saved-sync";
+import { SourceBeacon } from "@/components/source-beacon";
 import { SiteHeader } from "@/components/site-header";
 import { getLocale } from "@/lib/i18n-server";
 import { getMessages } from "@/lib/messages";
@@ -62,6 +63,7 @@ export default async function SiteLayout({ children, modal }: { children: React.
         {/* 型錄卡片展開的面板（攔截路由 @modal/(.)blocks/[slug]） */}
         {modal}
         {signedIn && <SavedSync />}
+        <SourceBeacon />
       </body>
     </html>
   );

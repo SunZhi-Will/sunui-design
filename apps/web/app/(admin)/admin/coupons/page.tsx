@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { formatDate, requireAdmin } from "@/lib/admin";
 import { couponEligiblePlan, listCoupons, MIN_TOTAL_TWD, type Coupon } from "@/lib/coupons";
+import { listAllOrders, sumByCurrency, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 import { pricesTwd, type Plan } from "@/lib/site";
 
@@ -38,7 +39,10 @@ export default async function AdminCoupons() {
       </>
     );
   }
-  const coupons = await listCoupons().catch(() => null);
+  const [coupons, orders] = await Promise.all([listCoupons().catch(() => null), listAllOrders().catch(() => null)]);
+  // 每個碼帶來的付款訂單（測試訂單不算）
+  const byCode = new Map<string, Order[]>();
+  for (const o of orders ?? []) if (o.coupon && !o.test && o.status === "paid") byCode.set(o.coupon, [...(byCode.get(o.coupon) ?? []), o]);
 
   return (
     <>
@@ -55,6 +59,8 @@ export default async function AdminCoupons() {
               { label: "折扣" },
               { label: "方案", hideOnMobile: true },
               { label: "使用", num: true },
+              { label: "營收", num: true, hideOnMobile: true },
+              { label: "折抵", num: true, hideOnMobile: true },
               { label: "到期", hideOnMobile: true },
               { label: "狀態" },
               { label: "" },
@@ -62,6 +68,8 @@ export default async function AdminCoupons() {
             empty={{ title: "還沒有優惠碼", description: "在上面建立第一組。" }}
             rows={(coupons ?? []).map((c) => {
               const s = status(c);
+              const list = byCode.get(c.code) ?? [];
+              const discount = list.reduce((total, o) => total + (o.discountTwd ?? 0), 0);
               return [
                 <span key="code" className="font-mono text-sm" title={c.note}>
                   {c.code}
@@ -70,6 +78,8 @@ export default async function AdminCoupons() {
                 c.kind === "percent" ? `${c.value}% off` : `折 NT$${c.value.toLocaleString("en-US")}`,
                 c.plans.length ? c.plans.map((p) => PLAN_LABEL[p]).join("、") : "所有一次付清",
                 c.maxUses ? `${c.used} / ${c.maxUses}` : `${c.used}`,
+                orders ? `NT$${sumByCurrency(list).twd.toLocaleString("en-US")}` : "–",
+                orders ? `NT$${discount.toLocaleString("en-US")}` : "–",
                 c.expiresAt ? formatDate(c.expiresAt) : "不過期",
                 <StatusDot key="s" tone={s.tone}>
                   {s.label}

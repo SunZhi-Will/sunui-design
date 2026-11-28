@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 import { formatDate, maskEmail, requireAdmin } from "@/lib/admin";
-import { listAllOrders, orderAmountLabel, sumByCurrency, webhookLog, type Order } from "@/lib/orders";
+import { RENEWAL_KIND_LABEL, RENEWAL_WINDOWS, renewalPipeline, type RenewalKind } from "@/lib/admin-data";
+import { SOURCE_LABEL } from "@/lib/attribution";
+import { listAllOrders, listLicenses, orderAmountLabel, sumByCurrency, webhookLog, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 import { salesOpen, shoplineConfigured, type Plan } from "@/lib/site";
 
@@ -62,7 +64,7 @@ export default async function AdminOrders() {
     );
   }
 
-  const [orders, log] = await Promise.all([listAllOrders().catch(() => null), webhookLog(30).catch(() => [])]);
+  const [orders, log, licenses] = await Promise.all([listAllOrders().catch(() => null), webhookLog(30).catch(() => []), listLicenses().catch(() => null)]);
   if (!orders) {
     return (
       <>
@@ -81,6 +83,9 @@ export default async function AdminOrders() {
 
   // 統計用全部訂單，明細只列最新的 TABLE_LIMIT 筆
   const recent = orders.slice(0, TABLE_LIMIT);
+
+  const pipeline = licenses ? renewalPipeline(licenses) : null;
+  const orphans = real.filter((o) => o.orphan && o.status === "paid");
 
   const byPlan = new Map<Plan, Order[]>();
   for (const o of paid) byPlan.set(o.plan, [...(byPlan.get(o.plan) ?? []), o]);
@@ -117,6 +122,33 @@ export default async function AdminOrders() {
         />
       </Section>
 
+      <Section
+        id="renewals"
+        className="mt-4"
+        title="續約管線"
+        description="有效授權依到期日分組（從現在起算）。Team 只算第 1 席。已取消自動續扣的訂閱，和買斷的更新期結束，是最需要寄信提醒的兩群。"
+        flush
+      >
+        {licenses === null && <div className="px-5 py-3"><Notice tone="bad">讀不到授權資料。</Notice></div>}
+        <DataTable
+          columns={[{ label: "類型" }, ...RENEWAL_WINDOWS.map((w, i) => ({ label: i === 0 ? `${w} 天內` : `${RENEWAL_WINDOWS[i - 1] + 1} 至 ${w} 天`, num: true }))]}
+          rows={pipeline ? (Object.keys(RENEWAL_KIND_LABEL) as RenewalKind[]).map((kind) => [RENEWAL_KIND_LABEL[kind], ...pipeline.rows[kind]]) : []}
+          empty={{ title: "沒有授權資料", icon: "clock" }}
+        />
+        <div className="grid gap-px border-t border-line bg-[var(--line)] sm:grid-cols-2">
+          <div className="bg-[var(--card)] px-5 py-3 text-sm">
+            <StatusDot tone={pipeline?.pastDue.length ? "warn" : "ok"}>扣款失敗或寬限期中：{pipeline?.pastDue.length ?? "–"} 把</StatusDot>
+            {pipeline && pipeline.pastDue.length > 0 && (
+              <p className="mt-1 text-xs text-subtle">{pipeline.pastDue.map((l) => `${maskEmail(l.email)}（失敗 ${l.chargeFails ?? 0} 次）`).join("、")}</p>
+            )}
+          </div>
+          <div className="bg-[var(--card)] px-5 py-3 text-sm">
+            <StatusDot tone={orphans.length ? "bad" : "ok"}>付了錢但沒延長到授權，待人工退款：{orphans.length} 筆</StatusDot>
+            {orphans.length > 0 && <p className="mt-1 font-mono text-xs text-subtle">{orphans.map((o) => o.id).join("、")}</p>}
+          </div>
+        </div>
+      </Section>
+
       <Section className="mt-4" title="訂單明細" description={
           orders.length > TABLE_LIMIT
             ? `共 ${orders.length} 筆，列出最新 ${TABLE_LIMIT} 筆；上方統計含全部訂單。時間為台北時間`
@@ -129,6 +161,7 @@ export default async function AdminOrders() {
             { label: "方案" },
             { label: "客戶" },
             { label: "金額", num: true },
+            { label: "來源", hideOnMobile: true },
             { label: "狀態" },
           ]}
           rows={recent.map((o) => [
@@ -151,6 +184,10 @@ export default async function AdminOrders() {
                   {o.coupon}
                 </span>
               )}
+            </span>,
+            <span key="src" className="whitespace-nowrap text-xs text-subtle" title={o.firstSeen ? `第一次造訪 ${o.firstSeen}` : undefined}>
+              {o.source ? SOURCE_LABEL[o.source] : "–"}
+              {o.campaign && <span className="ml-1 font-mono">/go/{o.campaign}</span>}
             </span>,
             <StatusDot key="s" tone={STATUS[o.status].tone}>
               {STATUS[o.status].label}

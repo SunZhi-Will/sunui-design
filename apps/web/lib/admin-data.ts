@@ -4,6 +4,7 @@ import { daysBetween } from "./admin";
 import { licenseUsage, type LicenseUsage } from "./events";
 import { licenseExpired, listLicenses, type License } from "./orders";
 import { redisEnabled } from "./redis";
+import { isSubscription } from "./site";
 
 /** 買超過這麼多天仍然 0 安裝，列入沉睡名單。 */
 export const DORMANT_DAYS = 3;
@@ -33,4 +34,33 @@ function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+export type RenewalKind = "auto" | "cancelled" | "updates";
+export const RENEWAL_KIND_LABEL: Record<RenewalKind, string> = {
+  auto: "訂閱・會自動續扣",
+  cancelled: "訂閱・已取消自動續扣",
+  updates: "買斷・一年更新期結束",
+};
+export const RENEWAL_WINDOWS = [30, 60, 90] as const;
+
+/**
+ * 續約管線：有效授權依「到期日落在幾天內」分組。Team 只算第 1 席（扣款、續期都記在第 1 席）。
+ * 只看還沒到期的；已過期的不在管線裡。
+ */
+export function renewalPipeline(licenses: License[], now = new Date()) {
+  const t = now.getTime();
+  const rows: Record<RenewalKind, number[]> = { auto: [0, 0, 0], cancelled: [0, 0, 0], updates: [0, 0, 0] };
+  const pastDue: License[] = [];
+  for (const l of licenses) {
+    if (l.status !== "active" || !l.expiresAt || (l.seat && l.seat > 1)) continue;
+    if (l.pastDueSince || (l.chargeFails ?? 0) > 0) pastDue.push(l);
+    const left = (Date.parse(l.expiresAt) - t) / 86_400_000;
+    if (left < 0) continue;
+    const bucket = RENEWAL_WINDOWS.findIndex((w) => left <= w);
+    if (bucket < 0) continue;
+    const kind: RenewalKind = isSubscription(l.plan) ? (l.autoRenew ? "auto" : "cancelled") : "updates";
+    rows[kind][bucket] += 1;
+  }
+  return { rows, pastDue };
 }
