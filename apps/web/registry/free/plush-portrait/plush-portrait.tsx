@@ -88,19 +88,22 @@ const VERT = `
 attribute vec2 aPos;
 attribute vec2 aUv;
 attribute float aShade;
+attribute float aLift;
 uniform float uPad;
 uniform vec2 uPivot;
 uniform float uTilt;
 uniform vec2 uShift;
 varying vec2 vUv;
+varying vec2 vAt;
 varying float vShade;
 void main() {
   vec2 p = aPos - uPivot;
   float s = sin(uTilt), c = cos(uTilt);
   p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + uPivot + uShift;
   vec2 q = (p + uPad) / (1.0 + 2.0 * uPad);
-  gl_Position = vec4(q.x * 2.0 - 1.0, 1.0 - q.y * 2.0, 0.0, 1.0);
+  gl_Position = vec4(q.x * 2.0 - 1.0, 1.0 - q.y * 2.0, -min(aLift * 1.6, 0.99), 1.0);
   vUv = aUv;
+  vAt = p;
   vShade = aShade;
 }`;
 
@@ -112,16 +115,25 @@ uniform float uMix;
 uniform int uFrame;
 uniform vec3 uBox;
 varying vec2 vUv;
+varying vec2 vAt;
 varying float vShade;
 void main() {
   vec4 col = mix(texture2D(uA, vUv), texture2D(uB, vUv), uMix);
   float keep = 1.0;
+  // The bust (below the frame's centre) is cut by where it is on screen, not
+  // by where it sits in the picture: the frame stays put when the head leans.
   if (uFrame > 0 && vUv.y > uBox.y) {
     float edge;
-    if (uFrame == 1) edge = uBox.z - distance(vUv, uBox.xy);
-    else edge = uBox.z - max(abs(vUv.x - uBox.x), abs(vUv.y - uBox.y));
+    if (uFrame == 1) edge = uBox.z - distance(vAt, uBox.xy);
+    else {
+      // Same 12% corners as the backdrop.
+      float rad = uBox.z * 0.24;
+      vec2 q = abs(vAt - uBox.xy) - (uBox.z - rad);
+      edge = rad - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+    }
     keep = smoothstep(0.0, 0.004, edge);
   }
+  if (col.a * keep < 0.004) discard; // empty pixels must not hide what is under them
   gl_FragColor = vec4(col.rgb * vShade, col.a) * keep;
 }`;
 
@@ -200,7 +212,13 @@ async function createEngine(
   const posBuf = buf(pos, "aPos", 2, gl.DYNAMIC_DRAW);
   const shadeBuf = buf(shade, "aShade", 1, gl.DYNAMIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.DYNAMIC_DRAW);
+  // Draw order of the cells, re-sorted while the skin is pulled (see updateMesh).
+  const cells = GRID * GRID;
+  const order = new Uint16Array(cells).map((_, i) => i);
+  const lift = new Float32Array(cells);
+  const drawIdx = new Uint16Array(idx);
+  let reordered = false;
 
   gl.uniform1f(U("uPad"), PAD);
   gl.uniform2f(U("uPivot"), 0.5, 0.85);
@@ -216,6 +234,9 @@ async function createEngine(
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
+  // Pulled skin is nearer the viewer: where two patches overlap, depth decides per pixel.
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
 
   // Faces. The resting face first; the rest arrive when they arrive.
   const tex = new Map<FaceKey, WebGLTexture>();
@@ -265,6 +286,7 @@ async function createEngine(
   const grabW = new Float32Array(count);
   const grabUx = new Float32Array(count), grabUy = new Float32Array(count);
   const height = new Float32Array(count);
+  const liftBuf = buf(height, "aLift", 1, gl.DYNAMIC_DRAW);
   const omega = 2 * Math.PI * opts.wobble;
   const c2 = (opts.reach * omega) ** 2;
   const w2 = omega * omega;
@@ -417,10 +439,29 @@ async function createEngine(
       const gx = (height[R] - height[L]) / (2 * h), gy = (height[B] - height[T]) / (2 * h);
       shade[i] = Math.max(0.78, Math.min(1.22, 1 + height[i] * 0.25 - (gx * 0.5 + gy * 0.7) * 0.06));
     }
+    // The farther a patch is pulled, the later it is drawn, so a pinched cheek
+    // lands on top of what it crosses instead of under it. The sort keeps soft
+    // edges blending over what is behind them; depth tidies the seam.
+    let lifted = false;
+    for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
+      const a = r * n + c;
+      const v = height[a] + height[a + 1] + height[a + n] + height[a + n + 1];
+      lift[r * GRID + c] = v;
+      if (v > 0.004) lifted = true;
+    }
+    if (lifted || reordered) {
+      if (lifted) order.sort((p, q) => lift[p] - lift[q] || p - q);
+      else for (let j = 0; j < cells; j++) order[j] = j;
+      for (let j = 0; j < cells; j++) drawIdx.set(idx.subarray(order[j] * 6, order[j] * 6 + 6), j * 6);
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, drawIdx);
+      reordered = lifted;
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
     gl.bindBuffer(gl.ARRAY_BUFFER, shadeBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, shade);
+    gl.bindBuffer(gl.ARRAY_BUFFER, liftBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, height);
   };
 
   const resize = () => {
@@ -433,7 +474,7 @@ async function createEngine(
   };
 
   const draw = () => {
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex.get(faceA) ?? tex.get("rest")!);
     gl.activeTexture(gl.TEXTURE1);
@@ -463,7 +504,8 @@ async function createEngine(
     if (mixT < 1) { mixT = Math.min(1, mixT + (dt * 1000) / fadeMs); dirty = true; }
 
     if (energy > SLEEP || hand.down) {
-      const sub = 4;
+      // Short steps keep the stiffest ripple stable, however slow the frame was.
+      const sub = Math.max(4, Math.ceil(dt / 0.004));
       for (let s = 0; s < sub; s++) step(dt / sub);
       let e = 0;
       for (let i = 0; i < count; i++) e += Math.abs(ux[i]) + Math.abs(uy[i]) + Math.abs(vx[i]) * 0.1 + Math.abs(vy[i]) * 0.1;
@@ -491,14 +533,14 @@ async function createEngine(
   // Events.
   const onDown = (e: PointerEvent) => {
     const p = toImage(e);
-    if (!onPerson(p.x, p.y)) return;
+    if (!onPerson(p.x, p.y) || (e.target as Element).closest("button")) return;
     lastActive = performance.now();
     if (e.pointerType === "touch") {
       // Fingers share the screen with scrolling: a tap prods, a sideways drag grabs.
       impulse(p.x, p.y, 0, 0.6, GRAB_R);
     }
     e.preventDefault();
-    try { canvas.setPointerCapture(e.pointerId); } catch { /* moves still arrive on window */ }
+    try { root.setPointerCapture(e.pointerId); } catch { /* moves still arrive on window */ }
     hand.down = true;
     hand.id = e.pointerId;
     hand.sx = hand.x = hand.px = p.x;
@@ -567,11 +609,13 @@ async function createEngine(
   };
   const onLeave = () => { if (hover.on) { hover.on = false; kick(); } };
 
-  canvas.addEventListener("pointerdown", onDown);
+  // Listen on the portrait, not the canvas: the canvas is larger than the
+  // picture and must not swallow clicks meant for whatever sits beside it.
+  root.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
-  canvas.addEventListener("pointerleave", onLeave);
+  root.addEventListener("pointerleave", onLeave);
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
 
   const ro = new ResizeObserver(() => { rectStale = true; resize(); });
@@ -609,11 +653,11 @@ async function createEngine(
       clearTimeout(timer);
       ro.disconnect();
       io.disconnect();
-      canvas.removeEventListener("pointerdown", onDown);
+      root.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      canvas.removeEventListener("pointerleave", onLeave);
+      root.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("scroll", onScroll, { capture: true });
       document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("webglcontextlost", onLost);
@@ -696,7 +740,7 @@ export function PlushPortrait({
         }, linear-gradient(#000 ${y * 100}%, transparent ${y * 100}%)`;
 
   return (
-    <div ref={rootRef} className={cn("relative aspect-square w-full select-none", className)}>
+    <div ref={rootRef} className={cn("relative aspect-square w-full select-none", live && "cursor-grab touch-pan-y active:cursor-grabbing", className)}>
       {frame !== "none" && (
         <div
           aria-hidden
@@ -716,7 +760,7 @@ export function PlushPortrait({
           key={engineKey}
           ref={canvasRef}
           aria-hidden
-          className={cn("absolute cursor-grab touch-pan-y active:cursor-grabbing", !live && "invisible")}
+          className={cn("pointer-events-none absolute", !live && "invisible")}
           style={{ inset: `${-PAD * 100}%`, width: `${(1 + 2 * PAD) * 100}%`, height: `${(1 + 2 * PAD) * 100}%` }}
         />
       )}
