@@ -1,6 +1,6 @@
 // SHOPLINE Payments。兩條路：
-// - 導轉式結帳（sessions/create，不綁卡）：Founding、手動更新續購，以及買斷選「其他付款方式」。開放信用卡（含分期）、
-//   Apple Pay、LINE Pay、街口、ATM 虛擬帳號、中租 zingla（redirectPaymentMethods，可用 SHOPLINE_PAYMENT_METHODS 縮小；
+// - 導轉式結帳（sessions/create，不綁卡）：Founding、手動更新續購，以及買斷選「其他付款方式」。開放信用卡（只能一次付清）、
+//   Apple Pay、LINE Pay、街口、ATM 虛擬帳號（redirectPaymentMethods，可用 SHOPLINE_PAYMENT_METHODS 縮小；
 //   清單要和商家後台已啟用的方式一致，有一種沒啟用就只剩信用卡）。
 //   請求格式照作者 VideoAligner 的 plusCheckout，已在 PostVault 用真實付款驗證過。
 // - 內嵌式 SDK 綁卡付款：月訂、年訂、Team 年訂，以及買斷選「信用卡」（一年後自動續購更新）。之後每一期由 SunUI 的 cron
@@ -45,7 +45,10 @@ export type Method = (typeof ALL_METHODS)[number];
  * 沒設定 SHOPLINE_PAYMENT_METHODS 時用的清單：商家後台「付款方式管理」已啟用的方式。
  * 街口要先向街口申請 SHOPLINE 專用 Store ID 才能啟用，2026-11-28 還沒啟用，所以不放。
  */
-const DEFAULT_METHODS: Method[] = ["CreditCard", "ApplePay", "LinePay", "VirtualAccount", "ChaileaseBNPL"];
+const DEFAULT_METHODS: Method[] = ["CreditCard", "ApplePay", "LinePay", "VirtualAccount"];
+
+/** 禁止分期付款（2026-11-29 使用者決定）：中租 zingla 是零卡分期，就算 SHOPLINE_PAYMENT_METHODS 列了也不送。 */
+const BANNED_METHODS: readonly Method[] = ["ChaileaseBNPL"];
 
 /**
  * 導轉式結帳送給 SHOPLINE、也寫在結帳頁說明裡的付款方式。SHOPLINE_PAYMENT_METHODS（逗號分隔）要和
@@ -56,20 +59,19 @@ export function redirectPaymentMethods(): Method[] {
   const configured = (process.env.SHOPLINE_PAYMENT_METHODS ?? "")
     .split(",")
     .map((m) => m.trim())
-    .filter((m): m is Method => (ALL_METHODS as readonly string[]).includes(m));
+    .filter((m): m is Method => (ALL_METHODS as readonly string[]).includes(m))
+    .filter((m) => !BANNED_METHODS.includes(m));
   return configured.length ? configured : [...DEFAULT_METHODS];
 }
 
 /**
- * 各付款方式的選項。信用卡：一次付清（"0"）或分 3、6、12 期。
- * 2026-11-27 起結帳頁不再分出「刷卡綁卡」，導轉式就是唯一的付款頁，一定要能一次付清。
+ * 各付款方式的選項。信用卡只開一次付清（"0"）：2026-11-29 起禁止分期付款。
  */
 function paymentMethodOptions(_order: Order, methods: Method[]) {
   const options: Record<string, unknown> = {};
-  if (methods.includes("CreditCard")) options.CreditCard = { installmentCounts: ["0", "3", "6", "12"] };
+  if (methods.includes("CreditCard")) options.CreditCard = { installmentCounts: ["0"] };
   // ATM 虛擬帳號 3 天內轉帳（單位分鐘，SHOPLINE 限 1440 到 86400，預設也是 4320）
   if (methods.includes("VirtualAccount")) options.VirtualAccount = { paymentExpireTime: 4320 };
-  if (methods.includes("ChaileaseBNPL")) options.ChaileaseBNPL = { installmentCounts: ["3", "6", "12"] };
   return options;
 }
 

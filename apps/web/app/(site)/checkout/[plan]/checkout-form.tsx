@@ -38,7 +38,7 @@ export function CheckoutForm({
   currency: "twd" | "usd";
   priceTwd: number;
   priceUsd: number;
-  /** 新台幣買斷：card = 內嵌式刷卡並綁卡（更新到期自動續購），other = 導轉式（分期、ATM、行動支付、零卡） */
+  /** 新台幣買斷：card = 內嵌式刷卡並綁卡（更新到期自動續購），other = 導轉式（ATM、行動支付；不開分期） */
   method?: "card" | "other";
   /** 新台幣、一次付清的方案才有優惠碼 */
   couponEnabled: boolean;
