@@ -127,3 +127,4 @@ WebGL 著色器、玻璃背景、取樣音效、三組元素色、光束拔河�
   - 做法：原作 `src/` 原樣放進 `registry/lab/aura-clash/`（MIT，附授權檔），`aura-core.tsx` 是 React 接口（瀏覽器掛載後才載入控制項模組）；Pro `aura-fx` 把整包裝進買家的 `components/aura-clash/`，十二個 `aura-*` Pro block 是型別化的元件。對照頁 `/preview/aura-study`。
   - 不附原作取樣音效（ElevenLabs，授權不明），只用合成音並預設靜音。
   - 要注意：原作本身免費、可直接 `npx shadcn add finktheartist/aura-clash-ui/button`。Pro 的價值目前只有 React 介面；上架前建議補上原作沒有的：品牌色元素、中文擬聲字、中文輸入法、螢幕閱讀器、Safari 與 Firefox 測試，以及用它們組成的 Pro 場景。
+- **2026-11-30 拉開差距**：使用者說「太過一樣，希望多點變化以免說是抄襲」，選了三項：SunUI 配色、墨線硬影外殼、自己的擬聲字。做成預設的 SunUI 外觀（`registry/lab/aura-clash/engine/sunui-skin.ts`），原作外觀保留為 `skin: "classic"`。原作寫死的紫色點綴也換成鈷藍。沒動的：火焰、光束、內爆的形狀（要重寫著色器）。

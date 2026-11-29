@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-meter>: generated from the Aura Clash showcase, then edited by hand. See meter/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 
 const markup = `
@@ -176,7 +177,7 @@ export class AuraMeter extends AuraElement {
           const pulse = 0.72 + 0.28 * Math.sin(T * 0.012);
           c.save();
           const scorch = c.createRadialGradient(w * 0.5, PILL_CY + 14, 16, w * 0.5, PILL_CY + 24, w * 0.64);
-          scorch.addColorStop(0, dark ? `rgba(255, 110, 24, ${0.28 * crackAlpha * pulse})` : `rgba(38, 22, 48, ${0.24 * crackAlpha})`);
+          scorch.addColorStop(0, dark ? `rgba(255, 110, 24, ${0.28 * crackAlpha * pulse})` : `rgba(22, 27, 48, ${0.24 * crackAlpha})`);
           scorch.addColorStop(0.55, dark ? `rgba(232, 25, 74, ${0.12 * crackAlpha})` : `rgba(232, 60, 24, ${0.08 * crackAlpha})`);
           scorch.addColorStop(1, 'rgba(0,0,0,0)');
           c.fillStyle = scorch;
@@ -211,7 +212,7 @@ export class AuraMeter extends AuraElement {
               right.push([pCur[0] - nx * hw, pCur[1] - ny * hw]);
             }
             c.globalAlpha = crackAlpha;
-            c.fillStyle = dark ? '#1a1226' : '#21182c';
+            c.fillStyle = dark ? '#121a26' : '#21182c';
             c.beginPath();
             c.moveTo(left[0][0], left[0][1]);
             for (let i = 1; i < left.length; i++) c.lineTo(left[i][0], left[i][1]);
@@ -245,7 +246,7 @@ export class AuraMeter extends AuraElement {
             const rIn = (148 + rand * 48) * (Math.abs(Math.cos(a)) * 0.76 + 0.54);
             const rOut = rIn + (44 + rand * 54) * (level >= 3 ? 1.15 : 0.75);
             const isCyan = i % 4 === 0;
-            const col = isCyan ? '#38e4ff' : (i % 2 === 0 ? '#ffbe2e' : (dark ? '#ff2a55' : '#261b34'));
+            const col = isCyan ? '#38e4ff' : (i % 2 === 0 ? '#ffbe2e' : (dark ? '#ff2a55' : '#1b2434'));
             c.strokeStyle = col;
             c.globalAlpha = speedAlpha * (0.28 + 0.40 * rand) * (dark ? 0.85 : 0.58);
             c.lineWidth = 1.2 + rand * 2.0;
@@ -515,7 +516,7 @@ export class AuraMeter extends AuraElement {
             fx.ring(w * 0.50, PILL_CY, { r0: 24, r1: 238, dur: 520, color: elL.hex.sec, outerColor: elL.hex.pri, width: 13 });
             fx.ring(w * 0.50, PILL_CY, { r0: 28, r1: 228, dur: 470, color: elL.hex.light, outerColor: elL.hex.pri, width: 8.5, aspect: 0.30, tilt: -0.16 });
             fx.ring(w * 0.50, PILL_CY, { r0: 22, r1: 205, dur: 420, color: '#ffffff', outerColor: '#ff9618', width: 6.5, aspect: 0.32, tilt: 0.20 });
-            fx.ring(w * 0.50, PILL_CY, { r0: 14, r1: 165, dur: 340, color: '#d09eff', outerColor: '#622ae8', width: 5, aspect: 0.45, tilt: 0 });
+            fx.ring(w * 0.50, PILL_CY, { r0: 14, r1: 165, dur: 340, color: '#9ebbff', outerColor: '#2a8de8', width: 5, aspect: 0.45, tilt: 0 });
             spawnMeterBolt(10, 'ultra');
             fx.sparks(w * 0.50, PILL_CY, { n: 58, speed: 425, dur: 720, debris: true, size: 5.6 });
             spawnSfx(meter, 'キィィィン!!', { x: w * 0.52, y: 18, palette: 'impact', size: 38, tilt: -12, dur: 1050 });

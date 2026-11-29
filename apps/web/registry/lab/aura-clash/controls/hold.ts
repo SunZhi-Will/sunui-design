@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-hold>: generated from the Aura Clash showcase, then edited by hand. See hold/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 
 const markup = `
@@ -242,7 +243,7 @@ export class AuraHold extends AuraElement {
             left.push([pCur[0] + nx * hw, pCur[1] + ny * hw]);
             right.push([pCur[0] - nx * hw, pCur[1] - ny * hw]);
           }
-          c.fillStyle = dark ? '#1a1228' : '#2a1d35';
+          c.fillStyle = dark ? '#121c28' : '#2a1d35';
           c.beginPath();
           c.moveTo(left[0][0], left[0][1]);
           for (let i = 1; i < left.length; i++) c.lineTo(left[i][0], left[i][1]);
@@ -265,10 +266,10 @@ export class AuraHold extends AuraElement {
         c.scale(1, ry / rx);
 
         const discGrad = c.createRadialGradient(0, 0, 8, 0, 0, rx + 18);
-        discGrad.addColorStop(0, 'rgba(182, 92, 255, 0.72)');
-        discGrad.addColorStop(0.72, 'rgba(138, 48, 232, 0.55)');
-        discGrad.addColorStop(0.92, 'rgba(120, 42, 224, 0.16)');
-        discGrad.addColorStop(1, 'rgba(120, 42, 224, 0)');
+        discGrad.addColorStop(0, 'rgba(92, 135, 255, 0.72)');
+        discGrad.addColorStop(0.72, 'rgba(48, 108, 232, 0.55)');
+        discGrad.addColorStop(0.92, 'rgba(42, 113, 224, 0.16)');
+        discGrad.addColorStop(1, 'rgba(42, 113, 224, 0)');
         c.fillStyle = discGrad;
         c.beginPath();
         c.arc(0, 0, rx + 18, 0, Math.PI * 2);
@@ -401,7 +402,7 @@ export class AuraHold extends AuraElement {
         c.scale(1, ry / rx);
         const sc = c.createRadialGradient(0, 0, rx * 0.42, 0, 0, rx * 1.78);
         sc.addColorStop(0, dark ? 'rgba(4, 6, 16, 0.96)' : 'rgba(26, 18, 30, 0.82)');
-        sc.addColorStop(0.50, dark ? 'rgba(56, 30, 110, 0.38)' : 'rgba(46, 30, 38, 0.34)');
+        sc.addColorStop(0.50, dark ? 'rgba(30, 69, 110, 0.38)' : 'rgba(46, 30, 38, 0.34)');
         sc.addColorStop(0.76, dark ? 'rgba(20, 110, 185, 0.16)' : 'rgba(180, 72, 22, 0.10)');
         sc.addColorStop(1, 'rgba(0, 0, 0, 0)');
         c.fillStyle = sc;
@@ -490,9 +491,9 @@ export class AuraHold extends AuraElement {
         // Inner recessed abyssal pit (stepped cliff drop!)
         traceJagged(0.91, 0.89, 1);
         const pitGrad = c.createRadialGradient(cx, discY - 4, 8, cx, discY + 4, rx * 0.96);
-        pitGrad.addColorStop(0, dark ? '#1f1d48' : '#2f2034');
+        pitGrad.addColorStop(0, dark ? '#1d2448' : '#2f2034');
         pitGrad.addColorStop(0.54, dark ? '#0d1024' : '#1a1220');
-        pitGrad.addColorStop(1, dark ? '#05060e' : '#0c0912');
+        pitGrad.addColorStop(1, dark ? '#05060e' : '#090d12');
         c.fillStyle = pitGrad;
         c.fill();
         c.strokeStyle = dark ? 'rgba(92, 234, 255, 0.72)' : '#17121f';
@@ -520,7 +521,7 @@ export class AuraHold extends AuraElement {
           const vx3 = cx + Math.cos(va - 0.08) * rx * 0.90;
           const vy3 = discY + Math.sin(va - 0.08) * ry * 0.90;
           c.globalAlpha = alpha * (0.34 + 0.28 * pulse);
-          c.strokeStyle = vi % 2 === 0 ? (dark ? '#48e6ff' : '#ff9f2e') : (dark ? '#b86cff' : '#e83858');
+          c.strokeStyle = vi % 2 === 0 ? (dark ? '#48e6ff' : '#ff9f2e') : (dark ? '#6c98ff' : '#e83858');
           c.lineWidth = 1.9;
           c.beginPath();
           c.moveTo(vx1, vy1); c.lineTo(vx2, vy2); c.lineTo(vx3, vy3);
@@ -538,7 +539,7 @@ export class AuraHold extends AuraElement {
         c.setLineDash([28, 10, 16, 8]);
         c.beginPath(); c.arc(0, 0, rx * 0.78, 0, Math.PI * 2); c.stroke();
         c.setLineDash([18, 12]);
-        c.strokeStyle = dark ? '#b86cff' : '#e83858';
+        c.strokeStyle = dark ? '#6c98ff' : '#e83858';
         c.lineWidth = 1.8;
         c.beginPath(); c.arc(0, 0, rx * 0.58, 0, Math.PI * 2); c.stroke();
         c.setLineDash([]);
@@ -631,7 +632,7 @@ export class AuraHold extends AuraElement {
         c.shadowColor = dark ? 'rgba(56, 228, 255, 0.95)' : 'rgba(255, 168, 36, 0.88)';
         c.shadowBlur = dark ? 18 : 11;
         c.lineWidth = 4.8;
-        c.strokeStyle = '#0d0914';
+        c.strokeStyle = '#090e14';
         c.strokeText('CONFIRMED', 0, 0);
         const txtGrad = c.createLinearGradient(0, -10, 0, 10);
         txtGrad.addColorStop(0, '#ffffff');
@@ -740,7 +741,7 @@ export class AuraHold extends AuraElement {
         } else if (inkOutline) {
           buildPoly(1.24);
           c.globalAlpha = alpha * 0.84;
-          c.fillStyle = '#181124';
+          c.fillStyle = '#111a24';
           c.fill();
         }
         buildPoly(1.0);
@@ -766,7 +767,7 @@ export class AuraHold extends AuraElement {
         const ribbons = [
           { off: 0.0,       col: '#18d4ff', core: '#f0ffff', w: 12.8, dir:  1, tilt: -0.07, span: 4.0, r0: 1.24, r1: 0.74, ink: true  },
           { off: Math.PI,   col: '#e8194a', core: '#ffefa8', w: 11.6, dir:  1, tilt:  0.08, span: 3.8, r0: 1.20, r1: 0.76, ink: true  },
-          { off: 1.45,      col: '#8b4dff', core: '#e6d8ff', w:  9.4, dir:  1, tilt: -0.15, span: 3.4, r0: 1.16, r1: 0.78, ink: true  },
+          { off: 1.45,      col: '#4da0ff', core: '#d8eaff', w:  9.4, dir:  1, tilt: -0.15, span: 3.4, r0: 1.16, r1: 0.78, ink: true  },
           { off: 2.30,      col: '#48ecff', core: '#ffffff', w:  5.8, dir: -1, tilt:  0.12, span: 3.0, r0: 1.12, r1: 0.76, ink: false },
           { off: 4.90,      col: '#ffcf38', core: '#ffffff', w:  4.8, dir:  1, tilt: -0.10, span: 2.7, r0: 1.06, r1: 0.74, ink: false },
         ];
@@ -845,7 +846,7 @@ export class AuraHold extends AuraElement {
         if (dark) c.globalCompositeOperation = 'lighter';
         for (let ti = 0; ti < 3; ti++) {
           const baseA = tSec * 2.7 + ti * ((Math.PI * 2) / 3);
-          const col = ti === 0 ? '#a855f7' : (ti === 1 ? '#18d4ff' : '#ff3868');
+          const col = ti === 0 ? '#5586f7' : (ti === 1 ? '#18d4ff' : '#ff3868');
           const core = ti === 2 ? '#ffeaa8' : '#f2ffff';
           const segs = 20;
           let seg = [];
@@ -899,9 +900,9 @@ export class AuraHold extends AuraElement {
             pts.push([cx + lx * cosT - ly * sinT, cy + lx * sinT + ly * cosT]);
           }
           let col = '#18d4ff', core = '#efffff';
-          if (sb.kind === 1) { col = dark ? '#d8f8ff' : '#181124'; core = dark ? '#ffffff' : null; }
+          if (sb.kind === 1) { col = dark ? '#d8f8ff' : '#111a24'; core = dark ? '#ffffff' : null; }
           else if (sb.kind === 2) { col = dark ? '#ff3a6e' : '#e8194a'; core = '#ffefa8'; }
-          else if (sb.kind === 3) { col = dark ? '#ffcf38' : '#7b3fe4'; core = '#ffffff'; }
+          else if (sb.kind === 3) { col = dark ? '#ffcf38' : '#3f8ae4'; core = '#ffffff'; }
           strokeSakugaRibbon(c, pts, sb.w, col, core, fade * 0.92, dark, false);
         }
         c.restore();
@@ -1160,7 +1161,7 @@ export class AuraHold extends AuraElement {
         setLiveStamp(null);
         if (mode === 'charge' && prog < 1) {
           const [cx, cy] = getCenter();
-          fxFront.sparks(cx, cy, { n: 10, speed: 120, dur: 380, colors: ['#a855f7', '#38e4ff'], gravity: 70, size: 2.8 });
+          fxFront.sparks(cx, cy, { n: 10, speed: 120, dur: 380, colors: ['#5586f7', '#38e4ff'], gravity: 70, size: 2.8 });
           line.textContent = 'Released early — singularity seal draining back to standby.';
         }
       }
@@ -1247,7 +1248,7 @@ export class AuraHold extends AuraElement {
               fxFront.bolt(
                 cx + Math.cos(a1) * r1, cy + Math.sin(a1) * r1 * 0.58,
                 cx + (Math.random() - 0.5) * 90, cy + (Math.random() - 0.5) * 18,
-                { dur: 175, width: 1.7 + prog * 0.9, jag: 0.27, midColor: '#78f2ff', outerColor: '#5b2ae6', outerColorDark: '#38c0ff' }
+                { dur: 175, width: 1.7 + prog * 0.9, jag: 0.27, midColor: '#78f2ff', outerColor: '#2a93e6', outerColorDark: '#38c0ff' }
               );
             }
             if (prog >= 1) detonate();

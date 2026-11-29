@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-toggle>: generated from the Aura Clash showcase, then edited by hand. See toggle/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 
 const markup = `
@@ -143,7 +144,7 @@ export class AuraToggle extends AuraElement {
         } else if (inkOutline) {
           trace(1.26);
           c.globalAlpha = alpha * 0.86;
-          c.fillStyle = '#151024';
+          c.fillStyle = '#101224';
           c.fill();
         }
         trace(1.0);
@@ -166,7 +167,7 @@ export class AuraToggle extends AuraElement {
         const t = T * 0.001;
         const ribbons = [
           { off: 0.0,     rx: 112, ry: 54, w: 8.8, col: '#18d8ff', core: '#f2ffff', tilt: -0.09, dir:  1, span: 2.45, ink: true  },
-          { off: Math.PI, rx: 106, ry: 50, w: 7.6, col: '#9348ff', core: '#efe4ff', tilt:  0.11, dir: -1, span: 2.30, ink: true  },
+          { off: Math.PI, rx: 106, ry: 50, w: 7.6, col: '#4892ff', core: '#e4efff', tilt:  0.11, dir: -1, span: 2.30, ink: true  },
         ];
         c.save();
         if (dark) c.globalCompositeOperation = 'lighter';
@@ -288,7 +289,7 @@ export class AuraToggle extends AuraElement {
           c.save();
           if (dark) c.globalCompositeOperation = 'lighter';
           if (dark) drawPoly(2.1, z.midCol, 0.25);
-          else drawPoly(1.36, '#141022', 0.92);
+          else drawPoly(1.36, '#101222', 0.92);
           drawPoly(1.16, z.rimCol, 0.94);
           drawPoly(0.84, z.midCol, 0.98);
           drawPoly(0.36, '#ffffff', 1.0);
@@ -313,7 +314,7 @@ export class AuraToggle extends AuraElement {
 
           if (!dark) {
             c.globalAlpha = alpha * 0.72;
-            c.strokeStyle = '#161124';
+            c.strokeStyle = '#111c24';
             c.lineWidth = (rg.w + 7.5) * (1 - u * 0.42);
             c.beginPath(); c.ellipse(0, 0, rx + 4, ry + 6, 0, 0, Math.PI * 2); c.stroke();
           }
@@ -384,7 +385,7 @@ export class AuraToggle extends AuraElement {
           c.fillStyle = '#ffcf38';
           c.fill();
           if (!dark) {
-            c.strokeStyle = '#181024';
+            c.strokeStyle = '#101824';
             c.lineWidth = 1.6;
             c.stroke();
           }
@@ -416,7 +417,7 @@ export class AuraToggle extends AuraElement {
           c.rotate(ds.a);
           c.globalAlpha = alpha;
           c.fillStyle = ds.col;
-          c.strokeStyle = dark ? '#ffffff' : '#141022';
+          c.strokeStyle = dark ? '#ffffff' : '#101222';
           c.lineWidth = 1.5;
           c.beginPath();
           c.moveTo(s * 1.55, 0); c.lineTo(0, -s * 0.56); c.lineTo(-s * 1.15, 0); c.lineTo(0, s * 0.56);
@@ -441,7 +442,7 @@ export class AuraToggle extends AuraElement {
           c.rotate(cb.rot0 + cb.rv * u);
           c.globalAlpha = alpha;
           c.fillStyle = cb.isBlue ? '#4ab4ff' : '#2c2544';
-          c.strokeStyle = dark ? '#dffbff' : '#141022';
+          c.strokeStyle = dark ? '#dffbff' : '#101222';
           c.lineWidth = 1.6;
           c.fillRect(-s / 2, -s / 2, s, s);
           c.strokeRect(-s / 2, -s / 2, s, s);
@@ -483,7 +484,7 @@ export class AuraToggle extends AuraElement {
             const x1 = m.bx + 14 + Math.random() * (m.bw - 28);
             fxFront.bolt(x0, y0, x1, y1, {
               dur: 210, width: 1.9, jag: 0.32,
-              midColor: '#c4f8ff', outerColor: '#7b3aff', outerColorDark: '#38ecff',
+              midColor: '#c4f8ff', outerColor: '#3a9aff', outerColorDark: '#38ecff',
             });
           }
         }
@@ -522,7 +523,7 @@ export class AuraToggle extends AuraElement {
           // 5 staggered overlapping cyan, electric-violet & crimson-magenta flash-step ghost silhouettes!
           afterimages.push(
             { t0: now,      dur: 620, x: fromX - 76, y: m.cy, r: 24, driftX: -14, fill: 'rgba(56, 232, 255, 0.24)', stroke: 'rgba(36, 216, 255, 0.72)', maxA: 0.86 },
-            { t0: now + 14, dur: 600, x: fromX - 56, y: m.cy, r: 25, driftX: -10, fill: 'rgba(138, 68, 255, 0.32)', stroke: 'rgba(168, 96, 255, 0.84)', maxA: 0.90 },
+            { t0: now + 14, dur: 600, x: fromX - 56, y: m.cy, r: 25, driftX: -10, fill: 'rgba(68, 151, 255, 0.32)', stroke: 'rgba(96, 154, 255, 0.84)', maxA: 0.90 },
             { t0: now + 28, dur: 580, x: fromX - 36, y: m.cy, r: 26, driftX: -6,  fill: 'rgba(232, 25, 86, 0.40)',  stroke: 'rgba(255, 58, 110, 0.90)', maxA: 0.95 },
             { t0: now + 42, dur: 550, x: fromX - 18, y: m.cy, r: 26, driftX: -2,  fill: 'rgba(56, 232, 255, 0.46)', stroke: 'rgba(140, 246, 255, 0.95)', maxA: 0.96 },
             { t0: now + 56, dur: 510, x: fromX - 2,  y: m.cy, r: 26, driftX: 8,   fill: 'rgba(255, 255, 255, 0.52)', stroke: 'rgba(255, 255, 255, 0.95)', maxA: 0.98 },
@@ -549,7 +550,7 @@ export class AuraToggle extends AuraElement {
               t0: now + 28,
               dur: 460,
               w: 7.5,
-              rimCol: '#8b4dff',
+              rimCol: '#4da0ff',
               midCol: '#ffcf38',
               pts: [
                 [m.bx - 64, m.cy + 18],
@@ -563,7 +564,7 @@ export class AuraToggle extends AuraElement {
           // 3 jagged electric stepped-leader lightning arcs tearing across the track!
           fxFront.bolt(m.bx - 48, m.cy + 12, m.bx + m.bw + 38, m.cy - 14, { dur: 290, width: 2.6, jag: 0.28, midColor: '#d0faff', outerColor: '#18c8ff', outerColorDark: '#38ecff' });
           fxFront.bolt(m.bx - 30, m.cy - 24, m.bx + m.bw + 24, m.cy + 20, { dur: 270, width: 2.2, jag: 0.30, midColor: '#ffe0f0', outerColor: '#e8195a', outerColorDark: '#ff3a6e' });
-          fxFront.bolt(m.bx - 16, m.by + m.bh + 18, m.bx + m.bw + 44, m.by - 20, { dur: 250, width: 2.0, jag: 0.28, midColor: '#e6d8ff', outerColor: '#7b3aff', outerColorDark: '#a855f7' });
+          fxFront.bolt(m.bx - 16, m.by + m.bh + 18, m.bx + m.bw + 44, m.by - 20, { dur: 250, width: 2.0, jag: 0.28, midColor: '#d8eaff', outerColor: '#3a9aff', outerColorDark: '#5586f7' });
 
           // 14 tapered calligraphy horizontal flash-step speed blades whipping past the pill!
           for (let k = 0; k < 14; k++) {
@@ -577,7 +578,7 @@ export class AuraToggle extends AuraElement {
               y: sy,
               w: k % 3 === 0 ? 5.2 : (k % 2 === 0 ? 3.4 : 2.2),
               dir: 1,
-              colLight: k % 4 === 0 ? '#18c8ff' : (k % 5 === 0 ? '#e8194a' : '#161024'),
+              colLight: k % 4 === 0 ? '#18c8ff' : (k % 5 === 0 ? '#e8194a' : '#101a24'),
               colDark: k % 3 === 0 ? '#58ecff' : (k % 3 === 1 ? '#ff3a6e' : '#ffcf38'),
             });
           }
@@ -708,7 +709,7 @@ export class AuraToggle extends AuraElement {
           sound.toggleOff();
 
           afterimages.push(
-            { t0: now,      dur: 460, x: fromX + 36, y: m.cy, r: 24, driftX: 12, fill: 'rgba(134, 68, 255, 0.30)', stroke: 'rgba(168, 96, 255, 0.78)', maxA: 0.85 },
+            { t0: now,      dur: 460, x: fromX + 36, y: m.cy, r: 24, driftX: 12, fill: 'rgba(68, 155, 255, 0.30)', stroke: 'rgba(96, 154, 255, 0.78)', maxA: 0.85 },
             { t0: now + 18, dur: 430, x: fromX + 16, y: m.cy, r: 25, driftX: 6,  fill: 'rgba(56, 232, 255, 0.38)', stroke: 'rgba(88, 240, 255, 0.86)', maxA: 0.90 },
             { t0: now + 36, dur: 390, x: fromX - 2,  y: m.cy, r: 25, driftX: 0,  fill: 'rgba(255, 255, 255, 0.42)', stroke: 'rgba(180, 246, 255, 0.92)', maxA: 0.92 },
           );
@@ -716,7 +717,7 @@ export class AuraToggle extends AuraElement {
             { t0: now, dur: 420, x: toX + 8, y: m.cy, rx0: 36, rx1: 88, ry0: 32, ry1: 72, a0: 1.4, span: 2.1, dir: 1, w: 8.5, col: '#38ecff', core: '#ffffff' },
           );
           fxFront.bolt(fromX + 12, m.cy, toX - 10, m.cy, { dur: 210, width: 2.4, jag: 0.25, midColor: '#b8f4ff', outerColor: '#2660ff', outerColorDark: '#38ecff' });
-          fxFront.ring(toX, m.cy, { r0: 8, r1: 48, dur: 300, color: '#58ecff', outerColor: '#6b38ff', width: 5.5 });
+          fxFront.ring(toX, m.cy, { r0: 8, r1: 48, dur: 300, color: '#58ecff', outerColor: '#38a8ff', width: 5.5 });
           spawnSfx(row, 'シュンッ!', { x: toX - 20, y: m.by - 48, palette: 'cyan', size: 24, tilt: 9, dur: 660 });
           line.textContent = 'Vanished back to standby stance.';
           announce('Turbo flash step disabled');

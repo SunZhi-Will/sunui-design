@@ -16,6 +16,7 @@
 //      * Stage 03 (Verified): GPU SDF 1/d HDR electric cyan-teal lightning + optical DOF bokeh embers
 //  - Pass 2..5: 4-level Kawase HDR bloom pyramid + thresholded horizontal anamorphic star streak
 //  - Pass 6: Radial shockwave distortion + RGB chromatic aberration + DOM-card-protected ACES composite
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 
 const QUAD_VS = `#version 300 es
 in vec2 aPos;
@@ -270,7 +271,7 @@ void traceCrystal18(
 ) {
   tNear = -1e5;
   tFar = 1e5;
-  nNear = vec3(0.0, 0.0, 1.0);
+  nNear = vec3(0.000, 0.184, 1.000);
   nFar = vec3(0.0, 0.0, -1.0);
   idNear = 0;
   idFar = 0;
@@ -329,7 +330,7 @@ void drawMiniShard(vec2 q, vec2 pos, float sz, float rotA, float alpha, inout ve
   float ridge = 1.0 - smoothstep(0.005, 0.025, abs(d.x));
   col = mix(col, vec3(1.0), ridge * 0.65);
   float rim = 1.0 - smoothstep(0.012, 0.036, abs(dist));
-  col = mix(col, mix(uElInk * 0.35, vec3(0.05, 0.02, 0.10), uDark), rim * 0.90);
+  col = mix(col, mix(uElInk * 0.35, vec3(0.020, 0.055, 0.100), uDark), rim * 0.90);
   sc.rgb = mix(sc.a > 0.001 ? sc.rgb : col, col, mask);
   sc.a = max(sc.a, mask);
   glw += mix(uElSec, uElHot, 0.5) * (mask * (0.35 + 0.65 * topFacet) * mix(0.28, 0.85, uDark));
@@ -451,12 +452,12 @@ void renderPrismaticCrystal3D(vec2 qPx, float scalePx, float alpha, float t, flo
       float heartD = length(toHeart - rdIn * hProj);
       float coreTight = exp(-heartD * heartD * 96.0);
       float coreMid   = exp(-heartD * heartD * 24.0);
-      gem += mix(uElPri, uElSec, 0.62) * (coreMid * 0.55) + vec3(1.0, 0.98, 1.0) * (coreTight * mix(0.90, 1.45, uDark));
+      gem += mix(uElPri, uElSec, 0.62) * (coreMid * 0.55) + vec3(0.980, 0.982, 1.000) * (coreTight * mix(0.90, 1.45, uDark));
 
       // Razor Diamond Mirror Specular ONLY on tightly angled facing planes + subtle rim catchlight
       float spec1 = pow(max(0.0, dot(reflect(rd, N), L1)), 54.0);
       float spec2 = pow(max(0.0, dot(reflect(rd, N), L2)), 24.0);
-      gem += vec3(1.0, 0.99, 1.0) * (spec1 * 1.15) + mix(uElSec, vec3(1.0), 0.35) * (spec2 * 0.42);
+      gem += vec3(0.990, 0.991, 1.000) * (spec1 * 1.15) + mix(uElSec, vec3(1.0), 0.35) * (spec2 * 0.42);
 
       // Crisp 3D Front Facet Ridges + Refracted Back-Wall Wireframe + Subtle Caustic Net!
       vec3 ridgeCol = mix(uElHot, vec3(1.0), 0.72);
@@ -488,7 +489,7 @@ void renderPrismaticCrystal3D(vec2 qPx, float scalePx, float alpha, float t, flo
         glw += rimC * (auraRim * mix(0.22, 0.65, uDark));
       }
       if (inkMask > 0.005) {
-        vec3 inkCol = mix(uElInk * 0.38, vec3(0.04, 0.015, 0.09), uDark);
+        vec3 inkCol = mix(uElInk * 0.38, vec3(0.015, 0.051, 0.090), uDark);
         sc.rgb = mix(sc.a > 0.001 ? sc.rgb : inkCol, inkCol, inkMask * 0.95);
         sc.a = max(sc.a, inkMask * 0.96);
       }

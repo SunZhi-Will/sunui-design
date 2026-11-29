@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-slider>: generated from the Aura Clash showcase, then edited by hand. See slider/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 
 const markup = `
@@ -182,7 +183,7 @@ export class AuraSlider extends AuraElement {
           // Scorched blast footprint on Beam Break
           if (brk > 0.05) {
             const g = c.createRadialGradient(originX, RAIL_CY, 6, originX, RAIL_CY, 76);
-            g.addColorStop(0, dark ? `rgba(255, 190, 46, ${0.34 * brk * pulse})` : `rgba(26, 20, 38, ${0.28 * brk})`);
+            g.addColorStop(0, dark ? `rgba(255, 190, 46, ${0.34 * brk * pulse})` : `rgba(20, 29, 38, ${0.28 * brk})`);
             g.addColorStop(0.55, isCyan ? `rgba(40, 210, 255, ${0.14 * brk})` : `rgba(232, 25, 74, ${0.14 * brk})`);
             g.addColorStop(1, 'rgba(0,0,0,0)');
             c.fillStyle = g;
@@ -214,7 +215,7 @@ export class AuraSlider extends AuraElement {
               right.push([pCur[0] - nx * hw, pCur[1] - ny * hw]);
             }
             c.globalAlpha = crackAlpha;
-            c.fillStyle = dark ? '#181326' : '#21182c';
+            c.fillStyle = dark ? '#131e26' : '#21182c';
             c.beginPath();
             c.moveTo(left[0][0], left[0][1]);
             for (let i = 1; i < left.length; i++) c.lineTo(left[i][0], left[i][1]);
@@ -251,7 +252,7 @@ export class AuraSlider extends AuraElement {
               : Math.max(minReach + len, x1 - 48 - rnd * (w - 95 + brk * 52));
             const endX = startX + (isCyan ? len : -len);
             const g = c.createLinearGradient(startX, RAIL_CY + yOff, endX, RAIL_CY + yOff);
-            const col = i % 3 === 0 ? (isCyan ? '#38e4ff' : '#ffbe2e') : (dark ? '#ffffff' : '#251a34');
+            const col = i % 3 === 0 ? (isCyan ? '#38e4ff' : '#ffbe2e') : (dark ? '#ffffff' : '#1a2434');
             g.addColorStop(0, 'rgba(0,0,0,0)');
             g.addColorStop(0.5, col);
             g.addColorStop(1, 'rgba(0,0,0,0)');

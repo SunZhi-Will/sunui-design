@@ -12,7 +12,7 @@ export const seriesSummary: Record<Series, string> = {
   story: "Ink and lamp: near-black panels, warm white serif text, one gold accent, all colors through --story-* CSS variables.",
   showcase: "Landing-page signature visuals in a quiet editorial dark, ported from real launch pages.",
   anime: "Anime cut: ordinary controls that are plain at rest and react like a key animator's hit when used. Ink outline with a hard shadow in a pale tint of the brand spot; squash and overshoot on springs; drawn impact stars, smoke, chips and sound-effect lettering (Japanese, or Chinese on Chinese pages) from the free anime-fx engine.",
-  aura: "Aura: fighting-game controls with live WebGL effects (ki flames, clashing beams, impact frames, cut-ins, inked katakana), vendored from Aura Clash UI (MIT). Pro only. The look is the original's: dark glossy pills with neon element glows (arcane violet, thunder cyan and gold, solar crimson).",
+  aura: "Aura: fighting-game controls with live WebGL effects (ki flames, clashing beams, impact frames, cut-ins, inked katakana), vendored from Aura Clash UI (MIT). Pro only. SunUI skin by default: the anime series' ink outline and hard spot shadow on every control body, SunUI element colours (cobalt default, ember, verdant) for the flames and beams, and SunUI's own sound-effect words in ink lettering (Chinese on Chinese pages). setAura({ skin: \"classic\" }) switches to the original element colours and shells.",
   motion: "Motion effect libraries: one block per family (text, entrances, buttons, cards, backgrounds, scroll, cursor, loaders), each switching between many effects with an `effect` or `preset` prop.",
 };
 
@@ -148,7 +148,7 @@ ${seriesSummary.aura}
 - Install a block (\`@sunui-pro/aura-button\` and so on); each pulls in \`aura-fx\`, which puts the engine in \`components/aura-clash\` with the original MIT licence. Keep that licence file.
 - Use the typed components (\`AuraButton\`, \`AuraHold\` ...) and their callbacks; for page-wide theme, element colour, motion on twos and sound call \`setAura\` from \`@/components/aura-clash/aura-core\`. Sound starts muted.
 - Effects spill about 200px past each control: no \`overflow: hidden\` on parents, and leave room around each control. Each control is about 200 KB of WebGL; keep it to a dozen per page.
-- Do not restyle them into the anime or craft look; for ink-outline controls use the anime series instead.`;
+- Keep the SunUI skin unless the user asks for the original look; for small brand-tinted controls without WebGL use the anime series instead.`;
 
 const bySeries: Record<Series, string> = { craft, product, story, showcase, motion, anime, aura };
 

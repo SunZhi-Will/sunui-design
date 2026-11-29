@@ -14,7 +14,16 @@ import { GlassFieldGL } from './engine/glass-field-gl';
 import { ELEMENTS, ELEMENT_KEYS, getElement, setGlobalElement } from './engine/elements';
 import { spawnSfx, mountLiveSfx } from './engine/sfx-text';
 import { sound } from './engine/sound';
-import css from './styles';
+import baseCss from './styles';
+import { SKIN_CSS, SUNUI_ELEMENTS, SUNUI_STYLE, turnPalette } from './engine/sunui-skin';
+
+// SunUI: element variables for its own elements, turned from the original blocks, plus the ink shell (engine/sunui-skin.ts)
+const elementBlock = (id) => baseCss.match(new RegExp(`\\.ac-body\\[data-el="${id}"\\]\\s*\\{[^}]*\\}`))?.[0] ?? '';
+const css = baseCss + '\n' + SUNUI_ELEMENTS.map(([id, , from, , , to, sat]) => {
+  const block = elementBlock(from);
+  const pri = block.match(/--el-pri:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? '#a84dff';
+  return turnPalette(block, pri, to, sat).replace(`[data-el="${from}"]`, `[data-el="${id}"]`);
+}).join('\n') + SKIN_CSS;
 
 // Where the sound files are, relative to this script. tools/build.mjs sets it per bundle.
 /* global __SOUNDS__ */
@@ -26,7 +35,9 @@ function createRuntime() {
   const state = {
     dark: html.dataset.auraTheme === 'dark',
     stepped: html.dataset.auraMotion === 'twos',
-    el: ELEMENTS[html.dataset.auraElement] ? html.dataset.auraElement : 'arcane',
+    // SunUI skin is the default; "classic" is the original look (and the original element)
+    skin: html.dataset.auraSkin === 'classic' ? 'classic' : 'sunui',
+    el: ELEMENTS[html.dataset.auraElement] ? html.dataset.auraElement : html.dataset.auraSkin === 'classic' ? 'arcane' : 'cobalt',
   };
   const instances = new Set();
   const listeners = new Set();
@@ -50,13 +61,19 @@ function createRuntime() {
     }
   };
 
-  const elStyleIdx = (id) => (id === 'thunder' ? 1 : id === 'solar' ? 2 : 0);
+  const elStyleIdx = (id) => (id in SUNUI_STYLE ? SUNUI_STYLE[id] : id === 'thunder' ? 1 : id === 'solar' ? 2 : 0);
   const emit = () => { for (const fn of listeners) fn({ ...state }); };
 
   function setTheme(mode) {
     state.dark = mode === 'dark' || mode === true;
     for (const i of instances) i._applyTheme();
     field?.setTheme(state.dark);
+    emit();
+  }
+  function setSkin(mode) {
+    state.skin = mode === 'classic' ? 'classic' : 'sunui';
+    html.dataset.auraSkin = state.skin;
+    for (const i of instances) i._applySkin();
     emit();
   }
   function setMotion(mode) {
@@ -102,9 +119,10 @@ function createRuntime() {
   return {
     version: '1.0.0',
     ELEMENTS, ELEMENT_KEYS, state, sound, instances, adopt, elStyleIdx, trackPills,
-    setTheme, setMotion, setElement,
+    setTheme, setMotion, setElement, setSkin,
     get theme() { return state.dark ? 'dark' : 'paper'; },
     get motion() { return state.stepped ? 'twos' : 'smooth'; },
+    get skin() { return state.skin; },
     get element() { return state.el; },
     get muted() { return sound.muted; },
     set muted(v) { sound.muted = !!v; emit(); },
@@ -150,7 +168,7 @@ export class AuraElement extends HTMLElement {
     this._live = body.lastElementChild;
     this._auras = []; this._fxs = []; this._layouts = [];
     R.instances.add(this);
-    this._applyTheme(); this._applyMotion(); body.dataset.el = R.state.el;
+    this._applyTheme(); this._applyMotion(); this._applySkin(); body.dataset.el = R.state.el;
 
     const api = {};
     const el = this;
@@ -231,6 +249,9 @@ export class AuraElement extends HTMLElement {
     this._body?.classList.toggle('dark', R.state.dark);
     for (const a of this._auras || []) a.dark = R.state.dark;
     for (const f of this._fxs || []) f.dark = R.state.dark;
+  }
+  _applySkin() {
+    this._body?.classList.toggle('skin-sunui', R.state.skin !== 'classic');
   }
   _applyMotion() {
     for (const a of this._auras || []) a.stepped = R.state.stepped;

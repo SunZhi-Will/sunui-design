@@ -5,6 +5,7 @@
 // Renders realistic stepped-leader branching lightning, crescent energy slashes,
 // hexagonal crystalline barrier shatters, 2-frame B&W impact starbursts, volumetric
 // anime smoke, homing ki bolts, debris cubes, and progressive arcane seals.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -401,7 +402,7 @@ export class VfxCanvas {
         vy: Math.sin(midA) * rnd(110, 235) - rnd(20, 65),
         rotSpd: rnd(-11, 11),
         flipSpd: rnd(5, 13),
-        tint: i % 3 === 0 ? '#a8f8ff' : i % 3 === 1 ? '#3ee0ff' : '#c4a8ff',
+        tint: i % 3 === 0 ? '#a8f8ff' : i % 3 === 1 ? '#3ee0ff' : '#a8d3ff',
       });
     }
 
@@ -495,7 +496,7 @@ export class VfxCanvas {
   // Frame 3+:  Expanding chromatic glass shockwave bubble (warped lens grid + RGB rim split)
   //            + diagonal cel smoke wisps + drifting bokeh embers!
   // -------------------------------------------------------------------------
-  impactFrame(x, y, { rMax = 136, spikes = 28, dur = 480, colors = ['#24f0ff', '#a84dff', '#ffca2c', '#ffffff'], delay = 0 } = {}) {
+  impactFrame(x, y, { rMax = 136, spikes = 28, dur = 480, colors = ['#24f0ff', '#4d83ff', '#ffca2c', '#ffffff'], delay = 0 } = {}) {
     const rays = [...Array(spikes)].map((_, i) => {
       const a = (i / spikes) * Math.PI * 2 + rnd(-0.08, 0.08);
       return {
@@ -533,7 +534,7 @@ export class VfxCanvas {
       delay,
       draw(c, k, _T, dark) {
         const priCol = colors[0] || '#24f0ff';
-        const secCol = colors[1] || '#a84dff';
+        const secCol = colors[1] || '#4d83ff';
         const goldCol = colors[2] || '#ffca2c';
 
         // BEAT 2 · FRAMES 1–2 (k < 0.24): Stark B&W Polar Manga Speed Lines + Elemental Halo + Cracks!
@@ -550,11 +551,11 @@ export class VfxCanvas {
           c.clip();
 
           // Stark high-contrast impact backdrop
-          c.fillStyle = invertPhase ? '#ffffff' : '#0b0a14';
+          c.fillStyle = invertPhase ? '#ffffff' : '#0a0b14';
           c.fillRect(-R, -R, R * 2, R * 2);
 
           // 56 razor-sharp polar manga speed-line wedges converging from perimeter to core
-          c.fillStyle = invertPhase ? '#090812' : '#ffffff';
+          c.fillStyle = invertPhase ? '#080912' : '#ffffff';
           for (const sl of speedLines) {
             const rIn = R * sl.inR;
             c.beginPath();
@@ -578,13 +579,13 @@ export class VfxCanvas {
             c.lineTo(ix, iy);
           }
           c.closePath();
-          c.fillStyle = invertPhase ? '#090812' : '#ffffff';
+          c.fillStyle = invertPhase ? '#080912' : '#ffffff';
           c.fill();
 
           // Blinding inner white/inverted impact burst core
           c.beginPath();
           c.arc(0, 0, R * (invertPhase ? 0.28 : 0.22), 0, Math.PI * 2);
-          c.fillStyle = invertPhase ? '#ffffff' : '#090812';
+          c.fillStyle = invertPhase ? '#ffffff' : '#080912';
           c.fill();
 
           // Luminous elemental neon shock ring slicing cleanly over the stark B&W speed lines!
@@ -642,7 +643,7 @@ export class VfxCanvas {
           // Subtle luminous spherical glass interior gradient
           const gIn = c.createRadialGradient(0, 0, bubR * 0.52, 0, 0, bubR);
           gIn.addColorStop(0, 'rgba(255,255,255,0)');
-          gIn.addColorStop(0.76, dark ? 'rgba(255,255,255,0.03)' : 'rgba(20,16,38,0.02)');
+          gIn.addColorStop(0.76, dark ? 'rgba(255,255,255,0.03)' : 'rgba(16, 19, 38,0.02)');
           gIn.addColorStop(0.94, priCol);
           gIn.addColorStop(1, 'rgba(255,255,255,0)');
           c.globalAlpha = fade * (dark ? 0.24 : 0.14);
@@ -650,7 +651,7 @@ export class VfxCanvas {
           c.fillRect(-bubR, -bubR, bubR * 2, bubR * 2);
 
           // Warped fisheye refractive grid lines bending cleanly across the shockwave lens!
-          c.strokeStyle = dark ? 'rgba(180, 232, 255, 0.22)' : 'rgba(40, 32, 68, 0.12)';
+          c.strokeStyle = dark ? 'rgba(180, 232, 255, 0.22)' : 'rgba(32, 36, 68, 0.12)';
           c.lineWidth = 1;
           c.globalAlpha = fade * (1 - pk * 0.5);
           const step = Math.max(18, bubR * 0.26);
@@ -763,7 +764,7 @@ export class VfxCanvas {
   // 4B. ANTICIPATION SPACE-COMPRESSION ARCS Panel 1!)
   // Concentric twin gravitational compression waves pulling inward on both sides of a pill
   // -------------------------------------------------------------------------
-  compressRings(x, y, { hw = 74, hh = 26, dur = 360, pri = '#24f0ff', sec = '#a84dff', delay = 0 } = {}) {
+  compressRings(x, y, { hw = 74, hh = 26, dur = 360, pri = '#24f0ff', sec = '#4d83ff', delay = 0 } = {}) {
     return this.add({
       dur,
       delay,
@@ -980,8 +981,8 @@ export class VfxCanvas {
           // Layered two-tone anime vapor puff: soft shaded core + warm top-lit rim
           const g = c.createRadialGradient(px - rad * 0.25, py - rad * 0.28, rad * 0.08, px, py, rad);
           if (dark) {
-            const cHi = tint === 'spectral' ? `rgba(180, 245, 225, ${0.55 * fade})` : `rgba(210, 206, 232, ${0.52 * fade})`;
-            const cLo = tint === 'spectral' ? `rgba(92, 74, 155, ${0.28 * fade})` : `rgba(108, 102, 134, ${0.26 * fade})`;
+            const cHi = tint === 'spectral' ? `rgba(180, 245, 225, ${0.55 * fade})` : `rgba(206, 209, 232, ${0.52 * fade})`;
+            const cLo = tint === 'spectral' ? `rgba(74, 83, 155, ${0.28 * fade})` : `rgba(108, 102, 134, ${0.26 * fade})`;
             g.addColorStop(0, cHi);
             g.addColorStop(0.62, cLo);
             g.addColorStop(1, 'rgba(80, 76, 110, 0)');
@@ -1151,8 +1152,8 @@ export class VfxCanvas {
     c.translate(cx, cy);
     if (dark) c.globalCompositeOperation = 'lighter';
 
-    const outerGlow = dark ? '#7c3aed' : '#4a26d4';
-    const midCol = dark ? '#c084fc' : '#8b3dff';
+    const outerGlow = dark ? '#3a8aed' : '#2639d4';
+    const midCol = dark ? '#84aafc' : '#3d8dff';
     const coreCol = '#eefaff';
 
     const strokeGlow = (fn, wMain) => {
@@ -1257,8 +1258,8 @@ export class VfxCanvas {
     const g = c.createRadialGradient(0, 0, R * 0.35, 0, 0, R * 1.12);
     if (dark) {
       g.addColorStop(0, 'rgba(6, 5, 14, 0.8)');
-      g.addColorStop(0.58, 'rgba(34, 26, 62, 0.42)');
-      g.addColorStop(1, 'rgba(18, 14, 34, 0)');
+      g.addColorStop(0.58, 'rgba(26, 30, 62, 0.42)');
+      g.addColorStop(1, 'rgba(14, 16, 34, 0)');
     } else {
       g.addColorStop(0, 'rgba(36, 28, 48, 0.32)');
       g.addColorStop(0.55, 'rgba(72, 62, 86, 0.16)');
@@ -1282,7 +1283,7 @@ export class VfxCanvas {
     ];
 
     const crackCol = dark ? '#7e76a8' : '#241c30';
-    const crackHi  = dark ? 'rgba(180,170,230,0.35)' : 'rgba(255,250,242,0.55)';
+    const crackHi  = dark ? 'rgba(170, 178, 230,0.35)' : 'rgba(255,250,242,0.55)';
 
     for (const f of fissures) {
       const r0 = R * 0.46;
@@ -1368,7 +1369,7 @@ export class VfxCanvas {
       c.translate(rx * R * 0.9, ry * R * 0.9);
       c.rotate(rot);
       c.fillStyle = dark ? '#383254' : '#554c66';
-      c.strokeStyle = dark ? '#110e1c' : '#1b1526';
+      c.strokeStyle = dark ? '#0e101c' : '#1b1526';
       c.lineWidth = 1.5;
       c.beginPath();
       c.moveTo(-rw * 0.55, rh * 0.32);

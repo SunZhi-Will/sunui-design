@@ -5,6 +5,8 @@
 // Drives CSS custom properties, WebGL2 shaders (aura-gl, sakuga-gl, thunder-gl),
 // Canvas2D Sakuga vectors (crystals, lightning, runes, Z-cleaves), and Japanese SFX bursts.
 
+import { SUNUI_ELEMENTS, turnPalette } from './sunui-skin';
+
 export const ELEMENTS = {
   arcane: {
     id: 'arcane',
@@ -177,7 +179,13 @@ export const ELEMENTS = {
   },
 };
 
+// SunUI: three elements of its own, turned from the original palettes (engine/sunui-skin.ts)
+for (const [id, label, from, aura, sfx, to, sat] of SUNUI_ELEMENTS) {
+  ELEMENTS[id] = { ...turnPalette(ELEMENTS[from], ELEMENTS[from].hex.pri, to, sat), id, label, aura: id, sfx: id };
+}
+
 export const ELEMENT_KEYS = ['arcane', 'thunder', 'solar'];
+export const SUNUI_ELEMENT_KEYS = SUNUI_ELEMENTS.map((e) => e[0]);
 
 let currentElement = 'arcane';
 const listeners = new Set();

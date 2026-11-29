@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-copy>: generated from the Aura Clash showcase, then edited by hand. See copy/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 import { ThunderCopyGL } from '../engine/thunder-gl';
 
@@ -17,7 +18,7 @@ const markup = `
         </button>
       </div>
       <svg class="copy-cursor" viewBox="0 0 28 28" aria-hidden="true">
-        <path d="M5 3 L5 21 L10.2 16.2 L14 24 L16.8 22.6 L13.1 15 L19.8 15 Z" fill="#ffffff" stroke="#160d28" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M5 3 L5 21 L10.2 16.2 L14 24 L16.8 22.6 L13.1 15 L19.8 15 Z" fill="#ffffff" stroke="#0d1a28" stroke-width="2" stroke-linejoin="round"/>
       </svg>
     </div>
     <div class="copy-chips" aria-label="Jump to thunderclap copy bar stage">

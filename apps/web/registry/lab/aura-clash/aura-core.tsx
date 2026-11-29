@@ -26,9 +26,17 @@ const loaders = {
 
 export type AuraKey = keyof typeof loaders;
 
-export type AuraSettings = { theme?: "paper" | "dark"; motion?: "smooth" | "twos"; element?: "arcane" | "thunder" | "solar"; muted?: boolean };
+export type AuraSettings = {
+  theme?: "paper" | "dark";
+  motion?: "smooth" | "twos";
+  /** SunUI elements (cobalt is the default) or the original three */
+  element?: "cobalt" | "ember" | "verdant" | "arcane" | "thunder" | "solar";
+  /** "sunui" (default): ink shell, SunUI colours and lettering. "classic": the original look */
+  skin?: "sunui" | "classic";
+  muted?: boolean;
+};
 
-type Runtime = { setTheme(m: string): void; setMotion(m: string): void; setElement(k: string): string; muted: boolean };
+type Runtime = { setTheme(m: string): void; setMotion(m: string): void; setElement(k: string): string; setSkin(m: string): void; muted: boolean };
 const runtime = () => (typeof window === "undefined" ? undefined : (window as unknown as { AuraClash?: Runtime }).AuraClash);
 
 /** Page-wide settings shared by every Aura control on the page. */
@@ -38,8 +46,10 @@ export function setAura(s: AuraSettings) {
   if (s.motion) html.dataset.auraMotion = s.motion;
   if (s.element) html.dataset.auraElement = s.element;
   if (s.muted !== undefined) html.dataset.auraSound = s.muted ? "off" : "on";
+  if (s.skin) html.dataset.auraSkin = s.skin;
   const R = runtime();
   if (!R) return;
+  if (s.skin) R.setSkin(s.skin);
   if (s.theme) R.setTheme(s.theme);
   if (s.motion) R.setMotion(s.motion);
   if (s.element) R.setElement(s.element);

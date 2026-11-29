@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-dropzone>: generated from the Aura Clash showcase, then edited by hand. See dropzone/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 import { SakugaDropGL } from '../engine/sakuga-gl';
 
@@ -18,7 +19,7 @@ const markup = `
         <em class="df-hint">DRAG ME</em>
       </div>
       <svg class="drop-cursor" viewBox="0 0 28 28" aria-hidden="true">
-        <path d="M5 3 L5 21 L10.2 16.2 L14 24 L16.8 22.6 L13.1 15 L19.8 15 Z" fill="#ffffff" stroke="#160d28" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M5 3 L5 21 L10.2 16.2 L14 24 L16.8 22.6 L13.1 15 L19.8 15 Z" fill="#ffffff" stroke="#0d1a28" stroke-width="2" stroke-linejoin="round"/>
       </svg>
       <div class="drop-zone" role="button" tabindex="0" aria-label="Drop file to cast transmutation spell">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -31,12 +32,12 @@ const markup = `
         <svg class="dv-crest" viewBox="0 0 32 32" aria-hidden="true">
           <defs>
             <linearGradient id="dvAmethyst" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop id="dv-cr-0" offset="0%" stop-color="#f2c4ff"/>
-              <stop id="dv-cr-1" offset="48%" stop-color="#a83dff"/>
-              <stop id="dv-cr-2" offset="100%" stop-color="#5812b8"/>
+              <stop id="dv-cr-0" offset="0%" stop-color="#c4d0ff"/>
+              <stop id="dv-cr-1" offset="48%" stop-color="#3d70ff"/>
+              <stop id="dv-cr-2" offset="100%" stop-color="#1254b8"/>
             </linearGradient>
           </defs>
-          <polygon points="16,2.2 29,11.6 24.1,27.2 7.9,27.2 3,11.6" fill="url(#dvAmethyst)" stroke="#f6ddff" stroke-width="1.8" stroke-linejoin="round"/>
+          <polygon points="16,2.2 29,11.6 24.1,27.2 7.9,27.2 3,11.6" fill="url(#dvAmethyst)" stroke="#dde0ff" stroke-width="1.8" stroke-linejoin="round"/>
           <polygon points="16,5.8 25.4,12.6 21.8,23.8 10.2,23.8 6.6,12.6" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1"/>
           <path d="M10.8 16.4 L14.5 20.1 L21.6 12.6" fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -281,7 +282,7 @@ export class AuraDropzone extends AuraElement {
         c.fill();
 
         // Outer razor ink / neon catchlight contour
-        c.strokeStyle = dark ? rimCol : '#0e0b16';
+        c.strokeStyle = dark ? rimCol : '#0b1116';
         c.lineWidth = dark ? 1.5 : 1.8;
         c.beginPath();
         c.moveTo(0, -h * 1.15);
@@ -347,22 +348,22 @@ export class AuraDropzone extends AuraElement {
         // Pass 1: Soft neon violet-magenta ink aura bloom
         c.save();
         if (dark) c.globalCompositeOperation = 'lighter';
-        c.shadowColor = '#c43eff';
+        c.shadowColor = '#3e56ff';
         c.shadowBlur = dark ? 24 : 13;
-        c.fillStyle = dark ? 'rgba(184, 52, 255, 0.72)' : 'rgba(170, 52, 248, 0.50)';
+        c.fillStyle = dark ? 'rgba(52, 86, 255, 0.72)' : 'rgba(52, 94, 248, 0.50)';
         for (const fl of list) { traceSinuousTongue(fl, 6.2); c.fill(); }
         c.restore();
 
         // Pass 2: Electric violet-magenta rim silhouette (unified across all sinuous tongues!)
         const rimGrad = c.createLinearGradient(cx, cy + 80, cx, cy - 170);
-        rimGrad.addColorStop(0, '#962eff');
-        rimGrad.addColorStop(0.52, '#d845ff');
-        rimGrad.addColorStop(1, '#ff7cf8');
+        rimGrad.addColorStop(0, '#2e71ff');
+        rimGrad.addColorStop(0.52, '#4569ff');
+        rimGrad.addColorStop(1, '#7c89ff');
         c.fillStyle = rimGrad;
         for (const fl of list) { traceSinuousTongue(fl, 3.8); c.fill(); }
 
         // Pass 3: Stark ink JET-BLACK ink inner flame body!
-        c.fillStyle = dark ? '#080612' : '#120c1e';
+        c.fillStyle = dark ? '#080612' : '#0c151e';
         for (const fl of list) { traceSinuousTongue(fl, -1.2); c.fill(); }
         c.restore();
       }
@@ -727,8 +728,8 @@ export class AuraDropzone extends AuraElement {
 
         renderSakugaPolys(c, polys, flares, {
           coreCol: '#ffffff',
-          outlineCol: dark ? '#dc54ff' : '#9420ff',
-          glowCol: dark ? '#b82eff' : '#b83eff',
+          outlineCol: dark ? '#5475ff' : '#2062ff',
+          glowCol: dark ? '#2e4fff' : '#3e62ff',
           outlineW: dark ? 3.2 : 2.6,
         }, dark, alpha);
       }
@@ -764,7 +765,7 @@ export class AuraDropzone extends AuraElement {
           } else {
             // Crisp dark ink outer hairline (butt-capped at 0 & PI so no dark cap cuts across the white ring!)
             c.lineCap = 'butt';
-            c.strokeStyle = '#181224';
+            c.strokeStyle = '#121b24';
             c.lineWidth = rg.w + 2.8;
             c.beginPath(); c.ellipse(cx, rg.y, rg.rx, rg.ry, 0, inkA0, inkA1); c.stroke();
           }
@@ -1183,8 +1184,8 @@ export class AuraDropzone extends AuraElement {
 
           // Dark backing disc so rune pops cleanly over flames & Warm Paper!
           c.fillStyle = dark
-            ? (lit > 0.15 ? 'rgba(26, 12, 48, 0.86)' : 'rgba(18, 16, 36, 0.55)')
-            : (lit > 0.15 ? 'rgba(22, 12, 40, 0.90)' : 'rgba(28, 22, 48, 0.12)');
+            ? (lit > 0.15 ? 'rgba(12, 27, 48, 0.86)' : 'rgba(16, 19, 36, 0.55)')
+            : (lit > 0.15 ? 'rgba(12, 25, 40, 0.90)' : 'rgba(22, 25, 48, 0.12)');
           c.beginPath();
           c.arc(0, 0, 19.5, 0, Math.PI * 2);
           c.fill();
@@ -1259,12 +1260,12 @@ export class AuraDropzone extends AuraElement {
         const crR = getElement().crystal;
         c.save();
         c.rotate(tSec * 0.36);
-        c.strokeStyle = dark ? crR.runeD : 'rgba(255, 250, 255, 0.88)';
+        c.strokeStyle = dark ? crR.runeD : 'rgba(250, 251, 255, 0.88)';
         c.lineWidth = 1.4;
         c.beginPath(); c.arc(0, 0, 102, 0, Math.PI * 2); c.stroke();
         c.beginPath(); c.arc(0, 0, 84, 0, Math.PI * 2); c.stroke();
         // Subtle outer tick segments
-        c.strokeStyle = dark ? crR.lineD : 'rgba(255, 240, 255, 0.65)';
+        c.strokeStyle = dark ? crR.lineD : 'rgba(240, 242, 255, 0.65)';
         c.lineWidth = 1.1;
         for (let k = 0; k < 32; k++) {
           const a = (k / 32) * Math.PI * 2;
@@ -1279,7 +1280,7 @@ export class AuraDropzone extends AuraElement {
         c.font = `800 9.5px 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif`;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        c.fillStyle = dark ? crR.runeD : 'rgba(255, 252, 255, 0.94)';
+        c.fillStyle = dark ? crR.runeD : 'rgba(252, 252, 255, 0.94)';
         for (let k = 0; k < ALCHEMY_GLYPHS.length; k++) {
           const a = (k / ALCHEMY_GLYPHS.length) * Math.PI * 2;
           c.save();
@@ -1293,7 +1294,7 @@ export class AuraDropzone extends AuraElement {
         // 2. Three delicate counter-rotating luminous elliptical alchemy orbits intersecting around the crystal!
         c.save();
         c.rotate(-tSec * 0.58);
-        c.strokeStyle = dark ? crR.runeD : 'rgba(255, 248, 255, 0.88)';
+        c.strokeStyle = dark ? crR.runeD : 'rgba(248, 249, 255, 0.88)';
         c.lineWidth = 1.35;
         for (let k = 0; k < 3; k++) {
           c.save();
@@ -1325,7 +1326,7 @@ export class AuraDropzone extends AuraElement {
             c.closePath();
             c.fillStyle = dark ? cr.f1D : cr.f1L;
             c.fill();
-            c.strokeStyle = dark ? '#ffffff' : '#18082e';
+            c.strokeStyle = dark ? '#ffffff' : '#08172e';
             c.lineWidth = 2;
             c.stroke();
             c.restore();
@@ -1470,7 +1471,7 @@ export class AuraDropzone extends AuraElement {
             if (targetG > 0.5 && !glyphPopped[k]) {
               glyphPopped[k] = true;
               fxFront.ring(cx + PENT_NODES[k].x, cy + PENT_NODES[k].y, {
-                r0: 10, r1: 36, dur: 260, color: '#f0b8ff', outerColor: '#9c28ff', width: 3.4,
+                r0: 10, r1: 36, dur: 260, color: '#b8c6ff', outerColor: '#2864ff', width: 3.4,
               });
             }
           }

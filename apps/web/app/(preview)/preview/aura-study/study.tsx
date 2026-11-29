@@ -20,7 +20,7 @@ const cells: [string, string, ReactNode][] = [
 ];
 
 export function AuraStudy() {
-  const [s, setS] = useState<Required<AuraSettings>>({ theme: "paper", motion: "smooth", element: "arcane", muted: true });
+  const [s, setS] = useState<Required<AuraSettings>>({ theme: "paper", motion: "smooth", element: "cobalt", skin: "sunui", muted: true });
   const [compare, setCompare] = useState(true);
   const set = (p: AuraSettings) => {
     const next = { ...s, ...p };
@@ -35,7 +35,10 @@ export function AuraStudy() {
     <div className={dark ? "min-h-dvh bg-[#0d0c14] text-white" : "min-h-dvh bg-[#f4f1ea] text-[#151421]"}>
       <div className="sticky top-0 z-50 flex flex-wrap items-center gap-2 border-b border-black/10 bg-inherit px-5 py-3">
         <strong className="mr-2 text-sm italic">SunUI · Aura study</strong>
-        {(["arcane", "thunder", "solar"] as const).map((e) => (
+        <button type="button" className={pill(s.skin === "sunui")} onClick={() => set(s.skin === "sunui" ? { skin: "classic", element: "arcane" } : { skin: "sunui", element: "cobalt" })}>
+          {s.skin === "sunui" ? "SunUI 版" : "原作樣子"}
+        </button>
+        {(s.skin === "sunui" ? (["cobalt", "ember", "verdant"] as const) : (["arcane", "thunder", "solar"] as const)).map((e) => (
           <button key={e} type="button" className={pill(s.element === e)} onClick={() => set({ element: e })}>
             {e}
           </button>

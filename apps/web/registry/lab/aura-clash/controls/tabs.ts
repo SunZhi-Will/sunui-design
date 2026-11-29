@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-tabs>: generated from the Aura Clash showcase, then edited by hand. See tabs/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 
 const markup = `
@@ -43,7 +44,7 @@ export class AuraTabs extends AuraElement {
       const STANCES = {
         flame: { pal: 'solar',  col: '#e8194a', mid: '#ffbe2e', sfx: 'solar',  copy: 'Flame Stance — relentless solar pressure.' },
         volt:  { pal: 'volt',   col: '#2542e8', mid: '#38e4ff', sfx: 'cyan',   copy: 'Volt Stance — hyper-velocity counter frames.' },
-        void:  { pal: 'arcane', col: '#5b2ae6', mid: '#c878ff', sfx: 'arcane', copy: 'Void Stance — phantom guard-break mixups.' },
+        void:  { pal: 'arcane', col: '#2a93e6', mid: '#7896ff', sfx: 'arcane', copy: 'Void Stance — phantom guard-break mixups.' },
       };
 
       let currentIdx = 0;

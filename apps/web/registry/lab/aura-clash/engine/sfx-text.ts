@@ -4,6 +4,7 @@
 // SfxText: Procedural hand-inked vector SVG anime katakana onomatopoeia.
 // Renders skewed, staggered, double-stroked manga sound effects with crisp
 // vertical gradients, chromatic drop shadows, and snappy spring pop-in motion.
+import { SUNUI_ELEMENTS, sunuiSkinOn, sunuiWord, turnPalette } from './sunui-skin';
 
 const PALETTES = {
   solar:    { top: '#fffef2', mid: '#ffcf33', bot: '#ff2b55', stroke: '#171122', shadow: '#e5134d' },
@@ -14,6 +15,9 @@ const PALETTES = {
   impact:   { top: '#ffffff', mid: '#ffe478', bot: '#ff1f4a', stroke: '#110c1c', shadow: '#110c1c' },
   overdrive:{ top: '#ffffff', mid: '#fff08a', bot: '#ff2442', stroke: '#120b1c', shadow: '#ff9618' },
 };
+
+// SunUI elements and lettering (engine/sunui-skin.ts)
+for (const [id, , , , sfx, to, sat] of SUNUI_ELEMENTS) PALETTES[id] = turnPalette(PALETTES[sfx], PALETTES[sfx].bot, to, sat, 80);
 
 let uid = 0;
 
@@ -26,6 +30,9 @@ function buildSfxElement(text, {
   zIndex = 20,
 } = {}) {
   const pal = PALETTES[palette] || PALETTES.solar;
+  // SunUI skin: its own words, drawn as solid ink with a white edge and a hard brand-tint shadow
+  const ink = sunuiSkinOn();
+  if (ink) text = sunuiWord(text);
   const id = 'sfx-g-' + (++uid);
   const chars = [...text];
   const w = Math.max(130, chars.length * size * 1.12 + 56);
@@ -68,8 +75,11 @@ function buildSfxElement(text, {
       </linearGradient>
     </defs>
     <g transform="translate(${cx}, ${cy}) skewX(-12) rotate(${tilt})">
-      <text x="5" y="6" ${fontAttr} fill="${pal.shadow}" stroke="${pal.stroke}" stroke-width="${(size * 0.26).toFixed(1)}" stroke-linejoin="round" paint-order="stroke fill" opacity="0.94">${tspans}</text>
-      <text x="0" y="0" ${fontAttr} fill="url(#${id})" stroke="${pal.stroke}" stroke-width="${(size * 0.22).toFixed(1)}" stroke-linejoin="round" paint-order="stroke fill">${tspans}</text>
+      ${ink
+        ? `<text x="5" y="6" ${fontAttr} fill="${pal.bot}" stroke="${pal.bot}" stroke-width="${(size * 0.2).toFixed(1)}" stroke-linejoin="round" paint-order="stroke fill">${tspans}</text>
+      <text x="0" y="0" ${fontAttr} fill="#141414" stroke="#ffffff" stroke-width="${(size * 0.16).toFixed(1)}" stroke-linejoin="round" paint-order="stroke fill">${tspans}</text>`
+        : `<text x="5" y="6" ${fontAttr} fill="${pal.shadow}" stroke="${pal.stroke}" stroke-width="${(size * 0.26).toFixed(1)}" stroke-linejoin="round" paint-order="stroke fill" opacity="0.94">${tspans}</text>
+      <text x="0" y="0" ${fontAttr} fill="url(#${id})" stroke="${pal.stroke}" stroke-width="${(size * 0.22).toFixed(1)}" stroke-linejoin="round" paint-order="stroke fill">${tspans}</text>`}
     </g>
   </svg>`;
 

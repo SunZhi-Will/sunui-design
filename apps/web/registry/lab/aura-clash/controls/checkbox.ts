@@ -2,6 +2,7 @@
 // Vendored from Aura Clash UI (MIT, Copyright (c) 2026 Justin Finkelman), github.com/finktheartist/aura-clash-ui.
 // Kept close to the original so the look matches; see LICENSE-aura-clash.txt in this folder.
 // <aura-checkbox>: generated from the Aura Clash showcase, then edited by hand. See checkbox/README.md.
+// SunUI: the original's fixed violet accents turned to cobalt (engine/sunui-skin.ts); element palettes keep their own colours.
 import { AuraElement, define } from '../runtime';
 
 const markup = `
@@ -206,7 +207,7 @@ export class AuraCheckbox extends AuraElement {
         bodyGrad.addColorStop(1, 'rgba(66, 78, 232, 0.46)');
         c.fillStyle = bodyGrad;
         c.fill();
-        c.strokeStyle = dark ? '#8cf8ff' : '#161224';
+        c.strokeStyle = dark ? '#8cf8ff' : '#121424';
         c.lineWidth = dark ? 2.2 : 2.6;
         c.stroke();
 
@@ -265,7 +266,7 @@ export class AuraCheckbox extends AuraElement {
         if (dark) c.globalCompositeOperation = 'lighter';
         const g = c.createRadialGradient(cx, cy, 18, cx, cy, 210);
         g.addColorStop(0, dark ? `rgba(56, 228, 255, ${0.22 * pulse})` : `rgba(255, 206, 56, ${0.20 * pulse})`);
-        g.addColorStop(0.58, dark ? `rgba(128, 72, 255, ${0.12 * pulse})` : `rgba(42, 212, 255, ${0.10 * pulse})`);
+        g.addColorStop(0.58, dark ? `rgba(72, 165, 255, ${0.12 * pulse})` : `rgba(42, 212, 255, ${0.10 * pulse})`);
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         c.fillStyle = g;
         c.beginPath(); c.arc(cx, cy, 210, 0, Math.PI * 2); c.fill();
@@ -362,7 +363,7 @@ export class AuraCheckbox extends AuraElement {
           c.rotate(sh.rot0 + sh.rv * u);
           c.globalAlpha = alpha;
           c.fillStyle = sh.tone === 0 ? 'rgba(92, 240, 255, 0.88)' : (sh.tone === 1 ? 'rgba(84, 96, 240, 0.85)' : 'rgba(220, 252, 255, 0.92)');
-          c.strokeStyle = dark ? '#e0fcff' : '#141022';
+          c.strokeStyle = dark ? '#e0fcff' : '#101222';
           c.lineWidth = 1.9;
           c.beginPath();
           c.moveTo(0, -s);
@@ -593,7 +594,7 @@ export class AuraCheckbox extends AuraElement {
           setCheckStroke(rd, false, false);
           clearAllClear();
           sound.puff();
-          fxFront.sparks(bx, by, { n: 8, speed: 95, dur: 360, colors: ['#38ecff', '#a855f7'], gravity: -35, size: 2.6 });
+          fxFront.sparks(bx, by, { n: 8, speed: 95, dur: 360, colors: ['#38ecff', '#5586f7'], gravity: -35, size: 2.6 });
           if (rowData.every((r) => !r.input.checked)) setStageHud(0);
           line.textContent = 'Task unchecked — barrier re-armed.';
           announce('Task unchecked');

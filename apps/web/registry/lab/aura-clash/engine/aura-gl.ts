@@ -5,6 +5,7 @@
 // Sculpted calligraphic fluid-curl Sakuga fire (zero sawtooth spikes, zero noise grit),
 // spectral perimeter flames, vertical ki shrouds, real-time dual energy beam clash,
 // strictly uncropped arcane vortex seal, and radial finishing-blow ki burst.
+import { SUNUI_ELEMENTS, turnPalette } from './sunui-skin';
 
 const VS = `#version 300 es
 in vec2 aPos;
@@ -1088,6 +1089,8 @@ export const AURA_PALETTES = {
   plasma:   { outer: '#7e3aff', mid: '#1ad8ff', core: '#ecfeff', rim: '#140b34' },
   parryGold:{ outer: '#14bfff', mid: '#ffcb30', core: '#fffbe0', rim: '#140e28' },
 };
+// SunUI elements (engine/sunui-skin.ts)
+for (const [id, , , aura, , to, sat] of SUNUI_ELEMENTS) AURA_PALETTES[id] = turnPalette(AURA_PALETTES[aura], AURA_PALETTES[aura].outer, to, sat, 80);
 
 export const AURA_MODES = {
   flameBar: 0,
