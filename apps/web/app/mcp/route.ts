@@ -1,4 +1,5 @@
 import { createMcpHandler } from "mcp-handler";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { blockLine, catalogMarkdown, describeBlock, planInstall, proSetup, searchBlocks, suggestNames } from "@/lib/agent/catalog";
@@ -7,6 +8,7 @@ import { parsePortPlatform, portPlatformLabels, portPlatformStacks, portPlatform
 import { findIcon, iconLibraryUsage, iconSetsSummary, proIconUsage, renderIcon, searchIcons, suggestIcons } from "@/lib/agent/icons";
 import { skillMarkdown } from "@/lib/agent/skill";
 import { buildRegistryItem, fileLang, getItem, getItems } from "@/lib/registry";
+import { recordMcp, type McpSearch } from "@/lib/events";
 import { parseSeries } from "@/lib/series";
 import { siteUrl } from "@/lib/site";
 
@@ -22,8 +24,26 @@ const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: t
 
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
 
+// 工具使用統計（/admin/blocks 的「AI 通路」）：回應送出後才寫 Redis，失敗不影響回答。
+// 兩個搜尋工具在自己的 handler 裡記，才帶得到查詢字串與是否零結果。
+const SEARCH_TOOLS = new Set(["search_blocks", "search_icons"]);
+function track(tool: string, search?: McpSearch) {
+  try {
+    after(() => recordMcp(tool, search));
+  } catch {
+    void recordMcp(tool, search);
+  }
+}
+
 const handler = createMcpHandler(
   (server) => {
+    const register = server.registerTool.bind(server);
+    server.registerTool = ((name: string, config: never, callback: (...args: unknown[]) => unknown) =>
+      register(name, config, ((...args: unknown[]) => {
+        if (!SEARCH_TOOLS.has(name)) track(name);
+        return callback(...args);
+      }) as never)) as typeof server.registerTool;
+
     server.registerTool(
       "search_blocks",
       {
@@ -41,6 +61,7 @@ const handler = createMcpHandler(
       },
       async (args) => {
         const hits = searchBlocks(args);
+        track("search_blocks", { kind: "blocks", query: args.query, zero: hits.length === 0 });
         if (hits.length === 0) {
           return text(
             `No SunUI block matches "${args.query ?? ""}". Try other words or a category, or build plain shadcn UI that follows get_design_rules.`,
@@ -188,6 +209,9 @@ const handler = createMcpHandler(
       },
       async (args) => {
         const { weak, results } = searchIcons(args);
+        // weak 也算零結果：沒有一個圖示符合所有字，回傳的只是最接近的
+        if (args.query) track("search_icons", { kind: "icons", query: args.query, zero: results.length === 0 || weak });
+        else track("search_icons");
         if (!args.query) {
           if (!args.group) return text(iconSetsSummary());
           if (results.length === 0) return { ...text(`No icon group "${args.group}". Call search_icons with no arguments to list groups.`), isError: true };

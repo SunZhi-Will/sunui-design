@@ -2,16 +2,18 @@
 
 import { useEffect, useRef } from "react";
 
-/** 頁面真的顯示時回報一次瀏覽（/admin 漏斗用）。只送事件名稱，不送任何識別資料，也沒有 cookie。 */
-export function ViewBeacon({ event }: { event: "pricing_view" }) {
+import { sendTrack, type TrackEvent } from "@/lib/track-client";
+
+/** 頁面真的顯示時回報一次瀏覽（/admin 漏斗與區塊表現用）。只送事件名稱與 block 名，不送任何識別資料，也沒有 cookie。 */
+export function ViewBeacon(props: { event: "pricing_view" } | { event: "block_view"; block: string }) {
   const sent = useRef(false);
+  const key = props.event === "block_view" ? props.block : props.event;
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
-    const body = JSON.stringify({ event });
-    if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
-      fetch("/api/track", { method: "POST", body, keepalive: true, headers: { "Content-Type": "application/json" } }).catch(() => {});
-    }
-  }, [event]);
+    const payload: TrackEvent = props.event === "block_view" ? { event: "block", action: "view", block: props.block } : { event: "pricing_view" };
+    sendTrack(payload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return null;
 }

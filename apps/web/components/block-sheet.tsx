@@ -10,6 +10,7 @@ import { previewUrl } from "@/lib/demo-locale";
 import { format, type Locale } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
 import { DURATION, EASE_SITE } from "@/lib/motion";
+import { sendTrack } from "@/lib/track-client";
 import { cn } from "@/lib/utils";
 
 export type BlockSheetItem = {
@@ -81,6 +82,14 @@ export function BlockSheet({
 
   const closeRef = useRef(close);
   closeRef.current = close;
+
+  // 型錄裡打開預覽面板算一次（/admin/blocks 的「面板」欄）；ref 擋掉開發模式 StrictMode 的第二次執行
+  const trackedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (trackedRef.current === item.name) return;
+    trackedRef.current = item.name;
+    sendTrack({ event: "block", action: "sheet", block: item.name });
+  }, [item.name]);
 
   // 鎖捲動只跟著面板開著：一關就還原，不等路由切換才卸下元件
   useEffect(() => {
@@ -198,7 +207,7 @@ export function BlockSheet({
               {item.install ? (
                 <div className="flex min-w-0 items-center gap-2 rounded-lg bg-bg py-1.5 pr-1.5 pl-3 shadow-e1 sm:max-w-md">
                   <code className="min-w-0 flex-1 overflow-x-auto font-mono text-xs whitespace-nowrap">{item.install}</code>
-                  <CopyButton value={item.install} />
+                  <CopyButton value={item.install} track={{ block: item.name, action: "copy" }} />
                 </div>
               ) : (
                 <Link

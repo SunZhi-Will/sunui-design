@@ -8,6 +8,7 @@ import { PreviewFrame } from "@/components/preview-frame";
 import { RelatedBlocks as RelatedGrid } from "@/components/related-blocks";
 import { RichText } from "@/components/rich-text";
 import { TierBadge } from "@/components/tier-badge";
+import { ViewBeacon } from "@/components/view-beacon";
 import { AgentPrompt } from "@/components/agent-prompt";
 import { portFetchCommand, portLevel, portPlatformLabels, portPlatforms } from "@/lib/agent/port";
 import { agentPrompt } from "@/lib/agent/prompt";
@@ -124,7 +125,10 @@ export default async function BlockPage({ params }: Props) {
 
       <UsageGuide item={item} t={m.block} />
 
+      <ViewBeacon event="block_view" block={item.name} />
+
       <AgentPrompt
+        block={item.name}
         prompt={prompt}
         ports={ports}
         t={{
@@ -271,7 +275,7 @@ function FreeInstall({
       <div>
         <h2 className="mb-3 text-lg font-semibold tracking-tight">{t.cliTitle}</h2>
         <p className="mb-4 text-sm text-subtle">{t.cliBody}</p>
-        <Command value={installCommand(item)} />
+        <Command value={installCommand(item)} track={{ block: item.name, action: "copy" }} />
       </div>
 
       <div>
@@ -334,7 +338,7 @@ function ProInstall({ item, t, seePricing }: { item: Item; t: Messages["block"];
           </li>
           <li className="grid gap-3">
             <span className="text-subtle">{t.proStep3}</span>
-            <Command value={installCommand(item)} />
+            <Command value={installCommand(item)} track={{ block: item.name, action: "copy" }} />
           </li>
         </ol>
       </div>

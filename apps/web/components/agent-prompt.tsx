@@ -44,7 +44,7 @@ const primary = "bg-fg px-4 py-2.5 text-sm text-bg shadow-btn hover:bg-fg hover:
  * 區塊頁的「交給 agent」：React 是安裝用的 prompt；其他平台是移植指南。
  * 免費 block 的指南選到才抓（每份 20 KB 以上，不塞進每一頁）；Pro 只給帶授權碼的取得指令。
  */
-export function AgentPrompt({ prompt, ports, t }: { prompt: string; ports: AgentPromptPort[]; t: AgentPromptLabels }) {
+export function AgentPrompt({ block, prompt, ports, t }: { block: string; prompt: string; ports: AgentPromptPort[]; t: AgentPromptLabels }) {
   const [tab, setTab] = useState("react");
   const [guides, setGuides] = useState<Record<string, string | "loading" | "failed">>({});
   const requested = useRef(new Set<string>());
@@ -96,7 +96,7 @@ export function AgentPrompt({ prompt, ports, t }: { prompt: string; ports: Agent
       {!port ? (
         <div role="tabpanel" className="mt-3 flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-xl text-sm text-pretty text-subtle">{t.body}</p>
-          <CopyButton value={prompt} labels={{ copy: t.copy, copied: t.copied }} className={primary} />
+          <CopyButton value={prompt} labels={{ copy: t.copy, copied: t.copied }} className={primary} track={{ block, action: "prompt" }} />
         </div>
       ) : (
         <div role="tabpanel" className="mt-3">
@@ -104,7 +104,7 @@ export function AgentPrompt({ prompt, ports, t }: { prompt: string; ports: Agent
             <p className="max-w-xl text-sm text-pretty text-subtle">{port.body}</p>
             {port.url &&
               (typeof guide === "string" && guide !== "loading" && guide !== "failed" ? (
-                <CopyButton value={guide} labels={{ copy: t.portCopy, copied: t.copied }} className={primary} />
+                <CopyButton value={guide} labels={{ copy: t.portCopy, copied: t.copied }} className={primary} track={{ block, action: "port" }} />
               ) : guide === "failed" ? (
                 <button type="button" onClick={() => load(port)} className={cn("shrink-0 rounded-[5px] font-medium whitespace-nowrap", primary)}>
                   {t.portRetry}
@@ -121,7 +121,7 @@ export function AgentPrompt({ prompt, ports, t }: { prompt: string; ports: Agent
                 <span className="text-subtle select-none">$ </span>
                 {port.command}
               </code>
-              <CopyButton value={port.command} labels={{ copy: t.copyCommand, copied: t.copied }} />
+              <CopyButton value={port.command} labels={{ copy: t.copyCommand, copied: t.copied }} track={{ block, action: "port" }} />
             </div>
           )}
           <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] text-pretty text-subtle">

@@ -1,12 +1,13 @@
 import { after } from "next/server";
 
 import { CAMPAIGN_PATTERN, isLanding, isSource } from "@/lib/attribution";
-import { isBot, recordFunnel, recordVisit } from "@/lib/events";
+import { isBlockAction, isBot, normalizeQuery, recordBlock, recordFunnel, recordSearchZero, recordUniqueVisitor, recordVisit } from "@/lib/events";
 import { clientIp } from "@/lib/license";
+import { getItem } from "@/lib/registry";
 
 export const dynamic = "force-dynamic";
 
-// 頁面 beacon（components/view-beacon.tsx、components/source-beacon.tsx）的接收端。
+// 頁面 beacon（lib/track-client.ts 的呼叫端：view-beacon、source-beacon、區塊頁、型錄搜尋）的接收端。
 // 只接受白名單事件與白名單值，同一個 IP 每分鐘最多 20 次。
 const WINDOW_MS = 60 * 1000;
 const MAX_PER_IP = 20;
@@ -18,7 +19,8 @@ export async function POST(request: Request) {
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
   recent.push(now);
   hits.set(ip, recent);
-  if (recent.length > MAX_PER_IP || isBot(request.headers.get("user-agent"))) return new Response(null, { status: 204 });
+  const userAgent = request.headers.get("user-agent");
+  if (recent.length > MAX_PER_IP || isBot(userAgent)) return new Response(null, { status: 204 });
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   if (body.event === "pricing_view") {
@@ -26,7 +28,13 @@ export async function POST(request: Request) {
   } else if (body.event === "visit" && isSource(body.source) && isLanding(body.landing)) {
     const campaign = typeof body.campaign === "string" && CAMPAIGN_PATTERN.test(body.campaign) ? body.campaign : undefined;
     const { source, landing } = body;
-    after(() => recordVisit(source, landing, campaign));
+    after(() => Promise.all([recordVisit(source, landing, campaign), recordUniqueVisitor(ip, userAgent ?? "")]));
+  } else if (body.event === "block" && isBlockAction(body.action) && typeof body.block === "string" && getItem(body.block)) {
+    const { action, block } = body;
+    after(() => recordBlock(action, block));
+  } else if (body.event === "search_zero") {
+    const query = normalizeQuery(body.q);
+    if (query) after(() => recordSearchZero(query));
   }
   return new Response(null, { status: 204 });
 }

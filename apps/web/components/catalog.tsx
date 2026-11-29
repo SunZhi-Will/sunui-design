@@ -10,6 +10,7 @@ import type { Messages } from "@/lib/messages";
 import type { Interaction, RegistryItem, Series, Tier } from "@/lib/registry";
 import { useSaved } from "@/lib/saved";
 import { parseSeries, seriesIds, seriesOf } from "@/lib/series";
+import { sendTrack } from "@/lib/track-client";
 import { cn } from "@/lib/utils";
 import { spotKeys, type SpotKey } from "@/lib/spot";
 import { variantFeatured } from "@/registry/__generated__/variants";
@@ -188,6 +189,20 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
       return haystack.includes(q);
     });
   }, [viewItems, interaction, tier, series, query]);
+
+  // 沒有任何篩選、只靠搜尋字卻找不到東西時，停打 1.5 秒後回報一次（/admin/blocks 的零結果搜尋）。
+  // 同一個字在這次瀏覽只報一次；字串在伺服器端才正規化與過濾。
+  const reportedZero = useRef(new Set<string>());
+  const noFilters = interaction === "all" && tier === "all" && series === "all" && blockSet === null;
+  useEffect(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2 || visible.length > 0 || !noFilters || reportedZero.current.has(q)) return;
+    const timer = window.setTimeout(() => {
+      reportedZero.current.add(q);
+      sendTrack({ event: "search_zero", q });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [query, visible.length, noFilters]);
 
   // 基礎件（meta.catalog = "basic"）排在主型錄後面，自成一區；搜尋與篩選照樣找得到
   const main = useMemo(() => visible.filter((item) => item.meta.catalog !== "basic"), [visible]);

@@ -31,6 +31,7 @@ const NAV: NavEntry[] = [
     children: [
       { href: "/admin/growth", label: "流量與宣傳", icon: "globe" },
       { href: "/admin/growth#campaigns", label: "短網址活動", icon: "arrow" },
+      { href: "/admin/blocks", label: "區塊與搜尋", icon: "block" },
     ],
   },
   {

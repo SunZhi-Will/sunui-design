@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { AI_SOURCES, isLanding, isSource, LANDING_LABEL, SOURCE_LABEL, type Landing, type Source } from "@/lib/attribution";
 import { campaigns } from "@/lib/campaigns";
 import { listCoupons } from "@/lib/coupons";
-import { trafficStats } from "@/lib/events";
+import { trafficStats, uniqueVisitors } from "@/lib/events";
 import { listAllOrders, sumByCurrency, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 import { siteUrl } from "@/lib/site";
@@ -44,8 +44,9 @@ export default async function AdminGrowth({ searchParams }: { searchParams: Prom
     );
   }
 
-  const [traffic, orderList, coupons] = await Promise.all([
+  const [traffic, uv, orderList, coupons] = await Promise.all([
     trafficStats(days * 2).catch(() => null),
+    uniqueVisitors(days).catch(() => null),
     listAllOrders().catch(() => null),
     listCoupons().catch(() => null),
   ]);
@@ -127,7 +128,7 @@ export default async function AdminGrowth({ searchParams }: { searchParams: Prom
           value={traffic ? visits : "–"}
           delta={traffic ? { current: visits, previous: visitsBefore } : undefined}
           trend={visitDaily.map((d) => d.value)}
-          hint="每個工作階段一次"
+          hint={uv ? `每個工作階段一次；不重複訪客每日加總 ${uv.reduce((s, d) => s + d.value, 0)}（11-29 起）` : "每個工作階段一次"}
         />
         <StatTile
           label="主要來源"

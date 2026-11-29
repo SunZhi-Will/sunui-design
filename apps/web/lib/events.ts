@@ -3,7 +3,8 @@
 // 寫入一律不等待、失敗不拋出：統計壞掉不能影響安裝或結帳。
 
 import type { Landing, Source } from "./attribution";
-import { dayKey, hashToRecord, lastDays, pipeline, RETENTION_SECONDS, sumRecords, type RedisCommand } from "./redis";
+import { isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
+import { dayKey, hashToRecord, lastDays, pipeline, randomHex, RETENTION_SECONDS, sha256, sumRecords, type RedisCommand } from "./redis";
 
 export type FunnelField = "pricing_view" | `checkout_click:${string}`;
 
@@ -87,6 +88,94 @@ export async function trafficStats(days: number, now = new Date()) {
     campaignClicks: data.campaign.daily,
   };
 }
+
+/** 寫進 `blk:{day}`，欄位 `<action>:<block>`，和 `installs:{day}` 同一天比對。 */
+export function recordBlock(action: BlockAction, block: string, now = new Date()) {
+  return run(hincr(`blk:${dayKey(now)}`, `${action}:${block}`));
+}
+
+/** 站內型錄搜尋找不到東西時（components/catalog.tsx）。 */
+export function recordSearchZero(query: string, now = new Date()) {
+  return run(hincr(`searchzero:${dayKey(now)}`, query));
+}
+
+export type McpSearch = { kind: "blocks" | "icons"; query?: string; zero: boolean };
+
+/** MCP 工具呼叫（app/mcp/route.ts）。搜尋類另記查詢字串，找不到的再記一份零結果。 */
+export function recordMcp(tool: string, search?: McpSearch, now = new Date()) {
+  const day = dayKey(now);
+  const commands = hincr(`mcp:${day}`, tool);
+  const query = search ? normalizeQuery(search.query) : null;
+  if (search && query) {
+    const field = `${search.kind === "icons" ? "i" : "b"}:${query}`;
+    commands.push(...hincr(`mcpq:${day}`, field));
+    if (search.zero) commands.push(...hincr(`mcpzero:${day}`, field));
+  }
+  return run(commands);
+}
+
+// 不重複訪客：每日一組隨機 salt（存在 Redis，兩天後過期），元素是 sha256(salt + IP + UA) 的前 16 字。
+// salt 每天換，所以跨日串不起同一個人；Redis 裡也沒有 IP 或 UA 原文。
+let saltCache: { day: string; salt: string } | null = null;
+
+async function dailySalt(day: string) {
+  if (saltCache?.day === day) return saltCache.salt;
+  const replies = await pipeline([
+    ["SET", `uvsalt:${day}`, randomHex(16), "NX", "EX", 2 * 86_400],
+    ["GET", `uvsalt:${day}`],
+  ]);
+  const salt = replies?.[1]?.result;
+  if (typeof salt !== "string") return null;
+  saltCache = { day, salt };
+  return salt;
+}
+
+/** 造訪時呼叫，算每日不重複訪客（HyperLogLog，每個 key 最多 12 KB）。 */
+export async function recordUniqueVisitor(ip: string, userAgent: string, now = new Date()) {
+  try {
+    const day = dayKey(now);
+    const salt = await dailySalt(day);
+    if (!salt) return;
+    const id = (await sha256(`${salt}|${ip}|${userAgent}`)).slice(0, 16);
+    await run([["PFADD", `uv:${day}`, id], ["EXPIRE", `uv:${day}`, RETENTION_SECONDS]]);
+  } catch {
+    // 統計失敗不影響主流程
+  }
+}
+
+/** 每日不重複訪客，新的在前。 */
+export async function uniqueVisitors(days: number, now = new Date()) {
+  const keys = lastDays(days, now);
+  const replies = await pipeline(keys.map((day) => ["PFCOUNT", `uv:${day}`]));
+  if (!replies) return null;
+  return keys.map((day, i) => ({ day, value: Number(replies[i]?.result) || 0 }));
+}
+
+/** 區塊表現、站內零結果搜尋、MCP 使用。 */
+export async function usageStats(days: number, now = new Date()) {
+  const data = await readDaily(["blk", "searchzero", "mcp", "mcpq", "mcpzero"], days, now);
+  if (!data) return null;
+  const blocks: Record<string, Partial<Record<BlockAction, number>>> = {};
+  for (const [field, n] of Object.entries(data.blk.total)) {
+    const at = field.indexOf(":");
+    const action = field.slice(0, at);
+    const block = field.slice(at + 1);
+    if (!isBlockAction(action) || !block) continue;
+    const row = (blocks[block] ??= {});
+    row[action] = (row[action] ?? 0) + n;
+  }
+  return {
+    days,
+    blocks,
+    searchZero: data.searchzero.total,
+    mcpTools: data.mcp.total,
+    mcpToolsByDay: data.mcp.daily,
+    mcpQueries: data.mcpq.total,
+    mcpZero: data.mcpzero.total,
+  };
+}
+
+export { BLOCK_ACTIONS, isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
 
 export function recordWebhook(type: string, now = new Date()) {
   return run([["HSET", "webhook:last", type, now.toISOString()]]);

@@ -11,6 +11,7 @@ import {
   SOURCE_COOKIE,
   SOURCE_COOKIE_DAYS,
 } from "@/lib/attribution";
+import { sendTrack } from "@/lib/track-client";
 
 const SESSION_KEY = "sunui_visit";
 
@@ -53,10 +54,7 @@ export function SourceBeacon() {
       document.cookie = `${SOURCE_COOKIE}=${value}; Max-Age=${SOURCE_COOKIE_DAYS * 86_400}; Path=/; SameSite=Lax${secure}`;
     }
 
-    const body = JSON.stringify({ event: "visit", source, landing, ...(campaign ? { campaign } : {}) });
-    if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
-      fetch("/api/track", { method: "POST", body, keepalive: true, headers: { "Content-Type": "application/json" } }).catch(() => {});
-    }
+    sendTrack({ event: "visit", source, landing, ...(campaign ? { campaign } : {}) });
   }, []);
   return null;
 }
