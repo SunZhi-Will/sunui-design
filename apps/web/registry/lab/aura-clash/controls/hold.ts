@@ -1098,7 +1098,7 @@ export class AuraHold extends AuraElement {
         spawnSfx(wrap, '破ァァッ!!', { x: cx, y: cy - 98, palette: 'impact', size: 35, tilt: -9, dur: 1100 });
 
         btn.classList.add('done');
-        enEl.textContent = 'HOLD TO CONFIRM';
+        enEl.textContent = enEl.getRootNode().host?.getAttribute('label') || 'HOLD TO CONFIRM'; // SunUI: keep the label attribute after a reset
         line.textContent = 'DOMAIN DETONATED! Scorched crater stamped CONFIRMED. Click to re-arm.';
         announce('Singularity seal confirmed and detonated');
       }
@@ -1118,7 +1118,7 @@ export class AuraHold extends AuraElement {
         btn.classList.remove('charging', 'imploding', 'done');
         btn.style.transform = '';
         if (fillEl) fillEl.style.width = '0%';
-        enEl.textContent = 'HOLD TO CONFIRM';
+        enEl.textContent = enEl.getRootNode().host?.getAttribute('label') || 'HOLD TO CONFIRM'; // SunUI: keep the label attribute after a reset
         aura.p1 = 0;
         aura.level = 0;
         aura.snap(0);
