@@ -3,7 +3,7 @@ import { motionLibName } from "@/lib/motion-lib";
 import type { Series } from "@/lib/registry";
 import { siteUrl } from "@/lib/site";
 
-// 給 AI 代理看的設計規則（英文精簡版）。來源是 DESIGN.md（質感，craft 系列）、DESIGN-product.md、DESIGN-story.md、DESIGN-anime.md；
+// 給 AI 代理看的設計規則（英文精簡版）。來源是 DESIGN.md（質感，craft 系列）、DESIGN-product.md、DESIGN-story.md、DESIGN-anime.md、DESIGN-aura.md；
 // 改了那幾份文件，這裡要一起改。MCP、SKILL.md、llms-full.txt 都從這裡取，保持單一來源。
 
 export const seriesSummary: Record<Series, string> = {
@@ -12,6 +12,7 @@ export const seriesSummary: Record<Series, string> = {
   story: "Ink and lamp: near-black panels, warm white serif text, one gold accent, all colors through --story-* CSS variables.",
   showcase: "Landing-page signature visuals in a quiet editorial dark, ported from real launch pages.",
   anime: "Anime cut: ordinary controls that are plain at rest and react like a key animator's hit when used. Ink outline with a hard shadow in a pale tint of the brand spot; squash and overshoot on springs; drawn impact stars, smoke, chips and sound-effect lettering (Japanese, or Chinese on Chinese pages) from the free anime-fx engine.",
+  aura: "Aura: fighting-game controls with live WebGL effects (ki flames, clashing beams, impact frames, cut-ins, inked katakana), vendored from Aura Clash UI (MIT). Pro only. The look is the original's: dark glossy pills with neon element glows (arcane violet, thunder cyan and gold, solar crimson).",
   motion: "Motion effect libraries: one block per family (text, entrances, buttons, cards, backgrounds, scroll, cursor, loaders), each switching between many effects with an `effect` or `preset` prop.",
 };
 
@@ -140,7 +141,16 @@ ${seriesSummary.anime}
 - The control is plain at rest: no idle animation. With reduced motion no effect is drawn and every state still changes.
 - Native semantics underneath: a real button, checkbox, radio or range input, role="switch" for toggles, the tabs and radiogroup keyboard patterns; value controls work in forms.`;
 
-const bySeries: Record<Series, string> = { craft, product, story, showcase, motion, anime };
+const aura = `## Series: aura
+
+${seriesSummary.aura}
+
+- Install a block (\`@sunui-pro/aura-button\` and so on); each pulls in \`aura-fx\`, which puts the engine in \`components/aura-clash\` with the original MIT licence. Keep that licence file.
+- Use the typed components (\`AuraButton\`, \`AuraHold\` ...) and their callbacks; for page-wide theme, element colour, motion on twos and sound call \`setAura\` from \`@/components/aura-clash/aura-core\`. Sound starts muted.
+- Effects spill about 200px past each control: no \`overflow: hidden\` on parents, and leave room around each control. Each control is about 200 KB of WebGL; keep it to a dozen per page.
+- Do not restyle them into the anime or craft look; for ink-outline controls use the anime series instead.`;
+
+const bySeries: Record<Series, string> = { craft, product, story, showcase, motion, anime, aura };
 
 /** 共用規則加上一個系列的規則，不含動效名稱對照表。給區塊頁的「複製給 agent」prompt 用，保持短。 */
 export function seriesRules(series: Series) {
@@ -149,6 +159,6 @@ export function seriesRules(series: Series) {
 
 /** 單一系列或全部系列的設計規則（Markdown）。 */
 export function designRules(series?: Series) {
-  const sections = series ? [bySeries[series]] : [craft, product, story, showcase, motion, anime];
+  const sections = series ? [bySeries[series]] : [craft, product, story, showcase, motion, anime, aura];
   return [`# SunUI design rules`, shared, motionRequests(), ...sections].join("\n\n");
 }

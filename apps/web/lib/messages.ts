@@ -140,6 +140,7 @@ const en = {
       showcase: "Showcase",
       motion: "Motion",
       anime: "Anime",
+      aura: "Aura",
     } as Record<Series, string>,
     descriptions: {
       craft: "Everyday pieces for stores and product pages, with depth, light and a press you can feel: carts, coupons, inputs, toasts.",
@@ -148,6 +149,7 @@ const en = {
       showcase: "Landing-page signature visuals in a quiet editorial dark: tilts, carousels, marquees and recap slides.",
       motion: "Motion effect libraries: text, entrances, buttons, cards, backgrounds, scroll, cursor, loaders and more, each with many variants.",
       anime: "Controls that react like an anime cut: plain at rest, then a squash, an impact star, smoke and a sound-effect word in Japanese or Chinese.",
+      aura: "Fighting-game controls with live WebGL effects: ki flames, clashing beams, impact frames, cut-ins and inked katakana. Pro.",
     } as Record<Series, string>,
   },
   home: {
@@ -1026,6 +1028,7 @@ const zhTW: Messages = {
       showcase: "展示",
       motion: "動效",
       anime: "動漫作畫",
+      aura: "Aura 格鬥",
     },
     descriptions: {
       craft: "給商店與產品頁的日常元件，有厚度、有光、按下去有手感：購物車、優惠券、輸入框、通知。",
@@ -1033,6 +1036,7 @@ const zhTW: Messages = {
       story: "墨色與燈籠風格的招牌作品：可以翻閱的 3D 書、用於新品揭幕的 WebGL 布簾。",
       showcase: "形象頁的招牌視覺：3D 傾斜、輪播、跑馬燈與回顧投影片。",
       anime: "像動畫打擊一樣反應的控制項：平常很普通，一用就壓扁、炸出衝擊星與煙，再落下中文或日文的擬聲字。",
+      aura: "帶即時 WebGL 特效的格鬥遊戲控制項：氣焰、光束對頂、衝擊格、切入與墨線片假名。Pro。",
       motion: "動效庫：文字、進出場、按鈕、卡片、背景、捲動、游標、載入等，每個都有多種變化。",
     },
   },
@@ -1878,6 +1882,7 @@ const zhCN: Messages = {
       showcase: "展示",
       motion: "动效",
       anime: "动漫作画",
+      aura: "Aura 格斗",
     },
     descriptions: {
       craft: "给店铺与产品页的日常组件，有厚度、有光、按下去有手感：购物车、优惠券、输入框、通知。",
@@ -1885,6 +1890,7 @@ const zhCN: Messages = {
       story: "墨色与灯笼风格的招牌作品：可以翻阅的 3D 书、用于新品揭幕的 WebGL 布帘。",
       showcase: "落地页的招牌视觉：3D 倾斜、轮播、跑马灯与回顾幻灯片。",
       anime: "像动画打击一样反应的控件：平时很普通，一用就压扁、炸出冲击星与烟，再落下中文或日文的拟声字。",
+      aura: "带实时 WebGL 特效的格斗游戏控件：气焰、光束对顶、冲击格、切入与墨线片假名。Pro。",
       motion: "动效库：文字、进出场、按钮、卡片、背景、滚动、光标、加载等，每个都有多种变化。",
     },
   },
@@ -2722,6 +2728,7 @@ const ja: Messages = {
       showcase: "ショーケース",
       motion: "モーション",
       anime: "アニメ作画",
+      aura: "Aura 格闘",
     },
     descriptions: {
       craft: "ストアやプロダクトページの日常パーツ。厚みと光があり、押した手応えがある。カート、クーポン、入力欄、通知。",
@@ -2729,6 +2736,7 @@ const ja: Messages = {
       story: "墨と灯籠の看板作品。めくれる 3D の本と、新商品のお披露目に使える WebGL のカーテン。",
       showcase: "LP の見せ場になるビジュアル。3D チルト、カルーセル、マーキー、振り返りスライド。",
       anime: "アニメの打撃カットのように反応するコントロール。ふだんは普通で、使うとつぶれ、衝撃の星と煙が出て、擬音（日本語か中国語）が落ちる。",
+      aura: "リアルタイム WebGL エフェクト付きの格闘ゲーム風コントロール：気炎、ビームのぶつかり合い、インパクトフレーム、カットイン、墨線のカタカナ。Pro。",
       motion: "モーション集：テキスト、登場、ボタン、カード、背景、スクロール、カーソル、ローディングなど、それぞれ多数のバリエーション。",
     },
   },

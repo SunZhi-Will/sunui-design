@@ -19,7 +19,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // paper 是 craft 的舊名，舊的 agent 設定仍可能傳 paper
-const series = z.enum(["craft", "paper", "product", "story", "showcase", "motion", "anime"]).transform((value) => parseSeries(value)!);
+const series = z.enum(["craft", "paper", "product", "story", "showcase", "motion", "anime", "aura"]).transform((value) => parseSeries(value)!);
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });

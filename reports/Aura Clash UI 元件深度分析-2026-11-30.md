@@ -123,3 +123,7 @@ WebGL 著色器、玻璃背景、取樣音效、三組元素色、光束拔河�
   - Pro `anime-preregister`：`confirm="hold"`（表單不合法時搖頭拒絕、不引爆）與 `invite`（登錄後顯示可複製的邀請碼）；demo 與展示版都改用。
   - 影格表調整：長按的轟鳴字原本放在按鈕上方會蓋到說明文字，改到按鈕右側同一列；複製的斬擊線加粗到 12px；拖放的衝擊星改以框高為準，原本以框寬算會蓋滿整個區塊。
 - **還沒做**：型錄卡片影片與海報（`anime-hold` 需要錄影腳本支援長按，`record-cards.mjs` 目前只有點擊、滑過、拖曳、按鍵）；移植指南。
+- **2026-11-30 方向修正**：使用者看了墨線版說「跟原作完全不一樣」。決定另開 `aura` 系列，外觀照原作，放 Pro；原本的墨線版 anime 十二個控制項不動（使用者偏好舊版），上一輪加的切入與一拍二都是可選的。
+  - 做法：原作 `src/` 原樣放進 `registry/lab/aura-clash/`（MIT，附授權檔），`aura-core.tsx` 是 React 接口（瀏覽器掛載後才載入控制項模組）；Pro `aura-fx` 把整包裝進買家的 `components/aura-clash/`，十二個 `aura-*` Pro block 是型別化的元件。對照頁 `/preview/aura-study`。
+  - 不附原作取樣音效（ElevenLabs，授權不明），只用合成音並預設靜音。
+  - 要注意：原作本身免費、可直接 `npx shadcn add finktheartist/aura-clash-ui/button`。Pro 的價值目前只有 React 介面；上架前建議補上原作沒有的：品牌色元素、中文擬聲字、中文輸入法、螢幕閱讀器、Safari 與 Firefox 測試，以及用它們組成的 Pro 場景。

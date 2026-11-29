@@ -51,6 +51,24 @@ export const changelog: ChangelogEntry[] = [
   {
     date: "2026-11-30",
     kind: "new",
+    tier: "pro",
+    blocks: ["aura-button", "aura-slider", "aura-meter", "aura-checkbox", "aura-toggle", "aura-tabs", "aura-input", "aura-radio", "aura-hold", "aura-toast", "aura-dropzone", "aura-copy", "aura-fx"],
+    title: {
+      en: "Aura series: twelve fighting-game controls with live WebGL effects",
+      "zh-TW": "Aura 格鬥系列：十二個帶即時 WebGL 特效的格鬥遊戲控制項",
+      "zh-CN": "Aura 格斗系列：十二个带实时 WebGL 特效的格斗游戏控件",
+      ja: "Aura 格闘シリーズ：リアルタイム WebGL エフェクトの格闘ゲーム風コントロール 12 種",
+    },
+    body: {
+      en: "Ki flames, clashing beams, impact frames and cut-ins from Aura Clash UI (MIT), as typed React components. Pro.",
+      "zh-TW": "氣焰、光束對頂、衝擊格與切入，取自 Aura Clash UI（MIT），做成有型別的 React 元件。Pro。",
+      "zh-CN": "气焰、光束对顶、冲击格与切入，取自 Aura Clash UI（MIT），做成有类型的 React 组件。Pro。",
+      ja: "Aura Clash UI（MIT）の気炎、ビームのぶつかり合い、インパクトフレーム、カットインを型付きの React コンポーネントに。Pro。",
+    },
+  },
+  {
+    date: "2026-11-30",
+    kind: "new",
     blocks: ["anime-hold", "anime-copy", "anime-dropzone"],
     title: {
       en: "Anime series: hold to confirm, copy and a file dropzone",
