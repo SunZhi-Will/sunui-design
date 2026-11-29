@@ -5716,7 +5716,7 @@
       "name": "anime-fx",
       "type": "registry:ui",
       "title": "Anime FX",
-      "description": "The engine behind the anime series: springs, one shared clock, one canvas over the page that ignores the pointer, and drawn effects in flat lit, shadow and outline tones (impact star, smoke puff, crystal chips, accent wedges, speed lines, wobble marks, glint, splash) plus manga sound-effect lettering stored as glyph outlines (Japanese, traditional and simplified Chinese), picked from <html lang>. Colours follow the brand spot. Hooks for a press that squashes and overshoots and for a canvas behind a control. With reduced motion nothing is drawn.",
+      "description": "The engine behind the anime series: springs, one shared clock, one canvas over the page that ignores the pointer, and drawn effects in flat lit, shadow and outline tones (impact star, smoke puff, crystal chips, accent wedges, speed lines, wobble marks, glint, splash, slash) plus manga sound-effect lettering stored as glyph outlines (Japanese, traditional and simplified Chinese), picked from <html lang>. Colours follow the brand spot. Hooks for a press that squashes and overshoots and for a canvas behind a control. setMotion(\"twos\") (or <html data-anime-motion=\"twos\">) draws every effect on twos at 12 drawings a second, like hand-drawn animation, while springs stay smooth. With reduced motion nothing is drawn.",
       "dependencies": [],
       "registryDependencies": [
         "utils"
@@ -5750,7 +5750,10 @@
             "onomatopoeia",
             "comic effects",
             "canvas effects engine",
-            "squash and stretch"
+            "squash and stretch",
+            "on twos",
+            "12 fps",
+            "hand-drawn timing"
           ]
         }
       },
@@ -6181,7 +6184,7 @@
       "name": "anime-toast",
       "type": "registry:block",
       "title": "Anime Toast",
-      "description": "A notification that streaks in from the side as a smear, skids to a stop in a puff of dust with a skid word, and leaves by shrinking away. The live region is always on the page so the message is announced; the timer pauses on hover, focus and hidden tabs; Escape and the close button dismiss it; an optional action button.",
+      "description": "A notification that streaks in from the side as a smear, skids to a stop in a puff of dust with a skid word, and leaves by shrinking away; variant=\"cut-in\" instead slams in behind a slanted cut-in band like a super move, and closing it slices the card in half along one stroke. The live region is always on the page so the message is announced; the timer pauses on hover, focus and hidden tabs; Escape and the close button dismiss it; an optional action button.",
       "dependencies": [],
       "registryDependencies": [
         "utils",
@@ -6212,7 +6215,10 @@
             "notification",
             "snackbar",
             "manga toast",
-            "alert popup"
+            "alert popup",
+            "cut-in",
+            "super move alert",
+            "sliced toast"
           ]
         }
       },
@@ -6309,6 +6315,103 @@
       "files": [
         {
           "path": "registry/free/anime-loader/anime-loader.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "anime-hold",
+      "type": "registry:block",
+      "title": "Anime Hold to Confirm",
+      "description": "A button you press and hold to confirm something you cannot undo. While held, an ink line traces round its edge (the trace is the progress, so it reads without effects), the button flattens under the pressure and trembles, and a rumble word rises; at 100% it inverts for a frame and detonates with an impact star, chips and the impact word, then settles on a check. Let go early and the trace springs back. onConfirm can return false to refuse (the button shakes its head instead). Space and Enter hold it from the keyboard; the hint and the result are read out.",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils",
+        "@sunui/anime-fx"
+      ],
+      "categories": [
+        "buttons",
+        "forms",
+        "game-ui"
+      ],
+      "meta": {
+        "tier": "free",
+        "series": "anime",
+        "interaction": "press",
+        "addedAt": "2026-11-30",
+        "usage": {
+          "whenToUse": [
+            "Destructive or irreversible actions: delete a save, leave a guild, cancel an order",
+            "A sign-up or claim that should never happen by accident, such as pre-registering or redeeming a code"
+          ],
+          "watchOut": [
+            "Pass a hint that says to hold; screen readers read it with the label",
+            "Keep duration between about 0.8 and 2 seconds; longer feels broken",
+            "Return false from onConfirm when the action cannot go through (an invalid form), so it does not detonate",
+            "With reduced motion no effect is drawn; the trace, the squash and the state still work"
+          ],
+          "aliases": [
+            "anime hold button",
+            "hold to confirm",
+            "long press",
+            "press and hold",
+            "hold to delete",
+            "destructive confirm",
+            "manga button"
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "registry/free/anime-hold/anime-hold.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "anime-copy",
+      "type": "registry:block",
+      "title": "Anime Copy",
+      "description": "A line of text with a copy button for install commands, invite codes and referral links. Hover or focus the button and two wedges point at it; click and one stroke cleaves across the whole bar, the bar recoils, the button inverts for a frame and a click word lands, then the button settles on a check and the result is read out. If the clipboard refuses, the text is selected so the person can copy it by hand.",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils",
+        "@sunui/anime-fx"
+      ],
+      "categories": [
+        "buttons",
+        "code",
+        "game-ui"
+      ],
+      "meta": {
+        "tier": "free",
+        "series": "anime",
+        "interaction": "click",
+        "addedAt": "2026-11-30",
+        "usage": {
+          "whenToUse": [
+            "Invite codes, referral links and gift codes on game or campaign pages",
+            "Install commands or API keys that people copy once"
+          ],
+          "watchOut": [
+            "Long text is truncated with an ellipsis and shown in full in the title; the full text is what gets copied",
+            "The clipboard needs a secure page (https or localhost); elsewhere it falls back to selecting the text",
+            "With reduced motion no effect is drawn and the label still changes"
+          ],
+          "aliases": [
+            "anime copy button",
+            "copy to clipboard",
+            "copy code",
+            "invite code",
+            "referral link",
+            "clipboard button",
+            "manga copy"
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "registry/free/anime-copy/anime-copy.tsx",
           "type": "registry:component"
         }
       ]

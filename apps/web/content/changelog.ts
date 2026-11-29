@@ -49,6 +49,23 @@ export const launchEntry: Pick<ChangelogEntry, "title" | "body"> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: "2026-11-30",
+    kind: "new",
+    blocks: ["anime-hold", "anime-copy", "anime-dropzone"],
+    title: {
+      en: "Anime series: hold to confirm, copy and a file dropzone",
+      "zh-TW": "動漫系列：長按確認、複製與檔案拖放",
+      "zh-CN": "动漫系列：长按确认、复制与文件拖放",
+      ja: "アニメシリーズ：長押し確認、コピー、ファイルドロップ",
+    },
+    body: {
+      en: "Hold to confirm traces its edge as you hold and detonates at 100%; copy cleaves the bar in one stroke. The toast gains a cut-in entrance that is sliced in half on close, and every effect can now step on twos.",
+      "zh-TW": "長按確認會邊按邊描外框，滿格時引爆；複製會一刀斬過整條。通知多了切入開場，關閉時被斬成兩半；所有特效也能改成一拍二的手繪節奏。",
+      "zh-CN": "长按确认会边按边描外框，满格时引爆；复制会一刀斩过整条。通知多了切入开场，关闭时被斩成两半；所有特效也能改成一拍二的手绘节奏。",
+      ja: "長押し確認は押す間に縁をなぞり、100% で炸裂します。コピーはバーを一太刀で斬ります。トーストにはカットイン登場と閉じるときの真っ二つが加わり、すべてのエフェクトを 2 コマ打ちにできます。",
+    },
+  },
+  {
     date: "2026-11-28",
     kind: "site",
     title: {

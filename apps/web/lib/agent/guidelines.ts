@@ -128,12 +128,14 @@ const anime = `## Series: anime
 
 ${seriesSummary.anime}
 
-- Build on \`anime-fx\` (\`@sunui/anime-fx\`): \`paletteOf(el)\`, the effects (\`burst\`, \`puff\`, \`shards\`, \`ticks\`, \`lines\`, \`wob\`, \`kira\`, \`splash\`), \`sfx(P, slot, x, y)\`, \`useSquash\` and \`useBackLayer\`. Never copy the twelve anime blocks' effect code into another block; compose the blocks instead.
+- Build on \`anime-fx\` (\`@sunui/anime-fx\`): \`paletteOf(el)\`, the effects (\`burst\`, \`puff\`, \`shards\`, \`ticks\`, \`lines\`, \`wob\`, \`kira\`, \`splash\`, \`slash\`), \`sfx(P, slot, x, y)\`, \`useSquash\` and \`useBackLayer\`. Never copy the anime blocks' effect code into another block; compose the blocks instead.
 - Resting look: \`border-[3px] border-foreground bg-card\` with \`shadow-[4px_5px_0_color-mix(in_oklch,var(--sunui-spot,var(--primary))_38%,var(--card))]\`. That hard tinted shadow is the only coloured shadow allowed; labels on the control are italic 800.
 - Colours: effect lit faces are white in both themes, shadow faces are the brand spot mixed into white, outlines are the brand spot, accent wedges are the semantic red. Rating effects use the rating amber (\`paletteOf(el, "var(--sunui-rating)")\`). No new hues, no purple or pink.
 - Write each reaction as beats: anticipation (the press), the hit (the moment state changes), follow-through, settle. One or two effects per beat, at most one sound-effect word per reaction, on the hit.
 - State changes at once; effects only decorate it. Nothing a person must read may depend on an effect, and no state may wait on the effect clock (it pauses in hidden tabs).
 - Effects leave by shrinking or thinning, never by fading. Squash keeps volume. Anything the hand moves follows a spring, and stretch comes from its speed, so a slow drag stays quiet.
+- \`setMotion("twos")\` or \`<html data-anime-motion="twos">\` draws every effect on twos (12 drawings a second, like hand-drawn animation); springs and anything that follows the hand stay smooth.
+- Hold to confirm (\`anime-hold\`): the trace round the edge is the progress, so it must read without effects; return false from onConfirm to refuse without the hit.
 - Effects never cover a label: launch chips from a control's edge, put words above the control or past the end of its label, and turn lettering off where there is no room (anime-slider does by default).
 - The control is plain at rest: no idle animation. With reduced motion no effect is drawn and every state still changes.
 - Native semantics underneath: a real button, checkbox, radio or range input, role="switch" for toggles, the tabs and radiogroup keyboard patterns; value controls work in forms.`;

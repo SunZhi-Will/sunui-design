@@ -1,6 +1,6 @@
 # SunUI 動漫作畫系列（anime）
 
-> **狀態：生效（2026-11-26）。** 樣式是使用者在 `/preview/anime-study` 選的 A 墨線硬影。已上架：免費 `anime-fx` 與十二個控制項、Pro `anime-preregister`。
+> **狀態：生效（2026-11-26）。** 樣式是使用者在 `/preview/anime-study` 選的 A 墨線硬影。已上架：免費 `anime-fx` 與十二個控制項、Pro `anime-preregister`；2026-11-30 加免費 `anime-hold`、`anime-copy`（`anime-preregister` 的原子）與 Pro `anime-dropzone`（`reports/Aura Clash UI 元件深度分析-2026-11-30.md`）。
 > 改這份文件時，`lib/agent/guidelines.ts` 的 anime 段落要一起改。
 > 規劃與理由：`reports/動漫作畫特效元件深度分析與完整規劃-2026-11-26.md`。
 > 方法參考 Sakuga VFX（MIT）的規則；程式、字與樣式都自己做，不移植。
@@ -54,6 +54,8 @@
 10. **特效不蓋住標籤**：擬聲字放在控制項上方或標籤右邊，不壓在字上；放不下就預設不出字（滑桿上方就是標籤列，所以 `anime-slider` 預設不出字）。
 11. **reduced motion**：所有畫布特效關閉，彈簧與狀態變化保留。
 12. **中文輸入法組字中**（`compositionstart` 到 `compositionend`）不觸發輸入框特效。
+13. **長按類控制項的進度要看得見**：`anime-hold` 的描線就是進度，不靠特效；預備期的擬聲字放在控制項旁邊同一列，不放上方（上方常是標題或警告，2026-11-30 影格表）。
+14. **拒絕不打擊**：動作不成立時（表單不合法、權限不足）不引爆，改成左右搖頭與描線倒捲。
 
 ## 4. 擬聲字
 
@@ -77,6 +79,10 @@
 - 落地大一號、彈簧回到原尺寸、待著時微晃、最後縮小離場。
 
 ## 5. 引擎
+
+- **一拍二**（2026-11-30，取自 Aura Clash UI）：`setMotion("twos")` 或 `<html data-anime-motion="twos">` 讓畫布每 1/12 秒才重畫，特效保留自己的時間；彈簧、跟手的東西照常每格算。影格驗收時也更好讀。
+- **斬擊線** `slash(P, ax, ay, bx, by)`：亮面在品牌外框裡的一筆，快速劃過再變細離場；`anime-toast` 的斬斷關閉與 `anime-copy` 共用。
+- 從 scale(0) 彈出的元素（`anime-toast` 的切入），量位置要用 `offsetWidth` 與 `offsetHeight` 加中心點；`getBoundingClientRect` 在縮成 0 時寬高是 0。
 
 - 單一全頁 `position: fixed` 畫布，第一個用到時建立，沒有特效時停迴圈；需要畫在控制項後面的特效用元件內的背景畫布。
 - 一個共用時鐘，所有延遲都走它（不用 `setTimeout`），所以能停住時間一格一格截圖驗收：`node apps/web/scripts/anime-frames.mjs`。

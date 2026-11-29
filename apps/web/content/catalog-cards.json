@@ -18,6 +18,7 @@
     "anime-toast": { "demo": [{ "wait": 400 }, { "sel": "button", "nth": 0, "ms": 500 }, { "wait": 3600 }, { "key": "Escape" }, { "wait": 900 }], "seconds": 7 },
     "anime-tooltip": { "demo": [{ "wait": 400 }, { "hover": "button", "nth": 0, "ms": 500 }, { "wait": 1800 }, { "move": [0.1, 0.95], "ms": 400 }, { "wait": 900 }], "seconds": 6 },
     "anime-loader": { "demo": [{ "wait": 6000 }], "seconds": 6 },
+    "anime-copy": { "demo": [{ "wait": 500 }, { "hover": "button", "nth": 0, "ms": 500 }, { "wait": 500 }, { "sel": "button", "nth": 0, "ms": 300 }, { "wait": 2600 }], "seconds": 6 },
     "anime-preregister": { "demo": [{ "wait": 500 }, { "sel": "label", "nth": 0, "ms": 500 }, { "wait": 700 }, { "sel": "section button", "nth": 0, "ms": 500 }, { "wait": 3600 }], "seconds": 7 },
     "morph-tab-bar": { "crop": [0.5, 0.82, 0.74], "demo": [{ "wait": 7000 }], "seconds": 7 },
     "agent-toasts": { "demo": [{ "wait": 2600 }, { "hover": "section[aria-label] li", "nth": 0, "ms": 500 }, { "wait": 1000 }, { "sel": "section[aria-label] button", "nth": 4, "ms": 500 }, { "wait": 3000 }, { "sel": "section[aria-label] button", "nth": 1, "ms": 500 }, { "wait": 2600 }], "seconds": 11, "crf": 30 },

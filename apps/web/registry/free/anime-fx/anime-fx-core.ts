@@ -68,6 +68,18 @@ let now = 0;
 let last = 0;
 let running = false;
 let paused = false;
+let motion: "smooth" | "twos" = "smooth";
+let held = 0;
+
+/**
+ * "twos" draws every effect on twos, at 12 drawings a second like hand-drawn animation; "smooth" (default) draws every frame.
+ * Only the drawn effects step: springs, thumbs and anything that follows the hand stay smooth. The page can also set
+ * <html data-anime-motion="twos"> before any script runs.
+ */
+export function setMotion(m: "smooth" | "twos") {
+  motion = m;
+}
+const onTwos = () => motion === "twos" || (typeof document !== "undefined" && document.documentElement.dataset.animeMotion === "twos");
 
 export const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -173,7 +185,11 @@ function advance(dt: number) {
   timers = timers.filter((q) => q.at > now);
   for (const q of due) q.f();
   for (const f of frames) f(dt);
-  paint(dt);
+  held += dt;
+  // On twos the effects keep their time but the canvas is redrawn only every 1/12 s
+  if (onTwos() && held < 1 / 12 - 1e-6) return;
+  paint(held);
+  held = 0;
 }
 
 function loop(ms: number) {
@@ -488,4 +504,27 @@ export function splash(P: Palette, x: number, y: number, o: { w?: number; h?: nu
       g.stroke();
     });
   }
+}
+
+/** A slash: one stroke from a to b that draws across fast (lit face inside the brand outline), then thins away. */
+export function slash(P: Palette, ax: number, ay: number, bx: number, by: number, o: { width?: number; life?: number; layer?: Layer | null } = {}) {
+  const { width = 7, life = 0.34, layer } = o;
+  add(
+    life,
+    (g, k) => {
+      const head = out(clamp(k / 0.22));
+      const w = width * (1 - inn(clamp((k - 0.2) / 0.8)));
+      if (w < 0.3) return;
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.lineTo(ax + (bx - ax) * head, ay + (by - ay) * head);
+      g.strokeStyle = P.line;
+      g.lineWidth = w + 3;
+      g.stroke();
+      g.strokeStyle = P.fill;
+      g.lineWidth = w;
+      g.stroke();
+    },
+    layer,
+  );
 }
