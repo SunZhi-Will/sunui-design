@@ -320,6 +320,16 @@ const handler = createMcpHandler(
   },
   {
     serverInfo: { name: "sunui", version: "1.0.0" },
+    // 不開 subscriptions/listen 串流：這台是無狀態伺服器，清單不會變，串流沒有用途，
+    // 卻會被 Claude Code 每次連線打開並撐到 Cloud Run 300 秒逾時，整段都算計費時間
+    // （2026-11 一天浪費約 45,000 秒）。設 0 會直接回 JSON-RPC 錯誤，客戶端照常用工具。
+    maxSubscriptions: 0,
+    // 同理不宣告 listChanged，客戶端就不會來訂閱或重試。
+    capabilities: {
+      tools: { listChanged: false },
+      resources: { listChanged: false },
+      prompts: { listChanged: false },
+    },
     instructions: `SunUI: ${getItems().length} refined animated React + Tailwind blocks, installed with the shadcn CLI. Deepest for stores and campaign pages; also heroes, navigation, charts, theme switches and motion effects for any product page. Workflow: search_blocks, then get_block, then plan_install, then get_design_rules before editing. For icons use search_icons then get_icon instead of drawing new SVG. If the project is not React (Vue, Svelte, SwiftUI, Flutter, React Native), use get_port_prompt instead of plan_install. Free blocks are MIT; Pro blocks need SUNUI_LICENSE_KEY. Never invent block names. Docs: ${siteUrl()}/docs/ai-agents`,
   },
 );
