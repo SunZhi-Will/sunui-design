@@ -691,5 +691,8 @@
   },
   "store-atlas": {
     "av1": true
+  },
+  "route-atlas": {
+    "av1": true
   }
 }
