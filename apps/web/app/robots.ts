@@ -9,7 +9,10 @@ const SEO_CRAWLERS = ["SemrushBot", "AhrefsBot", "MJ12bot", "DotBot", "PetalBot"
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: ["/preview/", "/api/", "/admin", "/go/"] },
+      // /blocks? 擋掉目錄的搜尋與篩選網址（?q=、?series=、?tier=）。區塊頁的「Also called」
+      // 連結會產生無限多個 ?q= 網址，每頁約 230KB：2026-12-01 爬蟲（ClaudeBot 為主）一天抓了
+      // 4,567 個，傳出約 1.1GB，超出 Cloud Run 免費流量。/blocks 本身與 /blocks/<名稱> 照常收錄。
+      { userAgent: "*", allow: "/", disallow: ["/preview/", "/api/", "/admin", "/go/", "/blocks?", "/*?q="] },
       { userAgent: SEO_CRAWLERS, disallow: "/" },
     ],
     sitemap: `${siteUrl()}/sitemap.xml`,
