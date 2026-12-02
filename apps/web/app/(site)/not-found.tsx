@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/locale-link";
 
 import { NotFoundSuggestions } from "@/components/not-found-suggestions";
 import { getI18n } from "@/lib/i18n-server";

@@ -1,13 +1,12 @@
-import Link from "next/link";
+import Link from "@/components/locale-link";
 
 import { FeedbackButton } from "@/components/feedback-button";
 import { getI18n } from "@/lib/i18n-server";
-import { currentUserEmail } from "@/lib/user-auth";
 import { githubUrl } from "@/lib/site";
 
-export async function SiteFooter() {
+/** signedIn 由動態頁面傳入；公開頁面不傳，意見回饋改在瀏覽器端判斷登入狀態。 */
+export async function SiteFooter({ signedIn }: { signedIn?: boolean }) {
   const { m } = await getI18n();
-  const signedIn = Boolean(await currentUserEmail().catch(() => null));
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-subtle sm:px-6">

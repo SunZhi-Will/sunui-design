@@ -1,7 +1,7 @@
 "use client";
 
 import { useInView, useReducedMotion } from "framer-motion";
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { AnimatedNumber } from "@/registry/free/animated-number/animated-number";

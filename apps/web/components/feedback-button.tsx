@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { useSignedInInitial } from "@/components/signed-in";
 import type { Messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,10 @@ const FIELD =
   "w-full rounded-md bg-bg px-3 text-[15px] text-fg shadow-e1 outline-none transition-shadow placeholder:text-subtle/60 focus:shadow-[0_0_0_1px_var(--color-fg)]";
 
 /** 頁尾的「回報問題」：原生 dialog，送到 /api/feedback。登入的人不用填 email。 */
-export function FeedbackButton({ t, signedIn, className }: { t: Labels; signedIn: boolean; className?: string }) {
+// signedIn 沒給（公開頁面是靜態快取的）時改看瀏覽器的登入提示
+export function FeedbackButton({ t, signedIn: known, className }: { t: Labels; signedIn?: boolean; className?: string }) {
+  const hint = useSignedInInitial();
+  const signedIn = known ?? Boolean(hint);
   const dialog = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   const [kind, setKind] = useState<Kind>("bug");

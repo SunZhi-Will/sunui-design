@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { Messages } from "@/lib/messages";

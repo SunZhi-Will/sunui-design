@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { useEffect, useState } from "react";
 
 import { AnimatedAmount, DrawCheck, LiveFrame, Spotlight } from "@/components/pricing/motion-bits";

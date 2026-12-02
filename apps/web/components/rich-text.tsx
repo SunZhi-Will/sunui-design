@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { Fragment } from "react";
 
 // 把字典字串裡的 `code` 與 [文字](連結) 轉成元素，其餘維持純文字

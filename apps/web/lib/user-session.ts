@@ -9,6 +9,9 @@
 
 export const USER_COOKIE = "sunui_user";
 export const CODE_COOKIE = "sunui_login_code";
+// 給瀏覽器讀的登入提示（不是憑證）：值只有信箱首字。公開頁面是靜態快取的，伺服器不知道誰登入了，
+// 頁首的帳號鈕、頁尾意見回饋、收藏同步改在瀏覽器端看這個 cookie。真正的權限檢查仍然驗 USER_COOKIE。
+export const USER_HINT_COOKIE = "sunui_signed_in";
 export const USER_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const CODE_TTL_SECONDS = 10 * 60;
 

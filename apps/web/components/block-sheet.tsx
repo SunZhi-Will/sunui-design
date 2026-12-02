@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -12,6 +12,7 @@ import type { Messages } from "@/lib/messages";
 import { DURATION, EASE_SITE } from "@/lib/motion";
 import { sendTrack } from "@/lib/track-client";
 import { cn } from "@/lib/utils";
+import { useLocalizeHref } from "@/components/locale-link";
 
 export type BlockSheetItem = {
   name: string;
@@ -49,6 +50,7 @@ export function BlockSheet({
   viewportLabels: Messages["preview"];
 }) {
   const router = useRouter();
+  const localize = useLocalizeHref();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -70,7 +72,7 @@ export function BlockSheet({
       window.setTimeout(() => {
         if (window.location.pathname !== sheetPath) return;
         if (tries > 1) back(tries - 1);
-        else router.replace("/", { scroll: false });
+        else router.replace(localize("/"), { scroll: false });
       }, 400);
     };
     back(3);

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { redirect } from "next/navigation";
 
 import { signAccountToken, verifyAccountToken } from "@/lib/account";

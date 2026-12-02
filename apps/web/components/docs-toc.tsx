@@ -1,9 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { usePublicPathname } from "@/components/locale-link";
 
 type Heading = { id: string; text: string };
 
@@ -12,7 +12,7 @@ type Heading = { id: string; text: string };
  * 標題沒有 id 的話在這裡補上（依出現順序）。少於兩個標題就不顯示。只在 xl 以上出現，寬螢幕右半邊原本是空的。
  */
 export function DocsToc({ label }: { label: string }) {
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [active, setActive] = useState<string | null>(null);
 

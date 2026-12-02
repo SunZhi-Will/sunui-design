@@ -6,7 +6,7 @@ import {
   motion,
   useReducedMotion,
 } from "framer-motion";
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import {
   useEffect,
   useRef,

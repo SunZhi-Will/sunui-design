@@ -6,8 +6,9 @@ SunUI is a shadcn registry of refined animated React + Tailwind blocks. Position
 
 | Path | What |
 |---|---|
-| `apps/web/app/(site)/page.tsx`, `apps/web/components/home/` | Home page (remade 2026-11-19): a narrative page, not the catalog. Hero specimens are site components, not registry blocks. Rules: `apps/web/SITE-MOTION.md` section 6 |
-| `apps/web/app/(site)/blocks/page.tsx` | Full catalog with search and filters (moved off the home page 2026-11-19) |
+| `apps/web/app/(public)/[locale]/page.tsx`, `apps/web/components/home/` | Home page (remade 2026-11-19): a narrative page, not the catalog. Hero specimens are site components, not registry blocks. Rules: `apps/web/SITE-MOTION.md` section 6 |
+| `apps/web/app/(public)/[locale]/blocks/page.tsx` | Full catalog with search and filters (moved off the home page 2026-11-19) |
+| `apps/web/app/(public)/[locale]/`, `lib/locale-path.ts`, `components/locale-link.tsx` | Public pages (home, catalog, block pages, docs, icons, pricing, license), static and cached by Cloudflare (2026-12-02). Language is in the URL: English has no prefix (`/blocks`, rewritten to `/en/...` in `next.config.ts`), others use `/zh-TW/`, `/zh-CN/`, `/ja/`. Never read cookies or headers here: call `initLocale(params)` at the top of every page, layout and `generateMetadata`, import `Link` from `@/components/locale-link`, and show login state in the browser (`components/signed-in.tsx`). Account, checkout and login stay in `app/(site)` (dynamic). Plan: `reports/全站改可快取免費部署規劃-2026-11-28.md` |
 | `apps/web/registry/free/<name>/` | Free block source (`<name>.tsx`) and `demo.tsx` |
 | `apps/web/registry/pro/` | Pro blocks. A separate private git repo, gitignored here. May be missing; the build must still work |
 | `apps/web/registry.json` | Free registry manifest (shadcn format + `meta`: tier, series, interaction, usage) |

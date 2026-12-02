@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/locale-link";
 
 import { cn } from "@/lib/utils";
 
 import type { Messages } from "@/lib/messages";
+import { usePublicPathname } from "@/components/locale-link";
 
 const docsPages = [
   { href: "/docs", key: "intro" },
@@ -17,7 +17,7 @@ const docsPages = [
 ] as const;
 
 export function DocsNav({ labels }: { labels: Messages["docsNav"] }) {
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   return (
     <nav aria-label={labels.label} className="text-sm">
       <ul className="flex gap-1 overflow-x-auto md:grid md:gap-0.5">

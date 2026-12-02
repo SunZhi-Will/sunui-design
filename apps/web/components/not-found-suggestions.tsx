@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/locale-link";
 
 import type { Tier } from "@/lib/registry";
 import { cn } from "@/lib/utils";
+import { usePublicPathname } from "@/components/locale-link";
 
 export type SuggestItem = { name: string; title: string; tier: Tier; aliases: string[] };
 
@@ -41,7 +41,7 @@ export function NotFoundSuggestions({
   items: SuggestItem[];
   labels: { tried: string; suggest: string; tier: Record<Tier, string> };
 }) {
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const hits = rank(pathname, items);
 
   return (

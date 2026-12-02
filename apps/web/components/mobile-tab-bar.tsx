@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/locale-link";
 import type { ReactNode } from "react";
+import { usePublicPathname } from "@/components/locale-link";
 
 type Labels = { home: string; blocks: string; icons: string; docs: string; pricing: string };
 type Tab = { href: string; label: string; icon: ReactNode; match: (path: string) => boolean };
@@ -16,7 +16,7 @@ const HIDDEN_ON = ["/checkout"];
  * sm 以上隱藏，桌機用頁首的導覽。後面跟一塊同高的留白，頁尾最後一行才不會被蓋住。
  */
 export function MobileTabBar({ labels }: { labels: Labels }) {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePublicPathname() ?? "/";
   if (HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   const tabs: Tab[] = [

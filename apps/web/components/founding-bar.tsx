@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/locale-link";
 
 import { FoundingBarDismiss } from "@/components/founding-bar-dismiss";
 import { format } from "@/lib/i18n";

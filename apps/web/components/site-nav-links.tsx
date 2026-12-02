@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/locale-link";
+import { usePublicPathname } from "@/components/locale-link";
 
 type Item = { href: string; label: string; match: (path: string) => boolean };
 
 /** 桌機頁首主導覽：依目前路徑標示 aria-current，並給連結一致的 hover 與鍵盤焦點樣式。
  * 「價格」由旁邊的「取得 Pro」按鈕代表；手機不顯示這一列，改用底部的 MobileTabBar。 */
 export function SiteNavLinks({ labels }: { labels: { blocks: string; icons: string; docs: string } }) {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePublicPathname() ?? "/";
   const items: Item[] = [
     { href: "/blocks", label: labels.blocks, match: (p) => p.startsWith("/blocks") },
     { href: "/icons", label: labels.icons, match: (p) => p.startsWith("/icons") },

@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePublicPathname } from "@/components/locale-link";
+
 
 /**
  * 在指定路徑底下不顯示 children。
@@ -8,7 +9,7 @@ import { usePathname } from "next/navigation";
  * 見 reports/購買流程 UIUX 分析-2026-11-15.md 第 2、3 項。
  */
 export function HideOnPaths({ prefixes, children }: { prefixes: string[]; children: React.ReactNode }) {
-  const pathname = usePathname() ?? "";
+  const pathname = usePublicPathname() ?? "";
   if (prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
   return children;
 }

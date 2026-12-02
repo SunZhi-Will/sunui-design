@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 
 import { clientIpFrom } from "@/lib/client-ip";
 import { pipeline, sha256 } from "@/lib/redis";
-import { USER_COOKIE, USER_SESSION_TTL_SECONDS, createUserSession, userSecret, verifyUserSession } from "@/lib/user-session";
+import { USER_COOKIE, USER_HINT_COOKIE, USER_SESSION_TTL_SECONDS, createUserSession, userSecret, verifyUserSession } from "@/lib/user-session";
 
 /** 目前登入的 email（server component、server action 用）。沒登入回 null。 */
 export async function currentUserEmail() {
@@ -16,11 +16,21 @@ const cookieBase = { httpOnly: true, secure: process.env.NODE_ENV === "productio
 export async function startUserSession(email: string) {
   const secret = userSecret();
   if (!secret) throw new Error("SUNUI_ADMIN_TOKEN is not set");
-  (await cookies()).set(USER_COOKIE, await createUserSession(email, secret), { ...cookieBase, maxAge: USER_SESSION_TTL_SECONDS });
+  const jar = await cookies();
+  jar.set(USER_COOKIE, await createUserSession(email, secret), { ...cookieBase, maxAge: USER_SESSION_TTL_SECONDS });
+  jar.set(USER_HINT_COOKIE, userInitial(email), { ...cookieBase, httpOnly: false, maxAge: USER_SESSION_TTL_SECONDS });
 }
 
 export async function endUserSession() {
-  (await cookies()).delete({ name: USER_COOKIE, path: "/" });
+  const jar = await cookies();
+  jar.delete({ name: USER_COOKIE, path: "/" });
+  jar.delete({ name: USER_HINT_COOKIE, path: "/" });
+}
+
+/** 頁首帳號鈕顯示的字：信箱首字，非英數字時用 "•"。 */
+export function userInitial(email: string) {
+  const c = email.trim().slice(0, 1).toLowerCase();
+  return /^[a-z0-9]$/.test(c) ? c : "•";
 }
 
 export { cookieBase as userCookieBase };

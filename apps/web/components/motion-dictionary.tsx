@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { useId, useMemo, useState } from "react";
 
 import { MotionDemo } from "@/components/motion-demo";

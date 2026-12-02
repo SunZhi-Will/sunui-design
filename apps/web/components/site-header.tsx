@@ -1,16 +1,16 @@
-import Link from "next/link";
+import Link from "@/components/locale-link";
 
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SiteNavLinks } from "@/components/site-nav-links";
 import { SunMark } from "@/components/sun-mark";
 import { ThemeMenu } from "@/components/theme-menu";
+import { AccountButton } from "@/components/account-button";
 import { getI18n } from "@/lib/i18n-server";
-import { currentUserEmail } from "@/lib/user-auth";
 import { githubUrl } from "@/lib/site";
 
-export async function SiteHeader() {
+/** account 由動態頁面傳入確定的登入狀態；公開頁面不傳，帳號鈕改在瀏覽器端判斷（頁面才能靜態快取）。 */
+export async function SiteHeader({ account }: { account?: { email: string | null } }) {
   const { locale, m } = await getI18n();
-  const email = await currentUserEmail();
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-md backdrop-saturate-150">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
@@ -40,21 +40,7 @@ export async function SiteHeader() {
             </a>
             <LocaleSwitcher locale={locale} label={m.nav.language} />
             <ThemeMenu labels={m.nav} />
-            {/* 帳號：登入後是信箱首字的圓形，沒登入是人像圖示，都連到帳號或登入頁 */}
-            <Link
-              href={email ? "/account" : "/login"}
-              aria-label={email ? m.login.account : m.login.signIn}
-              title={email ? `${m.login.account} (${email})` : m.login.signIn}
-              className="grid size-8 place-items-center rounded-md text-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              {email ? (
-                <span className="grid size-6 place-items-center rounded-full bg-fg text-[12px] leading-none font-semibold text-bg uppercase [text-box:trim-both_cap_alphabetic]">
-                  {email.slice(0, 1)}
-                </span>
-              ) : (
-                <PersonMark />
-              )}
-            </Link>
+            <AccountButton labels={{ account: m.login.account, signIn: m.login.signIn }} server={account} />
             {/* 桌機的「價格」由這顆按鈕代表，導覽裡就不重複 */}
             <Link href="/pricing" className="ml-2 hidden h-8 items-center rounded-md px-3 text-[13px] font-semibold btn-primary sm:inline-flex">
               {m.home.hero.getPro}
@@ -63,15 +49,6 @@ export async function SiteHeader() {
         </div>
       </div>
     </header>
-  );
-}
-
-function PersonMark() {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" aria-hidden="true">
-      <circle cx="8" cy="5.5" r="2.75" />
-      <path d="M2.75 13.75c.75-2.5 2.75-3.75 5.25-3.75s4.5 1.25 5.25 3.75" />
-    </svg>
   );
 }
 

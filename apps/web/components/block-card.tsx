@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/locale-link";
 import { useRouter } from "next/navigation";
 
 import { CardVideo } from "@/components/card-video";
@@ -13,6 +13,7 @@ import { useSaved } from "@/lib/saved";
 import type { SpotKey } from "@/lib/spot";
 import { mediaUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
+import { useLocalizeHref } from "@/components/locale-link";
 
 /** save 有給才顯示書籤，例如「收藏 {title}」 */
 export type BlockCardLabels = { livePreview: string; expand: string; pro: string; save?: string };
@@ -56,6 +57,7 @@ export function BlockCard({
   className?: string;
 }) {
   const router = useRouter();
+  const localize = useLocalizeHref();
   const path = `/blocks/${name}`;
   const href = variant ? `${path}?style=${encodeURIComponent(variant)}` : path;
   const video = variant ? undefined : media[name];
@@ -83,7 +85,7 @@ export function BlockCard({
             poster={poster ? mediaUrl(`/og/blocks/${name}.jpg`) : undefined}
             title={format(labels.livePreview, { title })}
             locale={locale}
-            onExpand={() => router.push(href, { scroll: false })}
+            onExpand={() => router.push(localize(href), { scroll: false })}
           />
         )}
         {tier === "pro" && (

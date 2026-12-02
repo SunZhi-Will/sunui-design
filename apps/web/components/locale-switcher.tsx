@@ -1,16 +1,24 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { LOCALE_COOKIE, localeLabels, locales, type Locale } from "@/lib/i18n";
+import { isPublicPath, splitLocale, switchLocaleHref } from "@/lib/locale-path";
 
 export function LocaleSwitcher({ locale, label }: { locale: Locale; label: string }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "/";
   const [pending, startTransition] = useTransition();
 
   function change(next: Locale) {
+    // cookie 記住選擇：帳號、結帳頁依它顯示語言，英文網址的第一次造訪轉址也依它（app/(public)/[locale]/layout.tsx）
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    if (isPublicPath(splitLocale(pathname).path)) {
+      // 公開頁面的語言在網址上：換到同一頁的另一個語言網址。兩種語言是不同的 root layout 參數，用整頁載入最穩
+      window.location.assign(switchLocaleHref(pathname, next, window.location.search + window.location.hash));
+      return;
+    }
     startTransition(() => router.refresh());
   }
 
