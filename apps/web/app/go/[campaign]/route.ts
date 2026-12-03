@@ -1,5 +1,6 @@
 import { after } from "next/server";
 
+import { isInternalRequest } from "@/lib/admin-session";
 import { findCampaign } from "@/lib/campaigns";
 import { isBot, recordCampaignClick } from "@/lib/events";
 import { siteUrl } from "@/lib/site";
@@ -13,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ camp
   const campaign = findCampaign(code.toLowerCase());
   if (!campaign) return Response.redirect(`${siteUrl()}/`, 302);
 
-  if (!isBot(request.headers.get("user-agent"))) after(() => recordCampaignClick(campaign.code));
+  if (!isBot(request.headers.get("user-agent")) && !isInternalRequest(request)) after(() => recordCampaignClick(campaign.code));
   const target = new URL(campaign.to, siteUrl());
   target.searchParams.set("utm_source", campaign.source);
   target.searchParams.set("utm_campaign", campaign.code);

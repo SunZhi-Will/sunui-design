@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { formatDate, requireAdmin } from "@/lib/admin";
+import { isTestOrder } from "@/lib/admin-data";
 import { couponEligiblePlan, listCoupons, MIN_TOTAL_TWD, type Coupon } from "@/lib/coupons";
 import { listAllOrders, sumByCurrency, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
@@ -42,7 +43,7 @@ export default async function AdminCoupons() {
   const [coupons, orders] = await Promise.all([listCoupons().catch(() => null), listAllOrders().catch(() => null)]);
   // 每個碼帶來的付款訂單（測試訂單不算）
   const byCode = new Map<string, Order[]>();
-  for (const o of orders ?? []) if (o.coupon && !o.test && o.status === "paid") byCode.set(o.coupon, [...(byCode.get(o.coupon) ?? []), o]);
+  for (const o of orders ?? []) if (o.coupon && !isTestOrder(o) && o.status === "paid") byCode.set(o.coupon, [...(byCode.get(o.coupon) ?? []), o]);
 
   return (
     <>

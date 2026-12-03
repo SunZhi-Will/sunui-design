@@ -72,7 +72,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             {[
               ["定價頁瀏覽", events?.funnel.pricingViews ?? "–", "看過價格的次數"],
               ["想裝 Pro 但沒授權", events?.intent.total ?? "–", "用 CLI 安裝 Pro 區塊被擋下（401）"],
-              ["點了結帳", events?.funnel.checkoutClicks ?? "–", "目前未開賣，會導到候補名單"],
+              ["點了結帳", events?.funnel.checkoutClicks ?? "–", "定價頁按下購買，前往結帳頁"],
               ["加入候補名單", freshWaitlist.length, "登入並按下加入"],
             ].map(([label, value, hint]) => (
               <div key={String(label)} className="flex items-baseline justify-between gap-3 border-b border-line pb-2 last:border-0 last:pb-0">

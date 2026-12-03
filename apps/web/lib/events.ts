@@ -4,7 +4,7 @@
 
 import type { Landing, Source } from "./attribution";
 import { isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
-import { dayKey, hashToRecord, lastDays, pipeline, randomHex, RETENTION_SECONDS, sha256, sumRecords, type RedisCommand } from "./redis";
+import { dayKey, hashToRecord, lastDays, pipeline, requesterId, RETENTION_SECONDS, sumRecords, type RedisCommand } from "./redis";
 
 export type FunnelField = "pricing_view" | `checkout_click:${string}`;
 
@@ -114,29 +114,14 @@ export function recordMcp(tool: string, search?: McpSearch, now = new Date()) {
   return run(commands);
 }
 
-// 不重複訪客：每日一組隨機 salt（存在 Redis，兩天後過期），元素是 sha256(salt + IP + UA) 的前 16 字。
+// 不重複訪客：每日一組隨機 salt（lib/redis.ts 的 requesterId），元素是 sha256(salt + IP + UA) 的前 16 字。
 // salt 每天換，所以跨日串不起同一個人；Redis 裡也沒有 IP 或 UA 原文。
-let saltCache: { day: string; salt: string } | null = null;
-
-async function dailySalt(day: string) {
-  if (saltCache?.day === day) return saltCache.salt;
-  const replies = await pipeline([
-    ["SET", `uvsalt:${day}`, randomHex(16), "NX", "EX", 2 * 86_400],
-    ["GET", `uvsalt:${day}`],
-  ]);
-  const salt = replies?.[1]?.result;
-  if (typeof salt !== "string") return null;
-  saltCache = { day, salt };
-  return salt;
-}
-
 /** 造訪時呼叫，算每日不重複訪客（HyperLogLog，每個 key 最多 12 KB）。 */
 export async function recordUniqueVisitor(ip: string, userAgent: string, now = new Date()) {
   try {
     const day = dayKey(now);
-    const salt = await dailySalt(day);
-    if (!salt) return;
-    const id = (await sha256(`${salt}|${ip}|${userAgent}`)).slice(0, 16);
+    const id = await requesterId(day, ip, userAgent);
+    if (!id) return;
     await run([["PFADD", `uv:${day}`, id], ["EXPIRE", `uv:${day}`, RETENTION_SECONDS]]);
   } catch {
     // 統計失敗不影響主流程

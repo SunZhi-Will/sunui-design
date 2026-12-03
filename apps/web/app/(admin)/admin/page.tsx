@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/admin";
-import { licenseOverview, renewalPipeline } from "@/lib/admin-data";
+import { isTestOrder, licenseOverview, ownerEmails as readOwnerEmails, renewalPipeline } from "@/lib/admin-data";
 import { eventStats } from "@/lib/events";
 import { openFeedbackCount } from "@/lib/feedback";
 import { installStats } from "@/lib/installs";
@@ -112,12 +112,13 @@ export default async function AdminOverview({
       openFeedbackCount().catch(() => null),
     ]);
   // 你自己的帳號不算
-  const ownerEmails = new Set((process.env.SUNUI_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+  const ownerEmails = readOwnerEmails();
   const people = (userList ?? []).filter((u) => !ownerEmails.has(u.email.toLowerCase()));
   const waitlisted = people.filter((u) => u.waitlistPosition !== null);
   const userSince = Date.now() - days * 86_400_000;
 
-  const orders: Order[] = (orderList ?? []).filter((o) => !o.test);
+  // 測試與站長自己的結帳不算
+  const orders: Order[] = (orderList ?? []).filter((o) => !isTestOrder(o, ownerEmails));
   const counted = orders.filter((o) => o.status === "paid");
   // Founding 筆數以 seats:founding 計數器為準（付款加一、退款扣回，也是賣完判斷用的同一個數字）
   const founding =
@@ -143,6 +144,11 @@ export default async function AdminOverview({
         days,
       )
     : null;
+  // 一天抓超過 15 個區塊的請求者（爬蟲、目錄索引、自動測試）不算安裝；12-03 以前沒有請求者資料，只能看原始數字
+  const freeRaw = installs ? installs.perDay.slice(0, days).reduce((s, d) => s + d.raw, 0) : 0;
+  const freeHint = installs?.cleanSince
+    ? `shadcn CLI 與 agent。${installs.cleanSince.slice(5)} 起扣掉整批抓取，原始請求 ${freeRaw}`
+    : "shadcn CLI 與 agent（含整批抓取的原始數字）";
   const pro = events ? split(events.pro.perDay, days) : null;
   const intent = events ? split(events.intent.perDay, days) : null;
   const denied = events ? sumPeriod(events.deniedByDay, days) : {};
@@ -330,7 +336,7 @@ export default async function AdminOverview({
               ? { current: free.current, previous: free.previous }
               : undefined
           }
-          hint="shadcn CLI 與 agent"
+          hint={freeHint}
           trend={free?.series.map((d) => d.value)}
           href="#free-installs"
         />
@@ -416,7 +422,7 @@ export default async function AdminOverview({
           <Section
             id="free-installs"
             title="免費安裝排行"
-            description={`近 ${days * 2} 天前 8 名`}
+            description={`近 ${days * 2} 天前 8 名${installs?.cleanSince ? `。${installs.cleanSince.slice(5)} 起扣掉整批抓取，更早的日子是原始請求數` : "，含整批抓取"}`}
           >
             <BarList
               items={(installs?.top ?? [])

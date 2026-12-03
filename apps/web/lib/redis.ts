@@ -74,3 +74,24 @@ export function hashToStrings(result: unknown) {
 export function randomHex(bytes: number) {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+// 每日一組隨機 salt（存在 Redis，兩天後過期）。同一天同一個 IP + UA 得到同一個代號，隔天就串不起來。
+let saltCache: { day: string; salt: string } | null = null;
+
+async function dailySalt(day: string) {
+  if (saltCache?.day === day) return saltCache.salt;
+  const replies = await pipeline([
+    ["SET", `uvsalt:${day}`, randomHex(16), "NX", "EX", 2 * 86_400],
+    ["GET", `uvsalt:${day}`],
+  ]);
+  const salt = replies?.[1]?.result;
+  if (typeof salt !== "string") return null;
+  saltCache = { day, salt };
+  return salt;
+}
+
+/** 當天的匿名請求者代號（16 個十六進位字），不可逆、不跨日。Redis 沒設定時回 null。 */
+export async function requesterId(day: string, ip: string, userAgent: string) {
+  const salt = await dailySalt(day);
+  return salt ? (await sha256(`${salt}|${ip}|${userAgent}`)).slice(0, 16) : null;
+}

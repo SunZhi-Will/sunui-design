@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { formatDate, maskEmail, requireAdmin } from "@/lib/admin";
-import { RENEWAL_KIND_LABEL, RENEWAL_WINDOWS, renewalPipeline, type RenewalKind } from "@/lib/admin-data";
+import { isTestOrder, ownerEmails, RENEWAL_KIND_LABEL, RENEWAL_WINDOWS, renewalPipeline, type RenewalKind } from "@/lib/admin-data";
 import { SOURCE_LABEL } from "@/lib/attribution";
 import { listAllOrders, listLicenses, orderAmountLabel, sumByCurrency, webhookLog, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
@@ -75,9 +75,12 @@ export default async function AdminOrders() {
   }
 
   const real = orders.filter((o) => !o.test);
-  const paid = real.filter((o) => o.status === "paid");
-  const refunded = real.filter((o) => o.status === "refunded");
-  const finished = real.filter((o) => o.status !== "pending");
+  // 統計數字另外排除站長自己信箱下的單（開賣前後的結帳測試）；待處理的提醒仍看 real
+  const owners = ownerEmails();
+  const counted = orders.filter((o) => !isTestOrder(o, owners));
+  const paid = counted.filter((o) => o.status === "paid");
+  const refunded = counted.filter((o) => o.status === "refunded");
+  const finished = counted.filter((o) => o.status !== "pending");
   const sales = sumByCurrency(paid);
   const attention = real.filter((o) => o.status === "amount_mismatch" || o.status === "disputed");
 
@@ -85,6 +88,9 @@ export default async function AdminOrders() {
   const recent = orders.slice(0, TABLE_LIMIT);
 
   const pipeline = licenses ? renewalPipeline(licenses) : null;
+  // foreign：同一個 SHOPLINE 商店帳號上其他生意的交易，SunUI 照規則忽略。數量多會被誤讀成成交，收起來只留筆數。
+  const ownLog = log.filter((e) => e.result !== "foreign");
+  const foreignCount = log.length - ownLog.length;
   const orphans = real.filter((o) => o.orphan && o.status === "paid");
 
   const byPlan = new Map<Plan, Order[]>();
@@ -98,7 +104,7 @@ export default async function AdminOrders() {
       )}
 
       <KpiGrid>
-        <StatTile label="有效訂單" value={paid.length} hint={`另有 ${real.length - finished.length} 筆未完成付款`} />
+        <StatTile label="有效訂單" value={paid.length} hint={`另有 ${counted.length - finished.length} 筆未完成付款${orders.length - counted.length ? `；${orders.length - counted.length} 筆測試或站長自己的單不算` : ""}`} />
         <StatTile label="銷售額" value={money(sales)} hint="已扣退款，未扣金流手續費；美金未換算" />
         <StatTile
           label="付款完成率"
@@ -173,7 +179,15 @@ export default async function AdminOrders() {
             </code>,
             <span key="p" className="whitespace-nowrap">
               {PLAN_LABEL[o.plan]}
-              {o.test && <span className="ml-1.5 rounded border border-line px-1 text-[10px] text-subtle">測試</span>}
+              {o.test ? (
+                <span className="ml-1.5 rounded border border-line px-1 text-[10px] text-subtle">測試</span>
+              ) : (
+                owners.has(o.email.trim().toLowerCase()) && (
+                  <span className="ml-1.5 rounded border border-line px-1 text-[10px] text-subtle" title="SUNUI_ADMIN_EMAILS 裡的信箱，不算進統計">
+                    站長
+                  </span>
+                )
+              )}
             </span>,
             maskEmail(o.email),
             <span key="a" className="whitespace-nowrap tabular-nums">
@@ -207,10 +221,15 @@ export default async function AdminOrders() {
         </Section>
       )}
 
-      <Section className="mt-4" title="付款通知紀錄" description="SHOPLINE 與 Polar 送來的最近 30 則通知與處理結果，用來對帳與排查。" flush>
+      <Section
+        className="mt-4"
+        title="付款通知紀錄"
+        description={`SHOPLINE 與 Polar 送來的最近 30 則通知與處理結果，用來對帳與排查。${foreignCount ? `另有 ${foreignCount} 則 foreign（同一個 SHOPLINE 商店上其他生意的交易，不是 SunUI 的訂單）已收起。` : ""}`}
+        flush
+      >
         <DataTable
           columns={[{ label: "時間" }, { label: "來源" }, { label: "事件" }, { label: "訂單", hideOnMobile: true }, { label: "結果" }]}
-          rows={log.map((e) => [
+          rows={ownLog.map((e) => [
             <span key="t" className="whitespace-nowrap text-subtle tabular-nums">
               {formatDate(e.at)}
             </span>,

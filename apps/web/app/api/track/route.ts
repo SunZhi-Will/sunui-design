@@ -1,7 +1,9 @@
 import { after } from "next/server";
 
+import { isInternalRequest } from "@/lib/admin-session";
 import { CAMPAIGN_PATTERN, isLanding, isSource } from "@/lib/attribution";
 import { isBlockAction, isBot, normalizeQuery, recordBlock, recordFunnel, recordSearchZero, recordUniqueVisitor, recordVisit } from "@/lib/events";
+import { visitorIpFrom } from "@/lib/client-ip";
 import { clientIp } from "@/lib/license";
 import { getItem } from "@/lib/registry";
 
@@ -20,7 +22,8 @@ export async function POST(request: Request) {
   recent.push(now);
   hits.set(ip, recent);
   const userAgent = request.headers.get("user-agent");
-  if (recent.length > MAX_PER_IP || isBot(userAgent)) return new Response(null, { status: 204 });
+  // 站長自己的瀏覽器（登入過 /admin）不計
+  if (recent.length > MAX_PER_IP || isBot(userAgent) || isInternalRequest(request)) return new Response(null, { status: 204 });
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   if (body.event === "pricing_view") {
@@ -28,7 +31,7 @@ export async function POST(request: Request) {
   } else if (body.event === "visit" && isSource(body.source) && isLanding(body.landing)) {
     const campaign = typeof body.campaign === "string" && CAMPAIGN_PATTERN.test(body.campaign) ? body.campaign : undefined;
     const { source, landing } = body;
-    after(() => Promise.all([recordVisit(source, landing, campaign), recordUniqueVisitor(ip, userAgent ?? "")]));
+    after(() => Promise.all([recordVisit(source, landing, campaign), recordUniqueVisitor(visitorIpFrom(request.headers), userAgent ?? "")]));
   } else if (body.event === "block" && isBlockAction(body.action) && typeof body.block === "string" && getItem(body.block)) {
     const { action, block } = body;
     after(() => recordBlock(action, block));

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { requireAdmin } from "@/lib/admin";
+import { isTestOrder } from "@/lib/admin-data";
 import { AI_SOURCES, isLanding, isSource, LANDING_LABEL, SOURCE_LABEL, type Landing, type Source } from "@/lib/attribution";
 import { campaigns } from "@/lib/campaigns";
 import { listCoupons } from "@/lib/coupons";
@@ -79,7 +80,7 @@ export default async function AdminGrowth({ searchParams }: { searchParams: Prom
 
   // 本期付款，依第一次來源歸類
   const since = Date.now() - days * 86_400_000;
-  const paid = (orderList ?? []).filter((o) => !o.test && o.status === "paid");
+  const paid = (orderList ?? []).filter((o) => !isTestOrder(o) && o.status === "paid");
   const periodPaid = paid.filter((o) => o.paidAt && Date.parse(o.paidAt) >= since);
   const untracked: Order[] = [];
   for (const o of periodPaid) {

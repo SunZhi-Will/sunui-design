@@ -9,6 +9,17 @@ export const RAIL_COOKIE = "sunui_admin_rail";
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const LOGIN_NONCE_COOKIE = "sunui_admin_login";
 export const LOGIN_LINK_TTL_SECONDS = 15 * 60;
+/**
+ * 「這是站長自己的瀏覽器」：登入過 /admin 就由 middleware 掛上，path=/，一年。
+ * 帶著它的造訪、瀏覽、複製、點結帳都不計入統計。只影響統計，不給任何權限，所以不用簽章。
+ */
+export const INTERNAL_COOKIE = "sunui_internal";
+export const INTERNAL_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
+
+/** 請求的 Cookie 標頭裡有沒有 sunui_internal（route handler 用，不必經過 next/headers）。 */
+export function isInternalRequest(request: Request) {
+  return /(?:^|;\s*)sunui_internal=/.test(request.headers.get("cookie") ?? "");
+}
 
 function toBase64Url(bytes: ArrayBuffer) {
   return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

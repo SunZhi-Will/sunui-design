@@ -2,7 +2,7 @@
 
 import { daysBetween } from "./admin";
 import { licenseUsage, type LicenseUsage } from "./events";
-import { licenseExpired, listLicenses, type License } from "./orders";
+import { licenseExpired, listLicenses, type License, type Order } from "./orders";
 import { redisEnabled } from "./redis";
 import { isSubscription } from "./site";
 
@@ -63,4 +63,17 @@ export function renewalPipeline(licenses: License[], now = new Date()) {
     rows[kind][bucket] += 1;
   }
   return { rows, pastDue };
+}
+
+/** SUNUI_ADMIN_EMAILS 裡的信箱（小寫）。 */
+export function ownerEmails() {
+  return new Set((process.env.SUNUI_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+}
+
+/**
+ * 不算進統計的訂單：後台「測試 SHOPLINE 連線」建立的，以及站長自己的信箱下的單（開賣前後的結帳測試）。
+ * 只影響數字；訂單明細照樣列出，並標「測試」或「站長」。
+ */
+export function isTestOrder(order: Pick<Order, "test" | "email">, owners = ownerEmails()) {
+  return Boolean(order.test) || owners.has(order.email.trim().toLowerCase());
 }

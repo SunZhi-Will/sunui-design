@@ -1,5 +1,6 @@
 import { after } from "next/server";
 
+import { isInternalRequest } from "@/lib/admin-session";
 import { isBot, recordFunnel } from "@/lib/events";
 import { anyCheckoutReady } from "@/lib/payments";
 import { isPlan, planOnSale, siteUrl } from "@/lib/site";
@@ -15,6 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ plan
   const open = isPlan(plan) && anyCheckoutReady();
   if (!open) return Response.redirect(`${siteUrl()}/pricing#waitlist`, 302);
 
-  if (!isBot(request.headers.get("user-agent"))) after(() => recordFunnel(`checkout_click:${plan}`));
+  // 站長自己的瀏覽器（登入過 /admin）不計
+  if (!isBot(request.headers.get("user-agent")) && !isInternalRequest(request)) after(() => recordFunnel(`checkout_click:${plan}`));
   return Response.redirect(`${siteUrl()}/checkout/${plan}`, 302);
 }

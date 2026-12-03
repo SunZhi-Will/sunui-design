@@ -94,7 +94,7 @@ export default async function AdminBlocks({ searchParams }: { searchParams: Prom
       {header}
       {errors.length > 0 && <Notice tone="bad">{errors.join("；")}</Notice>}
 
-      <KpiGrid>
+      <KpiGrid cols={5}>
         <StatTile
           label="不重複訪客"
           value={uv ? (uvTotal ?? 0) : "–"}
@@ -103,6 +103,15 @@ export default async function AdminBlocks({ searchParams }: { searchParams: Prom
         />
         <StatTile label="區塊瀏覽" value={usage ? totalViews : "–"} hint="說明頁加上型錄裡打開的預覽面板" />
         <StatTile label="複製" value={usage ? totalCopies : "–"} hint={`安裝指令與 agent 提示詞，占瀏覽 ${pct(totalCopies, totalViews)}`} />
+        <StatTile
+          label="安裝請求者"
+          value={installs?.cleanSince ? installs.installers : "–"}
+          hint={
+            installs?.cleanSince
+              ? `每日不重複加總（${installs.cleanSince.slice(5)} 起）；另有 ${installs.sweepSources} 個整批抓取來源、${installs.sweepRequests} 次請求不算`
+              : "部署後開始記錄：同一天同一個 IP 與 UA 算一個"
+          }
+        />
         <StatTile label="MCP 呼叫" value={usage ? mcpCalls : "–"} hint={`搜尋 ${mcpSearches} 次，其中零結果 ${mcpZeroCount} 次`} />
       </KpiGrid>
 
@@ -110,7 +119,7 @@ export default async function AdminBlocks({ searchParams }: { searchParams: Prom
         <div className="grid gap-4 lg:col-span-2">
           <Section
             title="區塊表現"
-            description="瀏覽＝說明頁＋預覽面板。安裝：免費是 CLI 次數，Pro 是帶授權成功取得原始碼的次數。意圖＝沒帶授權來拿 Pro（401）。"
+            description={`瀏覽＝說明頁＋預覽面板。安裝：免費是 CLI 次數（${installs?.cleanSince ? `${installs.cleanSince.slice(5)} 起扣掉一天抓超過 15 個區塊的整批抓取，更早是原始請求數` : "含整批抓取的原始請求數"}），Pro 是帶授權成功取得原始碼的次數。意圖＝沒帶授權來拿 Pro（401）。`}
             flush
           >
             <DataTable

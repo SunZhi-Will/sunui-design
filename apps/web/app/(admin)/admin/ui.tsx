@@ -112,9 +112,12 @@ export function QueueSection({ items }: { items: QueueItem[] }) {
 /* ---------- KPI ---------- */
 
 /** 數字卡的格線：每張卡獨立，hero 卡佔兩格。 */
-export function KpiGrid({ children, cols = 4 }: { children: React.ReactNode; cols?: 3 | 4 }) {
+export function KpiGrid({ children, cols = 4 }: { children: React.ReactNode; cols?: 3 | 4 | 5 }) {
   return (
-    <section aria-label="重點數字" className={cn("mb-8 grid gap-3 sm:grid-cols-2", cols === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
+    <section
+      aria-label="重點數字"
+      className={cn("mb-8 grid gap-3 sm:grid-cols-2", cols === 5 ? "lg:grid-cols-3 xl:grid-cols-5" : cols === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}
+    >
       {children}
     </section>
   );
