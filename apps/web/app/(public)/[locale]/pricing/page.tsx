@@ -11,7 +11,7 @@ import { WaitlistForm } from "@/components/waitlist-form";
 import { checkoutCopy } from "@/lib/checkout-copy";
 import { getI18n } from "@/lib/i18n-server";
 import { intlLocale } from "@/lib/messages";
-import { foundingSold } from "@/lib/orders";
+import { foundingSoldCached } from "@/lib/orders";
 import { anyCheckoutReady, paymentOptions } from "@/lib/payments";
 import { getItems } from "@/lib/registry";
 import { seriesOf } from "@/lib/series";
@@ -50,12 +50,16 @@ export default async function PricingPage({ params }: { params: LocaleParams }) 
     timeZone: "Asia/Taipei",
   });
   const state = foundingState();
-  // 金流設定好並開賣（SUNUI_SALES_OPEN）才開放結帳；否則按鈕導到 waitlist
-  const canBuy = anyCheckoutReady();
+  // 金流設定好並開賣（SUNUI_SALES_OPEN）才開放結帳；否則按鈕導到 waitlist。
+  // 這頁在 Docker 建置時先產生一次，那時沒有金流金鑰：建置時一律當作開賣，按鈕連到 /go/checkout/*，
+  // 那支路由在執行時才檢查，沒開賣就導回 #waitlist。執行時重新產生（revalidate）才用真的設定。
+  // 2026-12-02 到 12-05 正式站定價頁因此卡在建置時的候補名單版，整頁沒有購買按鈕。
+  const building = process.env.NEXT_PHASE === "phase-production-build";
+  const canBuy = building || anyCheckoutReady();
   const pay = paymentOptions();
   // 訂閱要能綁卡自動扣款：新台幣要有 SHOPLINE_CLIENT_KEY（內嵌式 SDK），美金要有 Polar
-  const canSubscribe = (pay.twd && shoplineRecurringReady()) || pay.usd;
-  const canSubscribeTeam = (pay.twd && shoplineRecurringReady()) || paymentOptions("teamYearly").usd;
+  const canSubscribe = building || (pay.twd && shoplineRecurringReady()) || pay.usd;
+  const canSubscribeTeam = building || (pay.twd && shoplineRecurringReady()) || paymentOptions("teamYearly").usd;
   const proCount = getItems("pro").length;
   const freeItems = getItems("free");
   const motionCount = freeItems.filter((item) => seriesOf(item) === "motion").length;
@@ -173,7 +177,8 @@ export default async function PricingPage({ params }: { params: LocaleParams }) 
   ];
 
   // 已售席次：賣出 10 席以上才顯示剩幾席，0 席的進度條只會讓人卻步
-  const sold = state === "open" ? await foundingSold().catch(() => 0) : 0;
+  // 用可快取的讀法：不快取（no-store）的 fetch 會讓靜態頁在執行時重新產生失敗
+  const sold = state === "open" ? await foundingSoldCached().catch(() => 0) : 0;
   const seatsLeft = Math.max(0, foundingWindow.seats - sold);
 
   // Founding 開賣中而且還有席位：表格在 Pro 旁邊多一欄，買斷和終身的差別（更新一年 vs 終身）橫著看就懂

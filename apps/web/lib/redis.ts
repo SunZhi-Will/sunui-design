@@ -30,6 +30,24 @@ export async function pipeline(commands: RedisCommand[]): Promise<RedisReply[] |
   return (await response.json()) as RedisReply[];
 }
 
+/**
+ * 讀一個字串 key，可以被 Next.js 快取 revalidate 秒。給靜態頁（ISR）用：pipeline 是 no-store 的 POST，
+ * 靜態頁在執行時重新產生時呼叫它會報 "Page changed from static to dynamic"，重新產生失敗。
+ * 用 Upstash REST 的 GET /get/<key>，未設定時回 null。
+ */
+export async function getCached(key: string, revalidate: number): Promise<unknown> {
+  const config = redisConfig();
+  if (!config) return null;
+  const response = await fetch(`${config.url}/get/${encodeURIComponent(key)}`, {
+    headers: { Authorization: `Bearer ${config.token}` },
+    next: { revalidate },
+  });
+  if (!response.ok) throw new Error(`Redis responded ${response.status}`);
+  const reply = (await response.json()) as RedisReply;
+  if (reply.error) throw new Error(`Redis error: ${reply.error}`);
+  return reply.result ?? null;
+}
+
 /** 統計一律用 UTC 日期，和既有的 installs:* 資料一致。 */
 export function dayKey(date: Date) {
   return date.toISOString().slice(0, 10);

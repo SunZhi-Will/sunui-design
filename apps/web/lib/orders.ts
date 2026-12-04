@@ -30,7 +30,7 @@
 
 import { isSource, type FirstTouch, type Source } from "./attribution";
 import { decryptLicenseKey, displayKey, encryptLicenseKey, generateLicenseKey, hashLicenseKey } from "./license-key";
-import { hashToStrings, pipeline, randomHex, sha256, type RedisCommand } from "./redis";
+import { getCached, hashToStrings, pipeline, randomHex, sha256, type RedisCommand } from "./redis";
 import type { WebhookIds } from "./shopline-core";
 import { ORDER_PATTERN } from "./shopline-core";
 import {
@@ -727,6 +727,11 @@ export async function lookupLicense(key: string) {
 export async function foundingSold() {
   const [r] = await run([["GET", "seats:founding"]]);
   return Math.max(0, Number(r.result) || 0);
+}
+
+/** 同上，但可快取 5 分鐘。給靜態的定價頁用；結帳與後台要即時數字，用 foundingSold。 */
+export async function foundingSoldCached() {
+  return Math.max(0, Number(await getCached("seats:founding", 300)) || 0);
 }
 
 /** 訂單總數（含未付款與測試）。 */
