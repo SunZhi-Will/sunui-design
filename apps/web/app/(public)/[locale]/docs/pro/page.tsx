@@ -5,12 +5,12 @@ import { Command } from "@/components/command";
 import { RichText } from "@/components/rich-text";
 import { getI18n } from "@/lib/i18n-server";
 import { proRegistryConfig } from "@/lib/registry";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: m.docsPro.title, description: m.docsPro.metaDescription };
+  const { locale, m } = await getI18n();
+  return { alternates: localeAlternates(locale, "/docs/pro"), title: m.docsPro.title, description: m.docsPro.metaDescription };
 }
 
 export default async function ProDocsPage({ params }: { params: LocaleParams }) {

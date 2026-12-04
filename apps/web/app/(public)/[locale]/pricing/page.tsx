@@ -18,7 +18,7 @@ import { seriesOf } from "@/lib/series";
 import { shoplineRecurringReady } from "@/lib/shopline";
 import { foundingState, foundingWindow, planPrice, prices, pricesTwd } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 /**
  * 價格頁的金額色調。2026-11-22 色系統一：網站鈷藍由深到淺（同一個色相），省下的錢用統一的成功綠。
@@ -29,8 +29,8 @@ const PRICE_TONE =
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: m.pricing.metaTitle, description: m.pricing.metaDescription };
+  const { locale, m } = await getI18n();
+  return { alternates: localeAlternates(locale, "/pricing"), title: m.pricing.metaTitle, description: m.pricing.metaDescription };
 }
 
 // Founding member 的開賣狀態依日期變化，每小時重新產生

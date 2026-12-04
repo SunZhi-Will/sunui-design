@@ -9,13 +9,13 @@ import { motionLibName } from "@/lib/motion-lib";
 import { getItem } from "@/lib/registry";
 import { localizeItem } from "@/lib/registry-i18n";
 import { siteUrl } from "@/lib/site";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
   const { locale } = await getI18n();
   const t = motionPageCopy[locale];
-  return { title: t.title, description: t.metaDescription };
+  return { alternates: localeAlternates(locale, "/docs/motion"), title: t.title, description: t.metaDescription };
 }
 
 export default async function MotionPage({ params }: { params: LocaleParams }) {

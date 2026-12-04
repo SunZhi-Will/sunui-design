@@ -11,12 +11,12 @@ import { getI18n } from "@/lib/i18n-server";
 import { mediaUrl } from "@/lib/media";
 import { intlLocale, type Messages } from "@/lib/messages";
 import type { RegistryItem } from "@/lib/registry";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: m.docsChangelog.title, description: m.docsChangelog.metaDescription };
+  const { locale, m } = await getI18n();
+  return { alternates: localeAlternates(locale, "/docs/changelog"), title: m.docsChangelog.title, description: m.docsChangelog.metaDescription };
 }
 
 const hasPoster = (name: string) => existsSync(path.join(process.cwd(), "public/og/blocks", `${name}.jpg`));

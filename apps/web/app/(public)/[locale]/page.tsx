@@ -16,7 +16,7 @@ import homeCards from "@/content/home-cards.json";
 import homeCardsMedia from "@/content/cards-media.json";
 import { getI18n } from "@/lib/i18n-server";
 import { format, type Locale } from "@/lib/i18n";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 import { intlLocale } from "@/lib/messages";
 import { anyCheckoutReady } from "@/lib/payments";
 import { getItems, installCommand } from "@/lib/registry";
@@ -37,8 +37,8 @@ const MOTION = ["background-effects", "text-effects", "chart-effects", "button-e
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: { absolute: m.home.metaTitle }, description: m.meta.siteDescription };
+  const { locale, m } = await getI18n();
+  return { alternates: localeAlternates(locale, "/"), title: { absolute: m.home.metaTitle }, description: m.meta.siteDescription };
 }
 
 // 漸層字：一個畫面一處，鈷藍由深到淺（同一個色相，和價格頁一致，見 reports/色系全面優化深度分析-2026-11-22.md），沒有 background-clip 支援時退回實色鈷藍。規則見 DESIGN.md 第 2 節

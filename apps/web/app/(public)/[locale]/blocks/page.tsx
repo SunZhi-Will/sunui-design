@@ -4,12 +4,12 @@ import { Catalog } from "@/components/catalog";
 import { buildCatalogItems } from "@/lib/catalog-items";
 import { getI18n } from "@/lib/i18n-server";
 import { getItems } from "@/lib/registry";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: m.nav.blocks, description: m.home.sections.catalog.body, alternates: { canonical: "/blocks" } };
+  const { locale, m } = await getI18n();
+  return { title: m.nav.blocks, description: m.home.sections.catalog.body, alternates: localeAlternates(locale, "/blocks") };
 }
 
 /** 完整型錄：搜尋、篩選、合輯、收藏。2026-11-19 從首頁搬來，首頁只留九張精選。 */

@@ -14,7 +14,7 @@ import { portFetchCommand, portLevel, portPlatformLabels, portPlatforms } from "
 import { agentPrompt } from "@/lib/agent/prompt";
 import { propsSignature } from "@/lib/agent/props";
 import { getI18n } from "@/lib/i18n-server";
-import { initLocale } from "@/lib/locale-params";
+import { initLocale, localeAlternates } from "@/lib/locale-params";
 import type { Locale } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
 import { fileLang, getItem, getItems, installCommand, isInteraction, proRegistryConfig, readRegistryFile, usesSpot } from "@/lib/registry";
@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: m.block.metaTitle(item.title),
     description: item.description,
+    alternates: localeAlternates(locale, `/blocks/${item.name}`),
     // 分享預覽用 block 自己的標題與描述；圖片來自同層的 opengraph-image
     openGraph: { siteName: "SunUI", type: "website", title: item.title, description: item.description },
     twitter: { card: "summary_large_image", title: item.title, description: item.description },

@@ -3,12 +3,12 @@ import Link from "@/components/locale-link";
 
 import { getI18n } from "@/lib/i18n-server";
 import { getItems } from "@/lib/registry";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: m.docsIntro.title, description: m.docsIntro.metaDescription };
+  const { locale, m } = await getI18n();
+  return { alternates: localeAlternates(locale, "/docs"), title: m.docsIntro.title, description: m.docsIntro.metaDescription };
 }
 
 export default async function DocsIntroPage({ params }: { params: LocaleParams }) {

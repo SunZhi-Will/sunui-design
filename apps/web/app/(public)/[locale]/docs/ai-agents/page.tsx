@@ -5,12 +5,12 @@ import { Command } from "@/components/command";
 import { RichText } from "@/components/rich-text";
 import { getI18n } from "@/lib/i18n-server";
 import { siteUrl } from "@/lib/site";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: m.docsAgents.title, description: m.docsAgents.metaDescription };
+  const { locale, m } = await getI18n();
+  return { alternates: localeAlternates(locale, "/docs/ai-agents"), title: m.docsAgents.title, description: m.docsAgents.metaDescription };
 }
 
 export default async function AiAgentsPage({ params }: { params: LocaleParams }) {

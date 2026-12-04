@@ -9,12 +9,12 @@ import { getI18n } from "@/lib/i18n-server";
 import { proIconInstall, proIconSets } from "@/lib/pro-icons";
 import { siteUrl } from "@/lib/site";
 import { Icon } from "@/registry/icons/sunui-icons";
-import { initLocale, type LocaleParams } from "@/lib/locale-params";
+import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
-  const { m } = await getI18n();
-  return { title: m.icons.metaTitle, description: m.icons.metaDescription };
+  const { locale, m } = await getI18n();
+  return { alternates: localeAlternates(locale, "/icons"), title: m.icons.metaTitle, description: m.icons.metaDescription };
 }
 
 // 規則卡片的圖示，順序對應字典裡的 icons.rules
