@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ADMIN_COOKIE, verifySession } from "./admin-session";
 
@@ -24,9 +24,13 @@ export async function isAdmin() {
   return verifySession(store.get(ADMIN_COOKIE)?.value, token);
 }
 
-/** 每個 admin 頁面開頭呼叫。未登入回 404，不透露後台存在。 */
+/**
+ * 每個 admin 頁面開頭呼叫。未登入導向登入頁（2026-12-04 作者決定：登入過期時直接回 404 會以為後台壞了）。
+ * 沒設定 SUNUI_ADMIN_TOKEN 時仍回 404，整個後台不存在。
+ */
 export async function requireAdmin() {
-  if (!(await isAdmin())) notFound();
+  if (!adminToken()) notFound();
+  if (!(await isAdmin())) redirect("/admin/login");
 }
 
 /** 只顯示 email 的第一個字與網域，避免截圖外流。 */

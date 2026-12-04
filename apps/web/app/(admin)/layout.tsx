@@ -87,7 +87,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </div>
           </div>
         ) : (
-          // 未登入只會看到登入頁（自帶全版面版型）或 404
+          // 未登入只會看到登入頁（自帶全版面版型）；其他頁面由 requireAdmin 導向登入頁
           children
         )}
       </body>
