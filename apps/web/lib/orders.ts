@@ -30,6 +30,7 @@
 
 import { isSource, type FirstTouch, type Source } from "./attribution";
 import { decryptLicenseKey, displayKey, encryptLicenseKey, generateLicenseKey, hashLicenseKey } from "./license-key";
+import { getUser } from "./users";
 import { getCached, hashToStrings, pipeline, randomHex, sha256, type RedisCommand } from "./redis";
 import type { WebhookIds } from "./shopline-core";
 import { ORDER_PATTERN } from "./shopline-core";
@@ -305,6 +306,8 @@ export async function createOrder(
   } = {},
 ) {
   const provider = options.provider ?? "shopline";
+  // 沒填名字：自動用這個 email 帳號上的名字（Google 登入時存的）。讀不到就算了，不擋結帳
+  const name = cleanName(options.name) ?? (options.test ? undefined : cleanName(await getUser(email.trim().toLowerCase()).then((u) => u.name).catch(() => "")));
   const order: Order = {
     id: `SU${randomHex(11)}`,
     plan,
@@ -313,7 +316,7 @@ export async function createOrder(
     amountTwd: provider === "polar" ? 0 : pricesTwd[plan] - (options.coupon?.discountTwd ?? 0),
     ...(provider === "polar" ? { amountUsd: prices[plan] } : {}),
     email: email.trim().toLowerCase(),
-    ...(cleanName(options.name) ? { name: cleanName(options.name) } : {}),
+    ...(name ? { name } : {}),
     status: "pending",
     createdAt: new Date().toISOString(),
     viewToken: randomHex(16),

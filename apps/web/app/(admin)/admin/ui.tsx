@@ -469,13 +469,35 @@ export function pct(part: number, whole: number) {
   return whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–";
 }
 
-/** 客戶欄：有名字時名字在上、email 在下；email 完整顯示，可以直接複製去回信。 */
+/** 沒有名字時從 email 推一個稱呼：tkgoh228@gmail.com → Tkgoh，mary.chen+shop@x.com → Mary Chen。 */
+export function nameFromEmail(email: string) {
+  const local = email.split("@")[0]?.split("+")[0] ?? "";
+  const words = local
+    .replace(/\d+/g, " ")
+    .split(/[._\-\s]+/)
+    .filter((w) => w.length > 1);
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+}
+
+/**
+ * 客戶欄：名字在上、email 在下；email 完整顯示，可以直接複製去回信。
+ * 沒有真的名字（沒用 Google 登入、結帳也沒填）時，從 email 推一個灰色的稱呼，滑過去標明是推測的。
+ */
 export function Customer({ email, name }: { email: string | null | undefined; name?: string | null }) {
   if (!email) return <span className="text-subtle">(無 email)</span>;
+  const guess = name ? "" : nameFromEmail(email);
   return (
     <span className="block min-w-0">
-      {name && <span className="block truncate font-medium">{name}</span>}
-      <span className={cn("block truncate select-all", name && "text-xs text-subtle")}>{email}</span>
+      {name ? (
+        <span className="block truncate font-medium">{name}</span>
+      ) : (
+        guess && (
+          <span className="block truncate text-subtle italic" title="從 email 推測，不是本人填的">
+            {guess}
+          </span>
+        )
+      )}
+      <span className={cn("block truncate select-all", (name || guess) && "text-xs text-subtle")}>{email}</span>
     </span>
   );
 }
