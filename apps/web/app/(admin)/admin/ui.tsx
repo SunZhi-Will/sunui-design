@@ -6,12 +6,14 @@ import Link from "next/link";
 
 import { polarConfigured } from "@/lib/polar";
 import { redisEnabled } from "@/lib/redis";
-import { shoplineConfigured } from "@/lib/site";
+import { shoplineConfigured, type Plan } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { Icon, type IconName } from "./icons";
 
 export const NUM = "text-right tabular-nums whitespace-nowrap";
+
+export const PLAN_LABEL: Record<Plan, string> = { founding: "Founding", pro: "Pro", team: "Team", monthly: "月訂", yearly: "年訂", teamYearly: "Team 年訂", proUpdate: "Pro 更新續購", teamUpdate: "Team 更新續購" };
 
 /* ---------- 頁首與期間切換 ---------- */
 

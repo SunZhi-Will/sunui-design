@@ -44,12 +44,6 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
   const ok = overview.ok ? overview : null;
   const now = new Date().toISOString();
 
-  // Pro block：授權安裝對照 401（沒買但想裝）
-  const names = new Set([...Object.keys(events?.pro.byBlock ?? {}), ...Object.keys(events?.intent.byBlock ?? {})]);
-  const blocks = [...names]
-    .map((name) => ({ name, installs: events?.pro.byBlock[name] ?? 0, intent: events?.intent.byBlock[name] ?? 0 }))
-    .sort((a, b) => b.intent + b.installs - (a.intent + a.installs));
-
   // 移植指南：鍵是 <platform>:<tier>:<block>
   const ports = Object.entries(events?.port.byKey ?? {})
     .map(([key, count]) => {
@@ -96,27 +90,6 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
             daysBetween(k.createdAt, now),
           ])}
           empty={{ title: "沒有沉睡授權", description: "每位買家都已經裝過至少一個 Pro block。", icon: "check" }}
-        />
-      </Section>
-
-      <Section
-        className="mt-4"
-        id="pro-blocks"
-        title="Pro 區塊"
-        description={`近 ${days} 天。意圖 = 沒帶授權碼想安裝的次數；意圖高、安裝低代表有興趣但被價格或說明擋住。`}
-        flush
-      >
-        <DataTable
-          columns={[{ label: "Block" }, { label: "授權安裝", num: true }, { label: "意圖（401）", num: true }, { label: "意圖佔比", num: true, hideOnMobile: true }]}
-          rows={blocks.map((b) => [
-            <code key="n" className="font-mono text-xs">
-              {b.name}
-            </code>,
-            b.installs,
-            b.intent,
-            pct(b.intent, b.intent + b.installs),
-          ])}
-          empty={{ title: "還沒有 Pro 安裝紀錄", icon: "block" }}
         />
       </Section>
 

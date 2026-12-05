@@ -15,9 +15,7 @@ import { listUsers } from "@/lib/users";
 
 import { DailyChart } from "./daily-chart";
 import {
-  BarList,
   DataTable,
-  Funnel,
   KpiGrid,
   Notice,
   PageHeader,
@@ -126,7 +124,6 @@ export default async function AdminOverview({
   const sales = sumByCurrency(counted);
   // 本期建立的結帳與成功付款（SunUI 自己的訂單，結帳頁送出 email 才會建立）
   const since = Date.now() - days * 86_400_000;
-  const periodOrders = orders.filter((o) => Date.parse(o.createdAt) >= since);
   const periodPaid = counted.filter(
     (o) => o.paidAt && Date.parse(o.paidAt) >= since,
   );
@@ -153,11 +150,6 @@ export default async function AdminOverview({
   const intent = events ? split(events.intent.perDay, days) : null;
   const denied = events ? sumPeriod(events.deniedByDay, days) : {};
   const funnel = events ? sumPeriod(events.funnel.byDay, days) : null;
-  const checkoutClicks = funnel
-    ? Object.entries(funnel)
-        .filter(([k]) => k.startsWith("checkout_click:"))
-        .reduce((s, [, v]) => s + v, 0)
-    : undefined;
 
   const now = new Date();
   const daysLeft = Math.max(
@@ -181,14 +173,14 @@ export default async function AdminOverview({
       label: "待人工退款",
       hint: "付了錢但目標授權已不能延長，到金流後台退款",
       count: orders.filter((o) => o.orphan && o.status === "paid").length,
-      href: "/admin/orders#renewals",
+      href: "/admin/renewals",
       tone: "bad",
     },
     {
       label: "扣款失敗",
       hint: "自動續扣失敗或在寬限期內，必要時寫信提醒換卡",
       count: renewals?.pastDue.length ?? 0,
-      href: "/admin/orders#renewals",
+      href: "/admin/renewals",
     },
     {
       label: "沉睡授權",
@@ -235,7 +227,7 @@ export default async function AdminOverview({
 
       <QueueSection items={queue} />
 
-      <KpiGrid cols={3}>
+      <KpiGrid>
         <StatTile
           label="帳號"
           value={userList ? people.length : "–"}
@@ -253,6 +245,12 @@ export default async function AdminOverview({
           value={openFeedback ?? "–"}
           tone={openFeedback ? "warn" : undefined}
           href="/admin/feedback"
+        />
+        <StatTile
+          label="定價頁到付款"
+          value={funnel && orderList ? pct(periodPaid.length, funnel.pricing_view ?? 0) : "–"}
+          hint={funnel ? `${funnel.pricing_view ?? 0} 次瀏覽，${periodPaid.length} 筆付款` : undefined}
+          href="/admin/funnel"
         />
       </KpiGrid>
 
@@ -317,7 +315,7 @@ export default async function AdminOverview({
           }
           hint="沒帶授權碼想裝 Pro"
           trend={intent?.series.map((d) => d.value)}
-          href="/admin/licenses#pro-blocks"
+          href="/admin/pro-blocks"
         />
         <StatTile
           label="Pro 授權安裝"
@@ -338,105 +336,57 @@ export default async function AdminOverview({
           }
           hint={freeHint}
           trend={free?.series.map((d) => d.value)}
-          href="#free-installs"
+          href="/admin/installs"
         />
       </KpiGrid>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <div className="grid gap-4 lg:col-span-2">
-          <Section
-            title="每日趨勢"
-            description="滑過長條看單日數字，方向鍵也可以逐日移動。"
-          >
-            <DailyChart
-              series={[
-                { key: "free", label: "免費安裝", values: free?.series ?? [] },
-                {
-                  key: "intent",
-                  label: "Pro 意圖",
-                  values: intent?.series ?? [],
-                },
-                { key: "pro", label: "Pro 安裝", values: pro?.series ?? [] },
-              ]}
-            />
-          </Section>
+        <Section
+          className="lg:col-span-2"
+          title="每日趨勢"
+          description="滑過長條看單日數字，方向鍵也可以逐日移動。"
+        >
+          <DailyChart
+            series={[
+              { key: "free", label: "免費安裝", values: free?.series ?? [] },
+              {
+                key: "intent",
+                label: "Pro 意圖",
+                values: intent?.series ?? [],
+              },
+              { key: "pro", label: "Pro 安裝", values: pro?.series ?? [] },
+            ]}
+          />
+        </Section>
 
-          <Section
-            title="授權失敗"
-            description={`近 ${days} 天 Pro registry 回傳的錯誤`}
-            flush
-          >
-            <DataTable
-              columns={[
-                { label: "狀態" },
-                { label: "意思" },
-                { label: "次數", num: true },
-              ]}
-              rows={Object.entries(denied)
-                .sort()
-                .map(([code, count]) => [
-                  <StatusDot
-                    key="s"
-                    tone={
-                      code === "503" ? "bad" : code === "401" ? "idle" : "warn"
-                    }
-                  >
-                    {code}
-                  </StatusDot>,
-                  DENY_LABEL[code] ?? "",
-                  count,
-                ])}
-              empty={{ title: "沒有失敗紀錄", icon: "check" }}
-            />
-          </Section>
-        </div>
-
-        <div className="grid gap-4">
-          <Section
-            id="funnel"
-            title="購買漏斗"
-            description={`近 ${days} 天，全部由本站計數`}
-          >
-            <Funnel
-              steps={[
-                {
-                  label: "定價頁瀏覽",
-                  value: funnel?.pricing_view ?? (funnel ? 0 : undefined),
-                  source: "本站",
-                },
-                { label: "點結帳", value: checkoutClicks, source: "本站" },
-                {
-                  label: "填完 email 前往付款",
-                  value: orderList ? periodOrders.length : undefined,
-                  source: "結帳頁",
-                },
-                {
-                  label: "付款成功",
-                  value: orderList ? periodPaid.length : undefined,
-                  source: "金流通知",
-                },
-              ]}
-            />
-          </Section>
-
-          <Section
-            id="free-installs"
-            title="免費安裝排行"
-            description={`近 ${days * 2} 天前 8 名${installs?.cleanSince ? `。${installs.cleanSince.slice(5)} 起扣掉整批抓取，更早的日子是原始請求數` : "，含整批抓取"}`}
-          >
-            <BarList
-              items={(installs?.top ?? [])
-                .slice(0, 8)
-                .map((b) => ({ label: b.name, value: b.installs }))}
-              empty={{
-                title: "還沒有安裝紀錄",
-                description:
-                  "有人用 shadcn CLI 或 agent 裝免費 block 後會出現在這裡。",
-                icon: "download",
-              }}
-            />
-          </Section>
-        </div>
+        <Section
+          title="授權失敗"
+          description={`近 ${days} 天 Pro registry 回傳的錯誤`}
+          flush
+        >
+          <DataTable
+            columns={[
+              { label: "狀態" },
+              { label: "意思" },
+              { label: "次數", num: true },
+            ]}
+            rows={Object.entries(denied)
+              .sort()
+              .map(([code, count]) => [
+                <StatusDot
+                  key="s"
+                  tone={
+                    code === "503" ? "bad" : code === "401" ? "idle" : "warn"
+                  }
+                >
+                  {code}
+                </StatusDot>,
+                DENY_LABEL[code] ?? "",
+                count,
+              ])}
+            empty={{ title: "沒有失敗紀錄", icon: "check" }}
+          />
+        </Section>
       </div>
     </>
   );

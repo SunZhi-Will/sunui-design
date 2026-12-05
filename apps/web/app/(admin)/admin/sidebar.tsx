@@ -30,7 +30,7 @@ const NAV: NavEntry[] = [
     icon: "spark",
     children: [
       { href: "/admin/growth", label: "流量與宣傳", icon: "globe" },
-      { href: "/admin/growth#campaigns", label: "短網址活動", icon: "arrow" },
+      { href: "/admin/campaigns", label: "短網址活動", icon: "arrow" },
       { href: "/admin/blocks", label: "區塊與搜尋", icon: "block" },
     ],
   },
@@ -49,9 +49,9 @@ const NAV: NavEntry[] = [
     icon: "sales",
     children: [
       { href: "/admin/orders", label: "訂單", icon: "orders" },
-      { href: "/admin/orders#renewals", label: "續約管線", icon: "clock" },
+      { href: "/admin/renewals", label: "續約管線", icon: "clock" },
       { href: "/admin/coupons", label: "優惠碼", icon: "dollar" },
-      { href: "/admin#funnel", label: "購買漏斗", icon: "funnel" },
+      { href: "/admin/funnel", label: "購買漏斗", icon: "funnel" },
     ],
   },
   {
@@ -60,8 +60,8 @@ const NAV: NavEntry[] = [
     icon: "license",
     children: [
       { href: "/admin/licenses", label: "授權使用", icon: "license", badge: (b) => b.dormant },
-      { href: "/admin/licenses#pro-blocks", label: "Pro 區塊", icon: "block" },
-      { href: "/admin#free-installs", label: "免費安裝", icon: "download" },
+      { href: "/admin/pro-blocks", label: "Pro 區塊", icon: "block" },
+      { href: "/admin/installs", label: "免費安裝", icon: "download" },
     ],
   },
 ];
@@ -70,12 +70,11 @@ function isParent(entry: NavEntry): entry is NavParent {
   return "children" in entry;
 }
 
-// 攤平成所有頁面，手機底部分頁用。頁內錨點（#）是同一頁的段落，手機上不另佔一格
-const NAV_ITEMS: NavItem[] = NAV.flatMap((entry) => (isParent(entry) ? entry.children : [entry])).filter((item) => !item.href.includes("#"));
+// 攤平成所有頁面，手機底部分頁用
+const NAV_ITEMS: NavItem[] = NAV.flatMap((entry) => (isParent(entry) ? entry.children : [entry]));
 
 function isActive(pathname: string, href: string) {
-  // 錨點項目（/admin#funnel）只是頁內捷徑，不搶頁面本身的選取狀態
-  return !href.includes("#") && pathname === href;
+  return pathname === href;
 }
 
 export type SourceStatus = { label: string; ok: boolean; detail?: string };
@@ -383,6 +382,11 @@ function SidebarIdentity({
   );
 }
 
+// 手機底部分頁項目多，可以橫向捲動；目前這頁的分頁捲進畫面裡
+function scrollIntoViewOnce(el: HTMLAnchorElement | null) {
+  el?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
 const QUIET_ICON = "flex size-7 shrink-0 items-center justify-center rounded-md text-subtle transition-colors hover:bg-card hover:text-fg";
 
 export function AdminSidebar({
@@ -458,7 +462,7 @@ export function AdminSidebar({
       {/* 手機：底部分頁 */}
       <nav
         aria-label="後台選單"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-[var(--rail)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex snap-x overflow-x-auto overscroll-x-contain border-t border-line bg-[var(--rail)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur [scrollbar-width:none] md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
@@ -468,7 +472,8 @@ export function AdminSidebar({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={cn("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px]", active ? "text-fg" : "text-subtle")}
+              ref={active ? scrollIntoViewOnce : undefined}
+              className={cn("relative flex h-16 min-w-[4.75rem] shrink-0 snap-start flex-col items-center justify-center gap-1 px-1 text-[11px] whitespace-nowrap", active ? "text-fg" : "text-subtle")}
             >
               <Icon name={item.icon} className="size-5" />
               {item.label}

@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { formatDate, requireAdmin } from "@/lib/admin";
-import { customerNames, isTestOrder, ownerEmails, RENEWAL_KIND_LABEL, RENEWAL_WINDOWS, renewalPipeline, type RenewalKind } from "@/lib/admin-data";
+import { customerNames, isTestOrder, ownerEmails } from "@/lib/admin-data";
 import { SOURCE_LABEL } from "@/lib/attribution";
-import { listAllOrders, listLicenses, orderAmountLabel, sumByCurrency, webhookLog, type Order } from "@/lib/orders";
+import { listAllOrders, orderAmountLabel, sumByCurrency, webhookLog, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 import { salesOpen, shoplineConfigured, type Plan } from "@/lib/site";
 
 import { TestConnection } from "./test-connection";
-import { BarList, Customer, DataTable, KpiGrid, Notice, PageHeader, pct, Section, setupItems, SetupRequired, StatTile, StatusDot } from "../ui";
+import { BarList, Customer, DataTable, KpiGrid, Notice, PageHeader, pct, PLAN_LABEL, Section, setupItems, SetupRequired, StatTile, StatusDot } from "../ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "訂單" };
 
-const PLAN_LABEL: Record<Plan, string> = { founding: "Founding", pro: "Pro", team: "Team", monthly: "月訂", yearly: "年訂", teamYearly: "Team 年訂", proUpdate: "Pro 更新續購", teamUpdate: "Team 更新續購" };
 const STATUS: Record<Order["status"], { label: string; tone: "ok" | "warn" | "bad" | "idle" }> = {
   paid: { label: "已付款", tone: "ok" },
   pending: { label: "未完成", tone: "idle" },
@@ -64,7 +64,7 @@ export default async function AdminOrders() {
     );
   }
 
-  const [orders, log, licenses] = await Promise.all([listAllOrders().catch(() => null), webhookLog(30).catch(() => []), listLicenses().catch(() => null)]);
+  const [orders, log] = await Promise.all([listAllOrders().catch(() => null), webhookLog(30).catch(() => [])]);
   if (!orders) {
     return (
       <>
@@ -88,7 +88,6 @@ export default async function AdminOrders() {
   const recent = orders.slice(0, TABLE_LIMIT);
   const names = await customerNames(orders);
 
-  const pipeline = licenses ? renewalPipeline(licenses) : null;
   // foreign：同一個 SHOPLINE 商店帳號上其他生意的交易，SunUI 照規則忽略。數量多會被誤讀成成交，收起來只留筆數。
   const ownLog = log.filter((e) => e.result !== "foreign");
   const foreignCount = log.length - ownLog.length;
@@ -100,6 +99,11 @@ export default async function AdminOrders() {
   return (
     <>
       {header}
+      {orphans.length > 0 && (
+        <Notice tone="bad">
+          有 {orphans.length} 筆付了錢但沒延長到授權，待人工退款，明細在<Link href="/admin/renewals" className="mx-1 underline underline-offset-2">續約管線</Link>。
+        </Notice>
+      )}
       {attention.length > 0 && (
         <Notice tone="bad">有 {attention.length} 筆訂單需要處理（金額不符或爭議中），請到對應的金流後台確認。</Notice>
       )}
@@ -127,33 +131,6 @@ export default async function AdminOrders() {
             .map(([plan, list]) => ({ label: PLAN_LABEL[plan], value: list.length, extra: money(sumByCurrency(list)) }))}
           empty={{ title: "還沒有付款完成的訂單", icon: "orders" }}
         />
-      </Section>
-
-      <Section
-        id="renewals"
-        className="mt-4"
-        title="續約管線"
-        description="有效授權依到期日分組（從現在起算）。Team 只算第 1 席。已取消自動續扣的訂閱，和買斷的更新期結束，是最需要寄信提醒的兩群。"
-        flush
-      >
-        {licenses === null && <div className="px-5 py-3"><Notice tone="bad">讀不到授權資料。</Notice></div>}
-        <DataTable
-          columns={[{ label: "類型" }, ...RENEWAL_WINDOWS.map((w, i) => ({ label: i === 0 ? `${w} 天內` : `${RENEWAL_WINDOWS[i - 1] + 1} 至 ${w} 天`, num: true }))]}
-          rows={pipeline ? (Object.keys(RENEWAL_KIND_LABEL) as RenewalKind[]).map((kind) => [RENEWAL_KIND_LABEL[kind], ...pipeline.rows[kind]]) : []}
-          empty={{ title: "沒有授權資料", icon: "clock" }}
-        />
-        <div className="grid gap-px border-t border-line bg-[var(--line)] sm:grid-cols-2">
-          <div className="bg-[var(--card)] px-5 py-3 text-sm">
-            <StatusDot tone={pipeline?.pastDue.length ? "warn" : "ok"}>扣款失敗或寬限期中：{pipeline?.pastDue.length ?? "–"} 把</StatusDot>
-            {pipeline && pipeline.pastDue.length > 0 && (
-              <p className="mt-1 text-xs text-subtle">{pipeline.pastDue.map((l) => `${names.get(l.email.toLowerCase()) ?? l.email}（${l.email}，失敗 ${l.chargeFails ?? 0} 次）`).join("、")}</p>
-            )}
-          </div>
-          <div className="bg-[var(--card)] px-5 py-3 text-sm">
-            <StatusDot tone={orphans.length ? "bad" : "ok"}>付了錢但沒延長到授權，待人工退款：{orphans.length} 筆</StatusDot>
-            {orphans.length > 0 && <p className="mt-1 font-mono text-xs text-subtle">{orphans.map((o) => o.id).join("、")}</p>}
-          </div>
-        </div>
       </Section>
 
       <Section className="mt-4" title="訂單明細" description={
