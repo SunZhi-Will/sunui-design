@@ -468,3 +468,14 @@ export function Funnel({ steps }: { steps: { label: string; value: number | unde
 export function pct(part: number, whole: number) {
   return whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–";
 }
+
+/** 客戶欄：有名字時名字在上、email 在下；email 完整顯示，可以直接複製去回信。 */
+export function Customer({ email, name }: { email: string | null | undefined; name?: string | null }) {
+  if (!email) return <span className="text-subtle">(無 email)</span>;
+  return (
+    <span className="block min-w-0">
+      {name && <span className="block truncate font-medium">{name}</span>}
+      <span className={cn("block truncate select-all", name && "text-xs text-subtle")}>{email}</span>
+    </span>
+  );
+}

@@ -101,7 +101,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   try {
     // 第一次來源（components/source-beacon.tsx 寫的 cookie），給後台算各管道營收
     const firstTouch = parseSourceCookie((await cookies()).get(SOURCE_COOKIE)?.value);
-    order = await createOrder(plan, email, { provider, bindCard, target, coupon, firstTouch });
+    order = await createOrder(plan, email, { provider, bindCard, target, coupon, firstTouch, name: String(formData.get("name") ?? "") });
   } catch {
     return { error: t.upstream };
   }
@@ -175,7 +175,7 @@ export async function payWithCard(orderId: string, paySession: string): Promise<
   return { nextAction: result.nextAction ?? undefined, done: !result.nextAction && result.status === "SUCCEEDED" };
 }
 
-export type GoogleEmailResult = { email?: string; error?: string };
+export type GoogleEmailResult = { email?: string; name?: string; error?: string };
 
 /**
  * 結帳頁「用 Google 繼續」：驗證 Google 的 ID token，回傳 Google 已驗證過的 email 填進表單。
@@ -189,7 +189,7 @@ export async function googleCheckoutEmail(credential: string): Promise<GoogleEma
   if (await rateLimited(ip, "google")) return { error: checkoutCopy(await getLocale()).errors.rate };
   const profile = await verifyGoogleCredential(credential, clientId);
   if (!profile || profile.email.length > 254) return { error: t.failed };
-  return { email: profile.email };
+  return { email: profile.email, name: profile.name || undefined };
 }
 
 export type CouponPreview = { code?: string; discountTwd?: number; totalTwd?: number; error?: string };

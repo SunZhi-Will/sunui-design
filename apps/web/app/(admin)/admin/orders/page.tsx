@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
-import { formatDate, maskEmail, requireAdmin } from "@/lib/admin";
-import { isTestOrder, ownerEmails, RENEWAL_KIND_LABEL, RENEWAL_WINDOWS, renewalPipeline, type RenewalKind } from "@/lib/admin-data";
+import { formatDate, requireAdmin } from "@/lib/admin";
+import { customerNames, isTestOrder, ownerEmails, RENEWAL_KIND_LABEL, RENEWAL_WINDOWS, renewalPipeline, type RenewalKind } from "@/lib/admin-data";
 import { SOURCE_LABEL } from "@/lib/attribution";
 import { listAllOrders, listLicenses, orderAmountLabel, sumByCurrency, webhookLog, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 import { salesOpen, shoplineConfigured, type Plan } from "@/lib/site";
 
 import { TestConnection } from "./test-connection";
-import { BarList, DataTable, KpiGrid, Notice, PageHeader, pct, Section, setupItems, SetupRequired, StatTile, StatusDot } from "../ui";
+import { BarList, Customer, DataTable, KpiGrid, Notice, PageHeader, pct, Section, setupItems, SetupRequired, StatTile, StatusDot } from "../ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "訂單" };
@@ -86,6 +86,7 @@ export default async function AdminOrders() {
 
   // 統計用全部訂單，明細只列最新的 TABLE_LIMIT 筆
   const recent = orders.slice(0, TABLE_LIMIT);
+  const names = await customerNames(orders);
 
   const pipeline = licenses ? renewalPipeline(licenses) : null;
   // foreign：同一個 SHOPLINE 商店帳號上其他生意的交易，SunUI 照規則忽略。數量多會被誤讀成成交，收起來只留筆數。
@@ -145,7 +146,7 @@ export default async function AdminOrders() {
           <div className="bg-[var(--card)] px-5 py-3 text-sm">
             <StatusDot tone={pipeline?.pastDue.length ? "warn" : "ok"}>扣款失敗或寬限期中：{pipeline?.pastDue.length ?? "–"} 把</StatusDot>
             {pipeline && pipeline.pastDue.length > 0 && (
-              <p className="mt-1 text-xs text-subtle">{pipeline.pastDue.map((l) => `${maskEmail(l.email)}（失敗 ${l.chargeFails ?? 0} 次）`).join("、")}</p>
+              <p className="mt-1 text-xs text-subtle">{pipeline.pastDue.map((l) => `${names.get(l.email.toLowerCase()) ?? l.email}（${l.email}，失敗 ${l.chargeFails ?? 0} 次）`).join("、")}</p>
             )}
           </div>
           <div className="bg-[var(--card)] px-5 py-3 text-sm">
@@ -189,7 +190,7 @@ export default async function AdminOrders() {
                 )
               )}
             </span>,
-            maskEmail(o.email),
+            <Customer key="c" email={o.email} name={o.name ?? names.get(o.email.toLowerCase())} />,
             <span key="a" className="whitespace-nowrap tabular-nums">
               {orderAmountLabel(o)}
               {o.provider === "polar" && <span className="ml-1.5 text-xs text-subtle">Polar</span>}

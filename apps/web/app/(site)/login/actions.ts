@@ -25,7 +25,7 @@ const VERIFY_PER_TICKET = 5;
 export type CodeState = { step: "email" | "code"; email?: string; error?: string; devCode?: string; sentAt?: number };
 
 /** 登入完成後：建立使用者資料，帶 join=1 時順便加入候補名單，再回到原本的頁面。 */
-async function finishLogin(email: string, next: string, join: boolean, profile?: { name?: string; picture?: string }) {
+async function finishLogin(email: string, next: string, join: boolean, profile: { name?: string; picture?: string; via: "google" | "email" }) {
   await startUserSession(email);
   await upsertUser(email, profile).catch((error) => console.error("[login] upsertUser", error));
   // 沒帶 join 也試一次同步：之前寄信名單沒寫成功的人，下次登入時補上
@@ -102,7 +102,7 @@ export async function verifyCode(_prev: CodeState, formData: FormData): Promise<
   const verified = await verifyCodeTicket(ticket, code, userSecret());
   if (!verified) return { step: "code", email, error: t.errors.code };
   jar.delete({ name: CODE_COOKIE, path: "/" });
-  await finishLogin(verified, String(formData.get("next") ?? ""), formData.get("join") === "1");
+  await finishLogin(verified, String(formData.get("next") ?? ""), formData.get("join") === "1", { via: "email" });
   return { step: "code", email };
 }
 
@@ -115,7 +115,7 @@ export async function loginWithGoogle(credential: string, next: string, join: bo
   if (await tooMany("google-ip", await requestIp(), 20, 600)) return t.tooMany;
   const profile = await verifyGoogleCredential(credential, clientId);
   if (!profile) return t.google;
-  await finishLogin(profile.email, next, join, { name: profile.name, picture: profile.picture });
+  await finishLogin(profile.email, next, join, { name: profile.name, picture: profile.picture, via: "google" });
 }
 
 export async function signOut() {

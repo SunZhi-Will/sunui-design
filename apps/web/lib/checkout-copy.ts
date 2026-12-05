@@ -77,6 +77,9 @@ type Copy = {
   billedInTwd: string;
   emailLabel: string;
   emailHint: string;
+  /** 結帳頁選填的名字欄位 */
+  nameLabel: string;
+  nameOptional: string;
   pay: string;
   paying: string;
   /** 結帳頁「用 Google 繼續」：帶入 Google 驗證過的 email */
@@ -272,6 +275,8 @@ const en: Copy = {
   billedInTwd: "Paid in New Taiwan dollars. US$ prices are approximate; your bank converts the amount.",
   emailLabel: "Email",
   emailHint: "Your license key is sent here and shown on the next page.",
+  nameLabel: "Name",
+  nameOptional: "Optional",
   pay: "Continue to payment",
   paying: "Opening payment…",
   google: {
@@ -470,6 +475,8 @@ const zhTW: Copy = {
   billedInTwd: "以新台幣結帳，美金價格僅供參考。",
   emailLabel: "Email",
   emailHint: "授權碼會寄到這裡，下一頁也會直接顯示。",
+  nameLabel: "名字",
+  nameOptional: "選填",
   pay: "前往付款",
   paying: "開啟付款頁中…",
   google: {
@@ -668,6 +675,8 @@ const zhCN: Copy = {
   chargedInTwd: (twd, usd) => `以新台币结账：NT$${twd}（约 US$${usd}），由你的银行换算。`,
   billedInTwd: "以新台币结账，美元价格仅供参考，由你的银行换算。",
   emailHint: "授权码会寄到这里，下一页也会直接显示。",
+  nameLabel: "名字",
+  nameOptional: "选填",
   pay: "前往付款",
   paying: "正在打开付款页…",
   google: {
@@ -866,6 +875,8 @@ const ja: Copy = {
   billedInTwd: "お支払いは新台湾ドルです。米ドル表示は目安で、換算はカード会社が行います。",
   emailLabel: "メールアドレス",
   emailHint: "ライセンスキーはここに届き、次のページにも表示されます。",
+  nameLabel: "お名前",
+  nameOptional: "任意",
   pay: "支払いへ進む",
   paying: "支払いページを開いています…",
   google: {

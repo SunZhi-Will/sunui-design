@@ -5,7 +5,7 @@ import { hashToStrings, pipeline, sha256, type RedisCommand } from "@/lib/redis"
 
 // 使用者資料：只存登入後真的用得到的東西（名字、頭像、候補名單、收藏）。
 //
-// user:{emailHash}        hash：email、name、picture、createdAt、lastLoginAt、waitlistAt、waitlistSyncedAt、saved（JSON 陣列）
+// user:{emailHash}        hash：email、name、picture、signupVia、lastVia（google / email，2026-12-05 起）、createdAt、lastLoginAt、waitlistAt、waitlistSyncedAt、saved（JSON 陣列）
 // waitlist:founding       zset：emailHash → 加入時間（毫秒）。名次 = ZRANK + 1
 // users:all               zset：emailHash → 建立時間（毫秒）。後台列使用者用（2026-11-27 以前建立的靠 SCAN 補）
 //
@@ -15,12 +15,19 @@ export type UserProfile = {
   email: string;
   name: string;
   picture: string;
+  /** 第一次登入用的方式；2026-12-05 以前建立的帳號沒有 */
+  signupVia: LoginVia | null;
+  /** 最近一次登入用的方式 */
+  lastVia: LoginVia | null;
   createdAt: string;
   waitlistAt: string | null;
   /** 這個人已經寫進 Resend 的寄信名單 */
   waitlistSynced: boolean;
   saved: string[];
 };
+
+export type LoginVia = "google" | "email";
+const asVia = (raw: string | undefined): LoginVia | null => (raw === "google" || raw === "email" ? raw : null);
 
 const WAITLIST = "waitlist:founding";
 const USERS = "users:all";
@@ -44,6 +51,8 @@ function toProfile(email: string, raw: Record<string, string>): UserProfile {
     email,
     name: raw.name ?? "",
     picture: raw.picture ?? "",
+    signupVia: asVia(raw.signupVia),
+    lastVia: asVia(raw.lastVia),
     createdAt: raw.createdAt ?? new Date().toISOString(),
     waitlistAt: raw.waitlistAt || null,
     waitlistSynced: Boolean(raw.waitlistSyncedAt),
@@ -84,13 +93,19 @@ async function redis(commands: RedisCommand[]) {
 // ---- 對外 ----
 
 /** 登入成功時呼叫：第一次登入就建立資料，之後更新名字、頭像與最後登入時間。 */
-export async function upsertUser(email: string, profile: { name?: string; picture?: string } = {}) {
+export async function upsertUser(email: string, profile: { name?: string; picture?: string; via?: LoginVia } = {}) {
   const key = await userKey(email);
   const now = new Date().toISOString();
   const fields: string[] = ["email", email, "lastLoginAt", now];
   if (profile.name) fields.push("name", profile.name.slice(0, 80));
   if (profile.picture?.startsWith("https://")) fields.push("picture", profile.picture.slice(0, 500));
-  const replies = await redis([["HSETNX", key, "createdAt", now], ["HSET", key, ...fields], ["ZADD", USERS, "NX", Date.now(), key]]);
+  if (profile.via) fields.push("lastVia", profile.via);
+  const replies = await redis([
+    ["HSETNX", key, "createdAt", now],
+    ...(profile.via ? ([["HSETNX", key, "signupVia", profile.via]] as RedisCommand[]) : []),
+    ["HSET", key, ...fields],
+    ["ZADD", USERS, "NX", Date.now(), key],
+  ]);
   if (replies) return;
   devAllowed();
   const store = await readDev();

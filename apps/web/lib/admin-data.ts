@@ -2,9 +2,10 @@
 
 import { daysBetween } from "./admin";
 import { licenseUsage, type LicenseUsage } from "./events";
-import { licenseExpired, listLicenses, type License, type Order } from "./orders";
+import { licenseExpired, listAllOrders, listLicenses, type License, type Order } from "./orders";
 import { redisEnabled } from "./redis";
 import { isSubscription } from "./site";
+import { listUsers } from "./users";
 
 /** 買超過這麼多天仍然 0 安裝，列入沉睡名單。 */
 export const DORMANT_DAYS = 3;
@@ -76,4 +77,17 @@ export function ownerEmails() {
  */
 export function isTestOrder(order: Pick<Order, "test" | "email">, owners = ownerEmails()) {
   return Boolean(order.test) || owners.has(order.email.trim().toLowerCase());
+}
+
+/**
+ * email → 名字，後台列客戶用。來源：帳號上的名字（Google 登入），以及結帳頁選填的名字（較新的訂單優先）。
+ * 都沒有就不在表裡，畫面上只顯示 email。
+ */
+export async function customerNames(orders?: Order[]) {
+  const [users, all] = await Promise.all([listUsers().catch(() => []), orders ? Promise.resolve(orders) : listAllOrders().catch(() => [] as Order[])]);
+  const names = new Map<string, string>();
+  for (const u of users) if (u.name) names.set(u.email.toLowerCase(), u.name);
+  // listAllOrders 是新的在前：從舊到新覆寫，最後留下最新一筆的名字
+  for (const o of [...all].reverse()) if (o.name) names.set(o.email.toLowerCase(), o.name);
+  return names;
 }

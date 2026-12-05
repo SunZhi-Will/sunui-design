@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
-import { daysBetween, formatDate, maskEmail, requireAdmin } from "@/lib/admin";
-import { DORMANT_DAYS, licenseOverview } from "@/lib/admin-data";
+import { daysBetween, formatDate, requireAdmin } from "@/lib/admin";
+import { customerNames, DORMANT_DAYS, licenseOverview } from "@/lib/admin-data";
 import { eventStats } from "@/lib/events";
 import { licenseExpired } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 
 import { ReissueButton } from "./reissue-button";
-import { DataTable, KpiGrid, Notice, PageHeader, parseRange, pct, RangeTabs, Section, setupItems, SetupRequired, StatTile, StatusDot } from "../ui";
+import { Customer, DataTable, KpiGrid, Notice, PageHeader, parseRange, pct, RangeTabs, Section, setupItems, SetupRequired, StatTile, StatusDot } from "../ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "授權使用" };
@@ -36,9 +36,10 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
     );
   }
 
-  const [overview, events] = await Promise.all([
+  const [overview, events, customers] = await Promise.all([
     licenseOverview(),
     eventStats(days).catch(() => null),
+    customerNames().catch(() => new Map<string, string>()),
   ]);
   const ok = overview.ok ? overview : null;
   const now = new Date().toISOString();
@@ -83,14 +84,14 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
         />
       </KpiGrid>
 
-      <Section id="dormant" title="沉睡名單" description="寄一封安裝教學信。email 只顯示部分。" flush>
+      <Section id="dormant" title="沉睡名單" description="寄一封安裝教學信。" flush>
         <DataTable
           columns={[{ label: "授權碼" }, { label: "客戶" }, { label: "購買時間", hideOnMobile: true }, { label: "已過天數", num: true }]}
           rows={(ok?.dormant ?? []).map((k) => [
             <code key="k" className="font-mono text-xs">
               {k.display}
             </code>,
-            maskEmail(k.email),
+            <Customer key="c" email={k.email} name={customers.get(k.email.toLowerCase())} />,
             formatDate(k.createdAt),
             daysBetween(k.createdAt, now),
           ])}
@@ -166,7 +167,7 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
                 </span>
               )}
             </span>,
-            maskEmail(k.email),
+            <Customer key="c" email={k.email} name={customers.get(k.email.toLowerCase())} />,
             <span key="s" className="whitespace-nowrap">
               {k.status !== "active" ? (
                 <StatusDot tone="idle">已撤銷</StatusDot>

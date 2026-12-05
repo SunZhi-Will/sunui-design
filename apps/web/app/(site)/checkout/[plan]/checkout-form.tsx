@@ -29,6 +29,7 @@ export function CheckoutForm({
   method = "card",
   couponEnabled,
   signedInEmail,
+  signedInName,
   googleClientId,
   locale,
   t,
@@ -44,12 +45,16 @@ export function CheckoutForm({
   couponEnabled: boolean;
   /** 已登入的 email：直接帶入，只顯示「授權碼寄到 …」 */
   signedInEmail?: string;
+  /** 帳號上的名字：預先填進選填的名字欄位 */
+  signedInName?: string;
   /** 有設定 GOOGLE_CLIENT_ID 才顯示「用 Google 繼續」 */
   googleClientId?: string;
   locale: string;
   t: {
     emailLabel: string;
     emailHint: string;
+    nameLabel: string;
+    nameOptional: string;
     pay: string;
     paying: string;
     /** 付款按鈕下方：下一頁可以選的付款方式 */
@@ -62,6 +67,7 @@ export function CheckoutForm({
 }) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(startCheckout, {});
   const [email, setEmail] = useState(signedInEmail ?? "");
+  const [name, setName] = useState(signedInName ?? "");
   // 已登入：收起 email 欄位，按「更換」才展開
   const [editing, setEditing] = useState(!signedInEmail);
   const collapsed = !editing && Boolean(signedInEmail);
@@ -215,6 +221,7 @@ export function CheckoutForm({
                 if (!result.email) return result.error ?? t.google.failed;
                 setEmail(result.email);
                 setVerified(result.email);
+                if (result.name) setName((current) => current || result.name || "");
                 return undefined;
               }}
             />
@@ -283,6 +290,22 @@ export function CheckoutForm({
               )}
             </label>
           )}
+          {/* 名字選填：不擋結帳，只讓後台與客服知道買家是誰 */}
+          <label className="block space-y-1.5">
+            <span className="flex items-baseline justify-between text-sm font-medium">
+              {t.nameLabel}
+              <span className="text-xs font-normal text-subtle">{t.nameOptional}</span>
+            </span>
+            <input
+              name="name"
+              type="text"
+              autoComplete="name"
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="h-11 w-full rounded-md border border-line bg-bg px-3 text-sm shadow-[inset_0_1px_2px_rgb(0_0_0/0.06)] transition-[border-color,box-shadow] outline-none focus:border-fg focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
+            />
+          </label>
           {state.error && (
             <p role="alert" className="text-sm text-destructive">
               {state.error}

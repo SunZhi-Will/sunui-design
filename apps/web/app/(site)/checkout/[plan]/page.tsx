@@ -15,6 +15,7 @@ import { foundingSold } from "@/lib/orders";
 import { defaultCurrency, paymentOptions } from "@/lib/payments";
 import { redirectPaymentMethods, shoplineRecurringReady } from "@/lib/shopline";
 import { currentUserEmail } from "@/lib/user-auth";
+import { getUser } from "@/lib/users";
 import {
   addTerm,
   foundingState,
@@ -73,6 +74,8 @@ export default async function CheckoutPage({
   const price = currency === "usd" ? `US$${usd}` : `NT$${pricesTwd[plan].toLocaleString("en-US")}`;
   const other = currency === "twd" ? "usd" : "twd";
   const signedInEmail = await currentUserEmail().catch(() => null);
+  // 登入過的人帶入帳號上的名字（Google 登入會有），結帳頁的名字欄位預先填好
+  const signedInName = signedInEmail ? (await getUser(signedInEmail).catch(() => null))?.name || undefined : undefined;
   // 付款按鈕下方的付款方式：和送給 SHOPLINE 的清單相同（商家後台已啟用的方式）
   const methods = redirectPaymentMethods();
   const methodsHint =
@@ -207,11 +210,14 @@ export default async function CheckoutPage({
               couponEnabled={currency === "twd" && couponEligiblePlan(plan)}
               method="other"
               signedInEmail={signedInEmail ?? undefined}
+              signedInName={signedInName}
               googleClientId={googleClientId()}
               locale={locale}
               t={{
                 emailLabel: t.emailLabel,
                 emailHint: t.emailHint,
+                nameLabel: t.nameLabel,
+                nameOptional: t.nameOptional,
                 pay: t.pay,
                 paying: t.paying,
                 payHint: currency === "twd" && !isSubscription(plan) ? methodsHint : undefined,

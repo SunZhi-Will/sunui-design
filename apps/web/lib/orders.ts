@@ -57,6 +57,8 @@ export type Order = {
   plan: Plan;
   amountTwd: number;
   email: string;
+  /** 買家名字（結帳頁選填，登入過 Google 時預先填好）。2026-12-05 起才有 */
+  name?: string;
   status: OrderStatus;
   createdAt: string;
   paidAt?: string;
@@ -219,6 +221,7 @@ function toOrder(raw: Record<string, string>): Order | null {
     plan: raw.plan as Plan,
     amountTwd: Number(raw.amountTwd),
     email: raw.email ?? "",
+    name: raw.name || undefined,
     status: raw.status as OrderStatus,
     createdAt: raw.createdAt,
     paidAt: raw.paidAt || undefined,
@@ -277,6 +280,13 @@ function toLicense(raw: Record<string, string>): License | null {
   };
 }
 
+/** 名字：去掉控制字元與多餘空白，最多 80 字；空的回 undefined。 */
+export function cleanName(raw: string | null | undefined) {
+  // eslint-disable-next-line no-control-regex
+  const name = String(raw ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+  return name || undefined;
+}
+
 export async function createOrder(
   plan: Plan,
   email: string,
@@ -290,6 +300,8 @@ export async function createOrder(
     coupon?: { code: string; discountTwd: number };
     /** 結帳時讀到的第一次來源 cookie */
     firstTouch?: FirstTouch | null;
+    /** 買家名字（選填） */
+    name?: string;
   } = {},
 ) {
   const provider = options.provider ?? "shopline";
@@ -301,6 +313,7 @@ export async function createOrder(
     amountTwd: provider === "polar" ? 0 : pricesTwd[plan] - (options.coupon?.discountTwd ?? 0),
     ...(provider === "polar" ? { amountUsd: prices[plan] } : {}),
     email: email.trim().toLowerCase(),
+    ...(cleanName(options.name) ? { name: cleanName(options.name) } : {}),
     status: "pending",
     createdAt: new Date().toISOString(),
     viewToken: randomHex(16),

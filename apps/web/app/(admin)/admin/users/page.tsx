@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 
-import { formatDate, maskEmail, requireAdmin } from "@/lib/admin";
+import { formatDate, requireAdmin } from "@/lib/admin";
+import { customerNames } from "@/lib/admin-data";
 import { eventStats } from "@/lib/events";
 import { redisEnabled } from "@/lib/redis";
 import { listUsers, type AdminUser } from "@/lib/users";
 
-import { BarList, DataTable, KpiGrid, Notice, PageHeader, parseRange, pct, RangeTabs, Section, setupItems, SetupRequired, StatTile } from "../ui";
+import { BarList, Customer, DataTable, KpiGrid, Notice, PageHeader, parseRange, pct, RangeTabs, Section, setupItems, SetupRequired, StatTile } from "../ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "使用者" };
+
+// 2026-12-05 以前登入的沒有記錄方式：有 Google 頭像的算 Google
+const VIA_LABEL: Record<string, string> = { google: "Google", email: "Email 驗證碼" };
 
 function owners() {
   return new Set((process.env.SUNUI_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
@@ -37,7 +41,11 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
     );
   }
 
-  const [all, events] = await Promise.all([listUsers().catch(() => null), eventStats(days).catch(() => null)]);
+  const [all, events, names] = await Promise.all([
+    listUsers().catch(() => null),
+    eventStats(days).catch(() => null),
+    customerNames().catch(() => new Map<string, string>()),
+  ]);
   const mine = owners();
   const users: AdminUser[] = (all ?? []).filter((u) => !mine.has(u.email.toLowerCase()));
   const since = Date.now() - days * 86_400_000;
@@ -101,11 +109,31 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         </Section>
       </div>
 
-      <Section title="全部帳號" description={`${users.length} 個，新的在前。email 只顯示第一個字。`} flush>
+      <Section title="全部帳號" description={`${users.length} 個，新的在前。名字來自 Google 登入或結帳頁；用 email 驗證碼登入又沒買過的人沒有名字。`} flush>
         <DataTable
-          columns={[{ label: "帳號" }, { label: "建立" }, { label: "最後登入", hideOnMobile: true }, { label: "候補名次", num: true }, { label: "收藏", num: true, hideOnMobile: true }]}
+          columns={[
+            { label: "客戶" },
+            { label: "登入方式", hideOnMobile: true },
+            { label: "建立" },
+            { label: "最後登入", hideOnMobile: true },
+            { label: "候補名次", num: true },
+            { label: "收藏", num: true, hideOnMobile: true },
+          ]}
           rows={users.map((u) => [
-            <span key="e" title={u.name || undefined}>{maskEmail(u.email)}</span>,
+            <span key="e" className="flex items-center gap-2.5">
+              {u.picture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={u.picture} alt="" referrerPolicy="no-referrer" className="size-7 shrink-0 rounded-full" />
+              ) : (
+                <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--line)] text-xs font-semibold uppercase">
+                  {(u.name || u.email).charAt(0)}
+                </span>
+              )}
+              <Customer email={u.email} name={u.name || names.get(u.email.toLowerCase())} />
+            </span>,
+            <span key="v" className="text-xs text-subtle">
+              {VIA_LABEL[u.lastVia ?? (u.picture ? "google" : "")] ?? "–"}
+            </span>,
             formatDate(u.createdAt),
             formatDate(u.lastLoginAt),
             u.waitlistPosition ? `#${u.waitlistPosition}` : "–",
