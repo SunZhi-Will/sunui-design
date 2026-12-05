@@ -15,7 +15,7 @@ export function CopyButton({
   className?: string;
   labels?: { copy: string; copied: string };
   /** 複製時回報給 /admin/blocks：哪個 block、複製的是什麼。 */
-  track?: { block: string; action: "copy" | "prompt" | "port" };
+  track?: { block: string; action: "copy" | "prompt" | "port" | "builder" };
 }) {
   const [copied, setCopied] = useState(false);
 

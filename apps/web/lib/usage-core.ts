@@ -1,7 +1,7 @@
 // 區塊與搜尋統計的白名單與字串過濾。不 import 任何東西，測試可以直接載入。
 
 /** 區塊頁的使用行為（/admin/blocks）。view：完整說明頁；sheet：型錄裡打開的預覽面板；其餘是複製。 */
-export const BLOCK_ACTIONS = ["view", "sheet", "copy", "prompt", "port"] as const;
+export const BLOCK_ACTIONS = ["view", "sheet", "copy", "prompt", "port", "builder"] as const;
 export type BlockAction = (typeof BLOCK_ACTIONS)[number];
 
 export function isBlockAction(value: unknown): value is BlockAction {

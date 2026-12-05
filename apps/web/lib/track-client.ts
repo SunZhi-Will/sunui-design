@@ -3,7 +3,7 @@
 export type TrackEvent =
   | { event: "pricing_view" }
   | { event: "visit"; source: string; landing: string; campaign?: string }
-  | { event: "block"; action: "view" | "sheet" | "copy" | "prompt" | "port"; block: string }
+  | { event: "block"; action: "view" | "sheet" | "copy" | "prompt" | "port" | "builder"; block: string }
   | { event: "search_zero"; q: string };
 
 export function sendTrack(payload: TrackEvent) {

@@ -11,6 +11,7 @@ import { TierBadge } from "@/components/tier-badge";
 import { ViewBeacon } from "@/components/view-beacon";
 import { AgentPrompt } from "@/components/agent-prompt";
 import { portFetchCommand, portLevel, portPlatformLabels, portPlatforms } from "@/lib/agent/port";
+import { builderPromptUrl } from "@/lib/agent/builder";
 import { agentPrompt } from "@/lib/agent/prompt";
 import { propsSignature } from "@/lib/agent/props";
 import { getI18n } from "@/lib/i18n-server";
@@ -72,6 +73,14 @@ export default async function BlockPage({ params }: Props) {
     body: (isPro ? m.block.portProBody : m.block.portBody)(portPlatformLabels[platform]),
     ...(isPro ? { command: portFetchCommand(found, platform) } : { url: `/r/port/${platform}/${found.name}.md` }),
   }));
+  // AI 建站工具（Lovable、v0、Bolt）的提示詞：免費選到才抓，Pro 給帶授權碼的取得指令
+  const builder = {
+    label: m.block.builderLabel,
+    title: m.block.builderTitle,
+    body: isPro ? m.block.builderProBody : m.block.builderBody,
+    copy: m.block.builderCopy,
+    ...(isPro ? { command: `curl -fsS -H "Authorization: Bearer $SUNUI_LICENSE_KEY" ${builderPromptUrl(found)}` } : { url: `/r/builder/${found.name}.md` }),
+  };
   const deps = item.dependencies ?? [];
   const manualDeps = ["clsx", "tailwind-merge", ...deps];
   // 描述常是一整段規格：頁面只放首句當導言，讓預覽留在第一屏；完整規格留在 registry 的描述檔裡給自己看
@@ -135,6 +144,7 @@ export default async function BlockPage({ params }: Props) {
         block={item.name}
         prompt={prompt}
         ports={ports}
+        builder={builder}
         t={{
           title: m.block.agentTitle,
           body: m.block.agentBody,
