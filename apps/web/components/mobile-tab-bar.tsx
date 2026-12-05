@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "@/components/locale-link";
 import type { ReactNode } from "react";
-import { usePublicPathname } from "@/components/locale-link";
+import { NavLink, usePublicPathname } from "@/components/locale-link";
 
 type Labels = { home: string; blocks: string; icons: string; docs: string; pricing: string };
 type Tab = { href: string; label: string; icon: ReactNode; match: (path: string) => boolean };
@@ -38,7 +37,7 @@ export function MobileTabBar({ labels }: { labels: Labels }) {
             const active = tab.match(pathname);
             return (
               <li key={tab.href} className="min-w-0 flex-1">
-                <Link
+                <NavLink
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
                   className={`group flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent ${
@@ -53,7 +52,7 @@ export function MobileTabBar({ labels }: { labels: Labels }) {
                     {tab.icon}
                   </span>
                   <span className="max-w-full truncate px-0.5">{tab.label}</span>
-                </Link>
+                </NavLink>
               </li>
             );
           })}

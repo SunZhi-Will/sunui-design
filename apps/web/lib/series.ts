@@ -28,6 +28,6 @@ export const seriesDescriptions: Record<Series, string> = {
   aura: "Fighting-game controls with live WebGL effects: ki flames, clashing beams, impact frames, cut-ins and inked katakana. Pro.",
 };
 
-export function seriesOf(item: Pick<RegistryItem, "meta">): Series {
+export function seriesOf(item: { meta: Pick<RegistryItem["meta"], "series"> }): Series {
   return item.meta.series ?? "craft";
 }

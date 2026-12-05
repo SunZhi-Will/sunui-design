@@ -19,7 +19,11 @@ const seriesKeys: Series[] = seriesIds;
 const interactionKeys: Interaction[] = ["press", "hover", "drag", "type", "loading", "scroll", "section"];
 
 /** title、description 已換成目前語言；search 保留英文標題與描述，讓英文關鍵字也搜得到。 */
-export type CatalogItem = Pick<RegistryItem, "name" | "title" | "description" | "meta" | "categories"> & {
+/** 型錄只用到的 meta 欄位（lib/catalog-items.ts 只送這些） */
+export type CatalogMeta = Pick<RegistryItem["meta"], "tier" | "interaction" | "series" | "catalog"> & { usage?: { aliases?: string[] } };
+
+export type CatalogItem = Pick<RegistryItem, "name" | "title" | "description" | "categories"> & {
+  meta: CatalogMeta;
   search: string;
   /** 效果庫拆開後的單一樣式；一般 block 沒有 */
   variant?: string;
@@ -220,6 +224,8 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
       tier={item.meta.tier}
       locale={locale}
       labels={cardLabels}
+      // 主型錄前兩張是手機首屏的最大圖：不延遲載入
+      priority={list === main && i < 2}
     />
   );
 

@@ -3,6 +3,8 @@ import { after } from "next/server";
 import { isInternalRequest } from "@/lib/admin-session";
 import { findCampaign } from "@/lib/campaigns";
 import { isBot, recordCampaignClick } from "@/lib/events";
+import { isLocale, LOCALE_COOKIE, negotiateLocale } from "@/lib/i18n";
+import { localizeHref } from "@/lib/locale-path";
 import { siteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ camp
   if (!campaign) return Response.redirect(`${siteUrl()}/`, 302);
 
   if (!isBot(request.headers.get("user-agent")) && !isInternalRequest(request)) after(() => recordCampaignClick(campaign.code));
-  const target = new URL(campaign.to, siteUrl());
+  // 直接轉到訪客語言的網址（/zh-TW/...）：英文頁再用腳本跳轉要多下載一整頁，手機上慢 1 秒以上（2026-12-05 量測）
+  const cookieLocale = request.headers.get("cookie")?.match(new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`))?.[1];
+  const locale = isLocale(cookieLocale) ? cookieLocale : negotiateLocale(request.headers.get("accept-language"));
+  const target = new URL(localizeHref(locale, campaign.to), siteUrl());
   target.searchParams.set("utm_source", campaign.source);
   target.searchParams.set("utm_campaign", campaign.code);
   return new Response(null, { status: 302, headers: { Location: target.toString(), "Cache-Control": "no-store" } });

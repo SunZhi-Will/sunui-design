@@ -14,7 +14,16 @@ import { variantIds } from "@/registry/__generated__/variants";
 export function buildCatalogItems(all: RegistryItem[], locale: Locale) {
   // meta.catalog = "hidden"：型錄與首頁都不放，區塊頁與安裝網址照常（見 lib/registry.ts）
   return orderCatalog(all.filter((item) => item.meta.catalog !== "hidden")).flatMap((item) => {
-    const { name, title, description, meta, categories } = localizeItem(item, locale);
+    const { name, title, description, meta: fullMeta, categories } = localizeItem(item, locale);
+    // 只送卡片與篩選、搜尋用得到的欄位：完整的 usage（whenToUse、watchOut）每張卡都帶，
+    // 效果庫又每種樣式重複一次，型錄頁的資料因此將近 1 MB（2026-12-05 量測）
+    const meta = {
+      tier: fullMeta.tier,
+      interaction: fullMeta.interaction,
+      ...(fullMeta.series ? { series: fullMeta.series } : {}),
+      ...(fullMeta.catalog ? { catalog: fullMeta.catalog } : {}),
+      ...(fullMeta.usage?.aliases?.length ? { usage: { aliases: fullMeta.usage.aliases } } : {}),
+    };
     // 保留英文標題與描述給搜尋用
     const base = {
       name,

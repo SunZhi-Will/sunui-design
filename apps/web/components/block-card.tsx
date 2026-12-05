@@ -37,6 +37,7 @@ export function BlockCard({
   locale,
   labels,
   className,
+  priority = false,
 }: {
   name: string;
   /** 效果庫拆開後的單一樣式：卡片只跑這一種，展開時面板也帶著它 */
@@ -55,6 +56,8 @@ export function BlockCard({
   labels: BlockCardLabels;
   /** 加在最外層 <li> 上，例如依欄數隱藏多出來的卡 */
   className?: string;
+  /** 型錄最前面幾張：靜態圖不延遲載入、優先下載（它是手機上的最大內容繪製元素） */
+  priority?: boolean;
 }) {
   const router = useRouter();
   const localize = useLocalizeHref();
@@ -73,6 +76,8 @@ export function BlockCard({
               alt=""
               fill
               sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw"
+              priority={priority}
+              fetchPriority={priority ? "high" : undefined}
               className="object-cover transition-transform duration-700 ease-site group-hover:scale-[1.04] motion-reduce:transition-none"
             />
             <CardVideo name={name} av1={video.av1} className="group-hover:scale-[1.04]" />

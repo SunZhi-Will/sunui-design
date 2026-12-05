@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "@/components/locale-link";
-import { usePublicPathname } from "@/components/locale-link";
+import { NavLink, usePublicPathname } from "@/components/locale-link";
 
 type Item = { href: string; label: string; match: (path: string) => boolean };
 
@@ -21,7 +20,7 @@ export function SiteNavLinks({ labels }: { labels: { blocks: string; icons: stri
         const active = item.match(pathname);
         return (
           <li key={item.href} className="inline-flex">
-            <Link
+            <NavLink
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={`inline-flex h-8 items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
@@ -29,7 +28,7 @@ export function SiteNavLinks({ labels }: { labels: { blocks: string; icons: stri
               }`}
             >
               {item.label}
-            </Link>
+            </NavLink>
           </li>
         );
       })}

@@ -1,4 +1,4 @@
-import Link from "@/components/locale-link";
+import { NavLink } from "@/components/locale-link";
 
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SiteNavLinks } from "@/components/site-nav-links";
@@ -14,13 +14,13 @@ export async function SiteHeader({ account }: { account?: { email: string | null
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-md backdrop-saturate-150">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <Link
+        <NavLink
           href="/"
           className="-ml-1 flex shrink-0 items-center gap-2 rounded-md px-1 py-1 font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-accent"
         >
           <SunMark />
           <span>SunUI</span>
-        </Link>
+        </NavLink>
         <div className="flex items-center gap-1 text-sm sm:gap-3">
           {/* 手機的主選單在畫面底部（MobileTabBar），頁首只留標誌與工具列 */}
           <nav className="hidden sm:block">
@@ -42,9 +42,9 @@ export async function SiteHeader({ account }: { account?: { email: string | null
             <ThemeMenu labels={m.nav} />
             <AccountButton labels={{ account: m.login.account, signIn: m.login.signIn }} server={account} />
             {/* 桌機的「價格」由這顆按鈕代表，導覽裡就不重複 */}
-            <Link href="/pricing" className="ml-2 hidden h-8 items-center rounded-md px-3 text-[13px] font-semibold btn-primary sm:inline-flex">
+            <NavLink href="/pricing" className="ml-2 hidden h-8 items-center rounded-md px-3 text-[13px] font-semibold btn-primary sm:inline-flex">
               {m.home.hero.getPro}
-            </Link>
+            </NavLink>
           </div>
         </div>
       </div>
