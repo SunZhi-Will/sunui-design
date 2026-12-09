@@ -700,5 +700,23 @@
   },
   "glass-widgets": {
     "av1": true
+  },
+  "glass-search": {
+    "av1": true
+  },
+  "glass-actions": {
+    "av1": true
+  },
+  "glass-stack": {
+    "av1": true
+  },
+  "glass-swatch": {
+    "av1": true
+  },
+  "glass-weather": {
+    "av1": true
+  },
+  "glass-player": {
+    "av1": true
   }
 }

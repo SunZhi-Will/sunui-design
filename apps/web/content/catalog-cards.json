@@ -2,6 +2,221 @@
   "_note": "/blocks 型錄卡片影片的補充設定（node apps/web/scripts/record-cards.mjs --catalog）。名單自動取自 registry，這裡只寫要人操作才會動的 block：demos.<name> 可以有 demo、seconds、crf，格式和 home-cards.json 一樣，座標是卡片畫面的比例。首頁 home-cards.json 已有的 block 共用首頁那支，不在這裡錄。",
   "_walls_note": "效果庫的型錄卡片同時秀哪幾種樣式（/preview/<name>/wall）。2026-11-23：一張卡只秀一個樣式看起來太空。",
   "demos": {
+    "glass-search": {
+      "seconds": 7,
+      "demo": [
+        {
+          "wait": 700
+        },
+        {
+          "sel": "[data-preview-stage] [role=combobox]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 900
+        },
+        {
+          "type": "gl",
+          "ms": 160
+        },
+        {
+          "wait": 1600
+        },
+        {
+          "key": "ArrowDown"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "key": "ArrowDown"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "wait": 1400
+        }
+      ]
+    },
+    "glass-actions": {
+      "seconds": 7,
+      "demo": [
+        {
+          "wait": 700
+        },
+        {
+          "sel": "[data-preview-stage] [aria-haspopup=menu]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 900
+        },
+        {
+          "sel": "[data-preview-stage] [role=menuitem][aria-haspopup=menu]",
+          "nth": 0,
+          "ms": 300
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "sel": "[data-preview-stage] [role=menuitemradio]",
+          "nth": 1,
+          "ms": 300
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "wait": 1300
+        }
+      ]
+    },
+    "glass-stack": {
+      "seconds": 7,
+      "demo": [
+        {
+          "wait": 700
+        },
+        {
+          "sel": "[data-preview-stage] [data-part=stack-expand]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 1700
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-label*=':']",
+          "nth": 1,
+          "ms": 300
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-expanded=true]",
+          "nth": 0,
+          "ms": 300
+        },
+        {
+          "wait": 1600
+        }
+      ]
+    },
+    "glass-swatch": {
+      "seconds": 7,
+      "demo": [
+        {
+          "wait": 700
+        },
+        {
+          "sel": "[data-preview-stage] [data-opener]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 900
+        },
+        {
+          "sel": "[data-preview-stage] [role=radio]",
+          "nth": 1,
+          "ms": 300
+        },
+        {
+          "wait": 900
+        },
+        {
+          "sel": "[data-preview-stage] [role=radio]",
+          "nth": 2,
+          "ms": 300
+        },
+        {
+          "wait": 900
+        },
+        {
+          "sel": "[data-preview-stage] [role=radio]",
+          "nth": 3,
+          "ms": 300
+        },
+        {
+          "wait": 1300
+        }
+      ]
+    },
+    "glass-weather": {
+      "seconds": 7,
+      "demo": [
+        {
+          "wait": 800
+        },
+        {
+          "sel": "[data-preview-stage] [role=tab]",
+          "nth": 2,
+          "ms": 400
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "sel": "[data-preview-stage] [role=tab]",
+          "nth": 3,
+          "ms": 400
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "sel": "[data-preview-stage] [role=tab]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 1400
+        }
+      ]
+    },
+    "glass-player": {
+      "seconds": 7,
+      "demo": [
+        {
+          "wait": 700
+        },
+        {
+          "sel": "[data-preview-stage] [data-part=player-open]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-pressed]",
+          "nth": 0,
+          "ms": 300
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-pressed] + button",
+          "nth": 0,
+          "ms": 300
+        },
+        {
+          "wait": 1600
+        }
+      ]
+    },
     "liquid-glass-recorder": { "demo": [{ "wait": 9000 }], "seconds": 8 },
     "glass-widgets": {
       "seconds": 12,
