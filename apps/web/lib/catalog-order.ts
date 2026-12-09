@@ -24,6 +24,7 @@ const proLead = [
   "glass-lens-hero",
   "lookbook-expand-hero",
   "liquid-glass-nav",
+  "liquid-glass-recorder",
   "glass-cube-hero",
   "catalog-flipbook",
   "lamp-dimmer-scene",

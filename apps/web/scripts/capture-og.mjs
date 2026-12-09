@@ -98,6 +98,8 @@ async function openBrowser(slot) {
       "--no-first-run",
       "--no-default-browser-check",
       "--remote-debugging-port=0",
+      // extra flags, e.g. CHROME_FLAGS="--use-angle=swiftshader --enable-unsafe-swiftshader" for blocks drawn with WebGL
+      ...(process.env.CHROME_FLAGS ?? "").split(" ").filter(Boolean),
       `--user-data-dir=${path.join(work, `profile-${slot}-${Date.now()}`)}`,
       "about:blank",
     ],

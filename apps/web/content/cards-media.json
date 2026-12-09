@@ -659,6 +659,9 @@
   "liquid-glass-nav": {
     "av1": true
   },
+  "liquid-glass-recorder": {
+    "av1": false
+  },
   "team-invite": {
     "av1": true
   },

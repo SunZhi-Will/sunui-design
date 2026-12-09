@@ -98,6 +98,8 @@ async function openBrowser() {
       "--hide-scrollbars",
       "--no-first-run",
       "--remote-debugging-port=0",
+      // extra flags, e.g. CHROME_FLAGS="--use-angle=swiftshader --enable-unsafe-swiftshader" for blocks drawn with WebGL
+      ...(process.env.CHROME_FLAGS ?? "").split(" ").filter(Boolean),
       `--user-data-dir=${path.join(work, `p-${Date.now()}`)}`,
       "about:blank",
     ],
