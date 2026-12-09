@@ -46,6 +46,8 @@ const GRADIENT_WORD =
   "text-accent supports-[background-clip:text]:bg-[linear-gradient(100deg,#1f4fd6,#4d86ff)] dark:supports-[background-clip:text]:bg-[linear-gradient(100deg,#7aa2ff,#b3caff)] supports-[background-clip:text]:bg-clip-text supports-[background-clip:text]:text-transparent";
 
 const SECTION = "mt-28 sm:mt-40";
+// 首頁開場的 AI 工具列：只列 /docs/ai-agents 有寫到、實際支援的
+const aiTools = ["Claude Code", "Cursor", "Codex", "v0", "Lovable", "Bolt"];
 
 // 型錄搬到 /blocks 之前掛在首頁的舊篩選網址（?q=、?series= …）改由 next.config.ts 的 redirects 轉過去，
 // 這一頁才能靜態產生
@@ -139,6 +141,19 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
               <Command value={installCommand(firstFree)} />
             </div>
           )}
+          {/* 2026-12-10（參考 Kites Motion）：說清楚能直接交給哪些 AI 工具。都是實際支援的：MCP 與 skill 給寫程式的 agent，建站提示詞給 Lovable、v0、Bolt */}
+          <div className="mt-6">
+            <p className="text-[11px] font-medium tracking-[0.12em] text-subtle uppercase">{m.home.hero.aiTools}</p>
+            <ul className="mt-2.5 flex flex-wrap justify-center gap-1.5">
+              {aiTools.map((tool) => (
+                <li key={tool}>
+                  <Link href="/docs/ai-agents" className="inline-block rounded-full bg-card px-3 py-1 text-[13px] text-subtle shadow-e1 transition-colors hover:text-fg">
+                    {tool}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
         <Link
           href="/blocks/point-cloud"

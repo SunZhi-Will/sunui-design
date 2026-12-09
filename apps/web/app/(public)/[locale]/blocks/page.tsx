@@ -20,7 +20,8 @@ export default async function BlocksPage({ params }: { params: LocaleParams }) {
   const items = buildCatalogItems(getItems(), locale);
 
   return (
-    <div className="pt-8 sm:pt-16">
+    // data-wide-shell：型錄頁整個外框加寬到 1360px（app/globals.css），卡片大一點，動態看得清楚
+    <div data-wide-shell className="pt-8 sm:pt-16">
       <div className="max-w-2xl">
         <p className="text-sm font-medium text-subtle">{t.eyebrow}</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-[-0.03em] text-balance [word-break:auto-phrase] sm:text-5xl">{t.title}</h1>

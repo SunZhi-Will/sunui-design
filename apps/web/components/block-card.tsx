@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "@/components/locale-link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { CardVideo } from "@/components/card-video";
 import { LivePreview } from "@/components/live-preview";
@@ -10,13 +11,15 @@ import cardsMedia from "@/content/cards-media.json";
 import { format, type Locale } from "@/lib/i18n";
 import type { Tier } from "@/lib/registry";
 import { useSaved } from "@/lib/saved";
+import { freeInstallCommand } from "@/lib/site";
+import { sendTrack } from "@/lib/track-client";
 import type { SpotKey } from "@/lib/spot";
 import { mediaUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { useLocalizeHref } from "@/components/locale-link";
 
-/** save 有給才顯示書籤，例如「收藏 {title}」 */
-export type BlockCardLabels = { livePreview: string; expand: string; pro: string; save?: string };
+/** save 有給才顯示書籤，例如「收藏 {title}」；copy 有給，免費卡片多一顆複製安裝指令 */
+export type BlockCardLabels = { livePreview: string; expand: string; pro: string; save?: string; copy?: string };
 
 const media = cardsMedia as Record<string, { av1?: boolean }>;
 
@@ -122,7 +125,11 @@ export function BlockCard({
           </Link>
           {note && <span className="ml-2 text-xs font-normal text-subtle">{note}</span>}
         </h3>
-        {labels.save && <SaveButton name={name} title={title} label={labels.save} />}
+        <div className="flex shrink-0 items-center">
+          {/* 不點進去也能複製（2026-12-10，參考 Kites Motion）。效果庫的單一樣式裝的也是整個庫 */}
+          {labels.copy && tier === "free" && <CopyInstall name={name} title={title} label={labels.copy} />}
+          {labels.save && <SaveButton name={name} title={title} label={labels.save} />}
+        </div>
       </div>
     </li>
   );
@@ -146,6 +153,33 @@ function SaveButton({ name, title, label }: { name: string; title: string; label
     >
       <svg viewBox="0 0 24 24" className="size-4" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true">
         <path d="M6 3.5h12v17l-6-4.25-6 4.25z" />
+      </svg>
+    </button>
+  );
+}
+
+/** 卡片上的複製安裝指令：複製後兩秒內顯示勾勾。剪貼簿被擋時不顯示，但點擊照樣記一次（同 CopyButton） */
+function CopyInstall({ name, title, label }: { name: string; title: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={format(label, { title })}
+      title={format(label, { title })}
+      onClick={async () => {
+        sendTrack({ event: "block", block: name, action: "copy" });
+        try {
+          await navigator.clipboard.writeText(freeInstallCommand(name));
+        } catch {
+          return;
+        }
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      }}
+      className="-mt-1 grid size-7 shrink-0 place-items-center rounded-sm text-subtle/60 transition-colors outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {copied ? <path d="m5 12 4.5 4.5L19 7" /> : <><rect x="8.5" y="8.5" width="11" height="11" rx="2" /><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" /></>}
       </svg>
     </button>
   );

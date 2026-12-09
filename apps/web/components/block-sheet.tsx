@@ -437,6 +437,12 @@ function SheetAside({
                 <li key={other.name}>
                   <Link href={`/blocks/${other.name}`} replace scroll={false} className="group block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent">
                     <span className="relative block aspect-[16/10] overflow-hidden rounded-md bg-stage shadow-e1">
+                      {/* 沒有截圖的區塊（部分 Pro 與新上架的）放名稱，不留灰底空框 */}
+                      {!other.poster && (
+                        <span aria-hidden="true" className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_30%_20%,var(--accent-soft),transparent_70%)] px-3 text-center text-[11px] leading-snug font-medium text-fg/70">
+                          {other.title}
+                        </span>
+                      )}
                       {other.poster && (
                         <>
                           <Image src={mediaUrl(`/og/blocks-light/${other.name}.jpg`)} alt="" fill sizes="150px" className="object-cover transition-transform duration-500 ease-site group-hover:scale-[1.04] dark:hidden" />

@@ -4,7 +4,7 @@ import path from "node:path";
 
 import freeRegistry from "@/registry.json";
 import { parseSeries } from "@/lib/series";
-import { siteUrl } from "@/lib/site";
+import { freeInstallCommand, siteUrl } from "@/lib/site";
 
 export type Tier = "free" | "pro";
 
@@ -165,7 +165,7 @@ export function withBanner(content: string, banner: string) {
 
 export function installCommand(item: Pick<RegistryItem, "name" | "meta">) {
   if (item.meta.tier === "pro") return `npx shadcn@latest add @sunui-pro/${item.name}`;
-  return `npx shadcn@latest add ${siteUrl()}/r/${item.name}.json`;
+  return freeInstallCommand(item.name);
 }
 
 export function proRegistryConfig() {

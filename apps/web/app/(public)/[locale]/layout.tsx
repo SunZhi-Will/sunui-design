@@ -78,7 +78,7 @@ export default async function PublicLayout({
           {/* 首頁的滿寬段落用 50vw 往外推，vw 含捲軸寬度，會比內容區多出幾 px。
               body 的 clip 會傳到視窗上變成 hidden，程式仍能橫向捲過去，所以在這一層裁掉 */}
           <div className="flex-1 overflow-x-clip">
-            <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">{children}</main>
+            <main className="site-shell mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">{children}</main>
           </div>
           <SiteFooter />
           {/* 手機的主選單在底部（sm 以上隱藏，桌機用頁首導覽） */}

@@ -37,7 +37,7 @@ export async function FoundingBar() {
           __html: `try{if(localStorage.getItem(${JSON.stringify(storageKey)}))document.documentElement.dataset.foundingBar="hidden"}catch(e){}`,
         }}
       />
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 sm:px-6">
+      <div className="site-shell mx-auto flex max-w-6xl items-center gap-2 px-4 sm:px-6">
         {/* 整條都是連結，手機上好點；限量席位數只在桌機顯示，手機維持一行 */}
         <Link
           href={state === "upcoming" ? "/pricing#waitlist" : "/pricing"}

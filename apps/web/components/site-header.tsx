@@ -13,7 +13,7 @@ export async function SiteHeader({ account }: { account?: { email: string | null
   const { locale, m } = await getI18n();
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-md backdrop-saturate-150">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+      <div className="site-shell mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <NavLink
           href="/"
           className="-ml-1 flex shrink-0 items-center gap-2 rounded-md px-1 py-1 font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-accent"

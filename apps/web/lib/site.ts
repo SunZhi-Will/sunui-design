@@ -2,6 +2,11 @@ export function siteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3100").replace(/\/$/, "");
 }
 
+/** 免費區塊的安裝指令。lib/registry.ts 的 installCommand 與型錄卡片的複製鈕共用（卡片在瀏覽器端，不能載 registry）。 */
+export function freeInstallCommand(name: string) {
+  return `npx shadcn@latest add ${siteUrl()}/r/${name}.json`;
+}
+
 export const githubUrl = "https://github.com/SunZhi-Will/sunui-design";
 
 /** Founding member 只在這段期間販售（台北時間）。 */

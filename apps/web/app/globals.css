@@ -369,3 +369,9 @@ body {
 .docs a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 .docs code:not(pre code) { font-family: var(--font-mono); font-size: 0.875em; color: var(--fg); }
 .docs .block-gap { margin-top: 1rem; }
+
+/* 型錄頁加寬（2026-12-10，參考 Kites Motion）：頁面放 data-wide-shell 時，
+   頁首、創始列、主內容、頁尾的外框一起從 72rem 放到 85rem，左右對齊。其他頁不受影響。 */
+html:has([data-wide-shell]) .site-shell {
+  max-width: 85rem;
+}

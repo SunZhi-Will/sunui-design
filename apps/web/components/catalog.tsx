@@ -56,7 +56,7 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
   const [blockSet, setBlockSet] = useState<BlockSet | null>(null);
   const { saved, clear: clearSaved } = useSaved();
   const searchRef = useRef<HTMLInputElement>(null);
-  const cardLabels = { livePreview: t.livePreview, expand: t.expand, pro: tierLabels.pro, save: t.save };
+  const cardLabels = { livePreview: t.livePreview, expand: t.expand, pro: tierLabels.pro, save: t.save, copy: t.copyBlock };
 
   // 效果庫平常收合成一張卡，選了 Motion 系列或搜尋時才展開成一種樣式一張。
   // 收合的卡預覽代表樣式（variants.tsx 的 featured），點開是整個庫的樣式格子，不是單一樣式
@@ -259,7 +259,7 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
         />
       )}
 
-      {/* 篩選收成一列：搜尋、三個下拉（整頁合輯、系列、互動）、方案、收藏。原本四排共二十幾顆 chip，佔掉第一個畫面 */}
+      {/* 篩選：第一列是搜尋、兩個下拉（整頁合輯、系列）、方案、收藏；第二列是互動方式的標籤。原本四排共二十幾顆 chip，佔掉第一個畫面，所以只留互動這一排 */}
       <div className="mb-6 grid gap-3">
         {/* min-w-0：格線的子項預設不會縮到比內容窄，手機那一排橫向捲的篩選會把整列撐到七百多 px */}
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -324,21 +324,7 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
             ))}
           </FilterSelect>
 
-          <FilterSelect
-            label={t.filterInteraction}
-            active={interaction !== "all"}
-            value={interaction}
-            onChange={(value) => setInteraction(value as Interaction | "all")}
-          >
-            <option value="all">{t.allInteractions}</option>
-            {interactionKeys.map((key) => (
-              <option key={key} value={key} disabled={(counts.get(key) ?? 0) === 0 && interaction !== key}>
-                {interactionLabels[key]} ({counts.get(key) ?? 0})
-              </option>
-            ))}
-          </FilterSelect>
-
-          <div role="group" aria-label={t.filterPlan} className="flex rounded-sm border border-line p-0.5 text-sm">
+          <div role="group" aria-label={t.filterPlan} className="flex shrink-0 rounded-sm border border-line p-0.5 text-sm whitespace-nowrap">
             {(["all", "free", "pro"] as const).map((value) => (
               <button
                 key={value}
@@ -371,6 +357,26 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
             <span className="text-xs tabular-nums opacity-70">{setNames.get("saved")?.length ?? 0}</span>
           </button>
           </div>
+        </div>
+        {/* 互動方式攤成一排標籤（2026-12-10，參考 Kites Motion）：一眼看完、一點就篩，不必打開下拉。
+            只有一排，放不下就橫向捲；數量 0 的不顯示 */}
+        <div role="group" aria-label={t.filterInteraction} className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none] max-sm:-mx-4 max-sm:px-4 [&::-webkit-scrollbar]:hidden">
+          {(["all", ...interactionKeys] as const)
+            .filter((key) => key === "all" || (counts.get(key) ?? 0) > 0 || interaction === key)
+            .map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={interaction === key}
+                onClick={() => setInteraction(key)}
+                className={cn(
+                  "shrink-0 rounded-full border px-3 py-1 text-[13px] whitespace-nowrap transition-colors",
+                  interaction === key ? "border-fg bg-fg font-medium text-bg" : "border-line text-subtle hover:border-fg/30 hover:text-fg",
+                )}
+              >
+                {key === "all" ? t.allInteractions : interactionLabels[key]}
+              </button>
+            ))}
         </div>
         {series !== "all" && <p className="text-sm text-pretty text-subtle">{seriesText.descriptions[series]}</p>}
       </div>

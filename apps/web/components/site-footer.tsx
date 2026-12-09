@@ -9,7 +9,7 @@ export async function SiteFooter({ signedIn }: { signedIn?: boolean }) {
   const { m } = await getI18n();
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-subtle sm:px-6">
+      <div className="site-shell mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-subtle sm:px-6">
         <p>{m.footer.tagline}</p>
         <nav className="flex flex-wrap gap-x-4 gap-y-2">
           <Link href="/icons" className="hover:text-fg">
