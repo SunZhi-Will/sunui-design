@@ -9,6 +9,7 @@ import { format, type Locale } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
 import type { Interaction, RegistryItem, Series, Tier } from "@/lib/registry";
 import { useSaved } from "@/lib/saved";
+import { sheetKey, writeSheetOrder } from "@/lib/sheet-order";
 import { parseSeries, seriesIds, seriesOf } from "@/lib/series";
 import { sendTrack } from "@/lib/track-client";
 import { cn } from "@/lib/utils";
@@ -211,6 +212,10 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
   // 基礎件（meta.catalog = "basic"）排在主型錄後面，自成一區；搜尋與篩選照樣找得到
   const main = useMemo(() => visible.filter((item) => item.meta.catalog !== "basic"), [visible]);
   const basics = useMemo(() => visible.filter((item) => item.meta.catalog === "basic"), [visible]);
+  // 詳情視窗的左右切換照畫面上的順序走（lib/sheet-order.ts）
+  useEffect(() => {
+    writeSheetOrder([...main, ...basics].map((item) => sheetKey(item.name, item.variant)));
+  }, [main, basics]);
   const renderCard = (list: typeof visible, item: (typeof visible)[number], i: number) => (
     <BlockCard
       spot={spotFor(list, i)}

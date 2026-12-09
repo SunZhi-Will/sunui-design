@@ -20,6 +20,7 @@ import type { Locale } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
 import { fileLang, getItem, getItems, installCommand, isInteraction, proRegistryConfig, readRegistryFile, usesSpot } from "@/lib/registry";
 import { localizeItem } from "@/lib/registry-i18n";
+import { relatedItems } from "@/lib/related";
 import { seriesOf } from "@/lib/series";
 import { prices } from "@/lib/site";
 
@@ -247,20 +248,7 @@ function UsageGuide({ item, t }: { item: Item; t: Messages["block"] }) {
 }
 
 function RelatedBlocks({ item, m, locale }: { item: Item; m: Messages; locale: Locale }) {
-  const related = getItems()
-    .filter((other) => other.name !== item.name)
-    .map((other) => ({
-      other,
-      // 同系列優先，避免核心元件頁推薦遊戲介面
-      score:
-        (seriesOf(other) === seriesOf(item) ? 4 : 0) +
-        (other.meta.interaction === item.meta.interaction ? 2 : 0) +
-        (other.categories ?? []).filter((c) => item.categories?.includes(c)).length +
-        (other.meta.usage?.aliases ?? []).filter((a) => item.meta.usage?.aliases?.includes(a)).length * 2,
-    }))
-    .sort((a, b) => b.score - a.score || a.other.title.localeCompare(b.other.title))
-    .slice(0, 6)
-    .map(({ other }) => localizeItem(other, locale));
+  const related = relatedItems(item, 6).map((other) => localizeItem(other, locale));
 
   const t = m.block;
   return (
