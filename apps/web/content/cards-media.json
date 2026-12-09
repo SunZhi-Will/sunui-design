@@ -694,5 +694,8 @@
   },
   "route-atlas": {
     "av1": true
+  },
+  "glass-widgets": {
+    "av1": true
   }
 }

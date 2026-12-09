@@ -2,6 +2,85 @@
   "_note": "/blocks 型錄卡片影片的補充設定（node apps/web/scripts/record-cards.mjs --catalog）。名單自動取自 registry，這裡只寫要人操作才會動的 block：demos.<name> 可以有 demo、seconds、crf，格式和 home-cards.json 一樣，座標是卡片畫面的比例。首頁 home-cards.json 已有的 block 共用首頁那支，不在這裡錄。",
   "_walls_note": "效果庫的型錄卡片同時秀哪幾種樣式（/preview/<name>/wall）。2026-11-23：一張卡只秀一個樣式看起來太空。",
   "demos": {
+    "glass-widgets": {
+      "seconds": 12,
+      "demo": [
+        {
+          "wait": 600
+        },
+        {
+          "sel": "[data-preview-stage] [role=combobox]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 500
+        },
+        {
+          "type": "gl",
+          "ms": 120
+        },
+        {
+          "wait": 1100
+        },
+        {
+          "sel": "[data-preview-stage] [aria-haspopup=menu]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 500
+        },
+        {
+          "sel": "[data-preview-stage] [role=menuitem][aria-haspopup=menu]",
+          "nth": 0,
+          "ms": 300
+        },
+        {
+          "wait": 900
+        },
+        {
+          "sel": "[data-preview-stage] [role=tab]",
+          "nth": 3,
+          "ms": 400
+        },
+        {
+          "wait": 900
+        },
+        {
+          "sel": "[data-preview-stage] [data-part=player-open]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 900
+        },
+        {
+          "sel": "[data-preview-stage] [data-part=stack-expand]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 1100
+        },
+        {
+          "sel": "[data-preview-stage] [data-opener]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 500
+        },
+        {
+          "sel": "[data-preview-stage] [role=radio]",
+          "nth": 2,
+          "ms": 300
+        },
+        {
+          "wait": 1400
+        }
+      ]
+    },
     "plush-portrait": {"demo": [{"wait": 500}, {"move": [0.65, 0.45], "ms": 600}, {"wait": 600}, {"drag": [0.693, 0.529, 0.87, 0.67], "ms": 900}, {"wait": 1400}, {"drag": [0.603, 0.529, 0.47, 0.4], "ms": 800}, {"wait": 1300}, {"move": [0.2, 0.8], "ms": 500}, {"wait": 700}], "seconds": 8},
     "dot-globe": { "demo": [{ "wait": 800 }, { "sel": "button[aria-pressed]", "nth": 0, "ms": 500 }, { "wait": 2400 }, { "sel": "button[aria-pressed]", "nth": 0, "ms": 400 }, { "wait": 1800 }], "seconds": 7 },
     "store-atlas": { "stage": "/preview/store-atlas/card", "seconds": 9 },
