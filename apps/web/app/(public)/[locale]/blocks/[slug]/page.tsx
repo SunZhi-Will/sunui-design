@@ -10,6 +10,8 @@ import { RichText } from "@/components/rich-text";
 import { TierBadge } from "@/components/tier-badge";
 import { ViewBeacon } from "@/components/view-beacon";
 import { AgentPrompt } from "@/components/agent-prompt";
+import { BlockStepper } from "@/components/block-stepper";
+import { orderCatalog } from "@/lib/catalog-order";
 import { portFetchCommand, portLevel, portPlatformLabels, portPlatforms } from "@/lib/agent/port";
 import { builderPromptUrl } from "@/lib/agent/builder";
 import { agentPrompt } from "@/lib/agent/prompt";
@@ -86,16 +88,21 @@ export default async function BlockPage({ params }: Props) {
   const manualDeps = ["clsx", "tailwind-merge", ...deps];
   // 描述常是一整段規格：頁面只放首句當導言，讓預覽留在第一屏；完整規格留在 registry 的描述檔裡給自己看
   const lede = firstSentence(item.description);
+  // 上一個／下一個的預設順序：型錄「全部」的排序，跟面板一樣（型錄存過篩選順序時在瀏覽器端蓋過）
+  const order = orderCatalog(getItems().filter((other) => other.meta.catalog !== "hidden")).map((other) => other.name);
 
   return (
     <article className="py-10">
-      <nav aria-label={m.block.breadcrumb} className="mb-6 text-sm text-subtle">
-        <Link href="/blocks" className="hover:text-fg">
-          {m.nav.blocks}
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-fg">{item.title}</span>
-      </nav>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <nav aria-label={m.block.breadcrumb} className="min-w-0 truncate text-sm text-subtle">
+          <Link href="/blocks" className="hover:text-fg">
+            {m.nav.blocks}
+          </Link>
+          <span className="mx-2">/</span>
+          <span className="text-fg">{item.title}</span>
+        </nav>
+        <BlockStepper name={item.name} order={order} labels={{ prev: m.sheet.prev, next: m.sheet.next, position: m.sheet.position }} />
+      </div>
 
       <header className="mb-8 max-w-3xl">
         <div className="flex flex-wrap items-center gap-2">
