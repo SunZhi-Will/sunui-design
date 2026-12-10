@@ -3,10 +3,12 @@
 // 寫入一律不等待、失敗不拋出：統計壞掉不能影響安裝或結帳。
 
 import type { Landing, SiteLocale, Source } from "./attribution";
+import type { CheckoutStep } from "./track-client";
 import { isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
 import { dayKey, hashToRecord, lastDays, pipeline, requesterId, RETENTION_SECONDS, sumRecords, type RedisCommand } from "./redis";
 
-export type FunnelField = "pricing_view" | `checkout_click:${string}`;
+/** checkout_click 由 /go/checkout 伺服器端記；checkout_<step> 由結帳頁的 beacon 記（2026-12-10 起）。 */
+export type FunnelField = "pricing_view" | `checkout_click:${string}` | `checkout_${CheckoutStep}:${string}`;
 
 const BOT = /bot|crawl|spider|slurp|preview|fetch|monitor|headless|lighthouse/i;
 

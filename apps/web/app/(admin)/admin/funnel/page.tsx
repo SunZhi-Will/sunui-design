@@ -8,12 +8,25 @@ import { redisEnabled } from "@/lib/redis";
 import type { Plan } from "@/lib/site";
 
 import { DailyChart } from "../daily-chart";
-import { DataTable, Funnel, KpiGrid, Notice, PageHeader, parseRange, pct, PLAN_LABEL, RangeTabs, Section, setupItems, SetupRequired, StatTile } from "../ui";
+import { BarList, DataTable, Funnel, KpiGrid, Notice, PageHeader, parseRange, pct, PLAN_LABEL, RangeTabs, Section, setupItems, SetupRequired, StatTile } from "../ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "購買漏斗" };
 
 const CLICK = "checkout_click:";
+/** 結帳頁分步從這天起才有。 */
+const STEPS_SINCE = "2026-12-10";
+const STEP_LABEL = {
+  view: "看到結帳頁",
+  bounce: "10 秒內沒動就離開",
+  signed: "已登入，email 自動帶入",
+  email: "點了 email 欄",
+  google: "按了 Google 繼續",
+  coupon: "點了優惠碼欄",
+  submit: "按了前往付款",
+} as const;
+type Step = keyof typeof STEP_LABEL;
+const STEPS = Object.keys(STEP_LABEL) as Step[];
 
 export default async function AdminFunnel({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   await requireAdmin();
@@ -66,6 +79,23 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
       .reduce((s, [, n]) => s + n, 0),
   }));
 
+  // 結帳頁分步：`checkout_<step>:<plan>`
+  const steps = Object.fromEntries(STEPS.map((s) => [s, 0])) as Record<Step, number>;
+  const stepsByPlan = new Map<string, Record<Step, number>>();
+  for (const [field, n] of Object.entries(events?.funnel.byField ?? {})) {
+    const m = /^checkout_([a-z]+):(.+)$/.exec(field);
+    if (!m || !(STEPS as string[]).includes(m[1])) continue;
+    const step = m[1] as Step;
+    steps[step] += n;
+    const row = stepsByPlan.get(m[2]) ?? (Object.fromEntries(STEPS.map((s) => [s, 0])) as Record<Step, number>);
+    row[step] += n;
+    stepsByPlan.set(m[2], row);
+  }
+  // 「有開始填」：點 email、按 Google、或已登入（email 已帶入）。同一次進頁可能同時有兩種，所以是上限估計
+  const engaged = Math.min(steps.view, steps.email + steps.google + steps.signed);
+  // 跟分步比較的訂單只算分步開始記錄之後建立的，不然比例會超過 100%
+  const createdSinceSteps = created.filter((o) => o.createdAt >= STEPS_SINCE).length;
+
   const errors = [!events && "讀不到漏斗計數", !orderList && "讀不到訂單"].filter(Boolean);
 
   return (
@@ -101,6 +131,40 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
           />
         </Section>
       </div>
+
+      <Section
+        className="mt-4"
+        title="結帳頁裡發生什麼事"
+        description={`點了結帳之後，在結帳頁每一步還剩多少人。${STEPS_SINCE} 起才有資料；按付款之後的「前往付款」是實際建立的訂單。`}
+      >
+        {steps.view === 0 ? (
+          <Notice>還沒有資料。部署後，有人打開結帳頁就會出現。</Notice>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Funnel
+              steps={[
+                { label: "看到結帳頁", value: steps.view, source: "本站" },
+                { label: "開始填（email、Google 或已登入）", value: engaged, source: "本站" },
+                { label: "按了前往付款", value: steps.submit, source: "本站" },
+                { label: "建立訂單，前往付款頁", value: orderList ? createdSinceSteps : undefined, source: "結帳頁" },
+              ]}
+            />
+            <BarList
+              items={STEPS.filter((s) => s !== "view").map((s) => ({ label: STEP_LABEL[s], value: steps[s], extra: pct(steps[s], steps.view) }))}
+            />
+          </div>
+        )}
+      </Section>
+
+      <Section className="mt-4" title="結帳頁各方案" description="每個方案的結帳頁，各步驟的次數。" flush>
+        <DataTable
+          columns={[{ label: "方案" }, ...STEPS.map((s) => ({ label: STEP_LABEL[s].replace(/，.*$/, ""), num: true, hideOnMobile: s === "signed" || s === "coupon" }))]}
+          rows={[...stepsByPlan.entries()]
+            .sort((a, b) => b[1].view - a[1].view)
+            .map(([plan, r]) => [PLAN_LABEL[plan as Plan] ?? plan, ...STEPS.map((s) => r[s])])}
+          empty={{ title: "還沒有結帳頁資料", description: `${STEPS_SINCE} 起記錄。`, icon: "funnel" }}
+        />
+      </Section>
 
       <Section className="mt-4" title="各方案" description="點結帳後有多少人真的付款，看哪個方案卡在結帳頁。" flush>
         <DataTable

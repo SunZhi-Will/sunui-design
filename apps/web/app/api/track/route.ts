@@ -6,6 +6,8 @@ import { browserLangOf, deviceOf, isBlockAction, isBot, normalizeQuery, recordAu
 import { visitorIpFrom } from "@/lib/client-ip";
 import { clientIp } from "@/lib/license";
 import { getItem } from "@/lib/registry";
+import { isPlan } from "@/lib/site";
+import { CHECKOUT_STEPS, type CheckoutStep } from "@/lib/track-client";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,15 @@ export async function POST(request: Request) {
   } else if (body.event === "block" && isBlockAction(body.action) && typeof body.block === "string" && getItem(body.block)) {
     const { action, block } = body;
     after(() => recordBlock(action, block));
+  } else if (
+    body.event === "checkout" &&
+    typeof body.step === "string" &&
+    (CHECKOUT_STEPS as readonly string[]).includes(body.step) &&
+    typeof body.plan === "string" &&
+    isPlan(body.plan)
+  ) {
+    const field = `checkout_${body.step as CheckoutStep}:${body.plan}` as const;
+    after(() => recordFunnel(field));
   } else if (body.event === "search_zero") {
     const query = normalizeQuery(body.q);
     if (query) after(() => recordSearchZero(query));
