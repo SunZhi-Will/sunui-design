@@ -3,10 +3,11 @@
 //
 // installs:{day}        hash  區塊 → 工具請求次數（原始數字，含整批抓取）
 // installs:{day}:kind   hash  browser / crawler / tool → 次數
-// instby:{day}          hash  `<請求者>:<區塊>` → 次數（2026-12-03 起）。讀取時同一請求者抓超過 SWEEP_BLOCKS 個區塊就整組剔除
+// instby:{day}          hash  `<請求者>:<區塊>` → 次數（2026-12-03 起）。讀取時同一請求者抓超過 SWEEP_BLOCKS 個區塊就整組剔除；
+//                             2026-12-10 起請求者是 `<UA 家族>~<代號>`，同一家族一天抓超過 INDEXER_BLOCKS 種也整組剔除
 
 import { dayKey, hashToRecord, lastDays, pipeline, redisEnabled, requesterId, RETENTION_SECONDS } from "./redis";
-import { installKind, splitSweeps } from "./usage-core";
+import { installKind, splitSweeps, uaFamily, type FamilyStat } from "./usage-core";
 
 export function installsEnabled() {
   return redisEnabled();
@@ -25,7 +26,7 @@ export async function recordInstall(name: string, userAgent: string | null, ip: 
   if (kind === "tool") {
     commands.push(["HINCRBY", `installs:${day}`, name, 1], ["EXPIRE", `installs:${day}`, RETENTION_SECONDS]);
     const who = await requesterId(day, ip, userAgent ?? "");
-    if (who) commands.push(["HINCRBY", `instby:${day}`, `${who}:${name}`, 1], ["EXPIRE", `instby:${day}`, RETENTION_SECONDS]);
+    if (who) commands.push(["HINCRBY", `instby:${day}`, `${uaFamily(userAgent)}~${who}:${name}`, 1], ["EXPIRE", `instby:${day}`, RETENTION_SECONDS]);
   }
   await pipeline(commands);
 }
@@ -49,6 +50,7 @@ export async function installStats(days: number, now = new Date()) {
   let sweepSources = 0;
   let sweepRequests = 0;
   let cleanSince: string | null = null;
+  const families: Record<string, FamilyStat & { indexerDays: number }> = {};
   keys.forEach((day, i) => {
     const dayRaw = hashToRecord(results[i * 3]?.result);
     const by = hashToRecord(results[i * 3 + 2]?.result);
@@ -67,6 +69,16 @@ export async function installStats(days: number, now = new Date()) {
       sweepSources += split.sweepSources;
       sweepRequests += split.sweepRequests;
       cleanSince = day; // keys 新的在前，最後寫入的是最早的一天
+      for (const [fam, f] of Object.entries(split.families)) {
+        const acc = (families[fam] ??= { requests: 0, blocks: 0, requesters: 0, indexer: false, indexerDays: 0 });
+        acc.requests += f.requests;
+        acc.requesters += f.requesters;
+        acc.blocks = Math.max(acc.blocks, f.blocks);
+        if (f.indexer) {
+          acc.indexer = true;
+          acc.indexerDays += 1;
+        }
+      }
     }
     perDay.push({ day, installs: total, raw: dayRawTotal, clean });
     for (const [kind, count] of Object.entries(hashToRecord(results[i * 3 + 1]?.result))) {
@@ -90,6 +102,8 @@ export async function installStats(days: number, now = new Date()) {
     sweepSources,
     sweepRequests,
     cleanSince: cleanSince as string | null,
+    /** UA 家族（只有工具類請求）：請求數、單日最多涵蓋幾種區塊、請求者（每日加總）、有幾天被判成索引器 */
+    families,
     kinds,
     perDay,
     top,

@@ -49,3 +49,30 @@ test("第一次來源 cookie 來回一致，壞值回 null", () => {
   // 活動代號不合規就丟掉，來源照留
   assert.deepEqual(parseSourceCookie("x.BAD CODE.2026-11-28"), { source: "x", day: "2026-11-28" });
 });
+
+import { matchCampaign, type Campaign } from "../lib/campaign-match.ts";
+
+const list: Campaign[] = [
+  { code: "threads", to: "/", source: "threads", note: "Threads" },
+  { code: "gh", to: "/docs", source: "github", note: "GitHub" },
+];
+const findCampaign = (code: string) => matchCampaign(list, code);
+
+test("per-post short codes inherit the listed campaign", () => {
+  assert.equal(findCampaign("threads")?.source, "threads");
+  const post = findCampaign("threads-1211-glass");
+  assert.equal(post?.code, "threads-1211-glass");
+  assert.equal(post?.source, "threads");
+  assert.equal(post?.to, "/");
+  assert.equal(findCampaign("gh-readme")?.to, "/docs");
+  assert.equal(findCampaign("threads-"), undefined);
+  assert.equal(findCampaign("nope-1"), undefined);
+  assert.equal(findCampaign("Threads-1"), undefined);
+  assert.equal(findCampaign(`threads-${"a".repeat(40)}`), undefined);
+});
+
+test("LINE and Discord are their own sources", () => {
+  assert.equal(detectSource({ utmSource: "line", siteHost: site }), "line");
+  assert.equal(detectSource({ referrer: "https://discord.com/channels/1/2", siteHost: site }), "discord");
+  assert.equal(detectSource({ referrer: "https://line.me/R/msg", siteHost: site }), "line");
+});

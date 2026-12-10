@@ -13,6 +13,8 @@ export const SOURCES = [
   "github",
   "dev",
   "newsletter",
+  "line",
+  "discord",
   "google",
   "bing",
   "chatgpt",
@@ -37,6 +39,8 @@ export const SOURCE_LABEL: Record<Source, string> = {
   github: "GitHub",
   dev: "開發者社群",
   newsletter: "電子報",
+  line: "LINE",
+  discord: "Discord",
   google: "Google",
   bing: "Bing",
   chatgpt: "ChatGPT",
@@ -100,6 +104,8 @@ const ALIASES: Record<string, Source> = {
   dev: "dev",
   newsletter: "newsletter",
   email: "newsletter",
+  line: "line",
+  discord: "discord",
   google: "google",
   bing: "bing",
   chatgpt: "chatgpt",
@@ -142,6 +148,9 @@ const HOSTS: [string, Source][] = [
   ["ui.shadcn.com", "shadcn"],
   ["shadcn.com", "shadcn"],
   ["bing.com", "bing"],
+  ["line.me", "line"],
+  ["discord.com", "discord"],
+  ["discordapp.com", "discord"],
 ];
 
 function fromHost(host: string): Source {

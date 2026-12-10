@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin";
 import { isTestOrder } from "@/lib/admin-data";
 import { SOURCE_LABEL } from "@/lib/attribution";
-import { campaigns } from "@/lib/campaigns";
+import { campaigns, findCampaign } from "@/lib/campaigns";
 import { trafficStats } from "@/lib/events";
 import { listAllOrders, sumByCurrency } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
@@ -35,7 +35,7 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
   const header = (
     <PageHeader
       title="短網址活動"
-      description={`/go/<代號> 的點擊與成效。點擊與造訪為近 ${days} 天，日期為 UTC；付款與營收為全部期間，依第一次造訪的活動代號歸類。清單在 content/campaigns.json。`}
+      description={`/go/<代號> 的點擊與成效。點擊與造訪為近 ${days} 天，日期為 UTC；付款與營收為全部期間，依第一次造訪的活動代號歸類。清單在 content/campaigns.json；寫成「清單代號-後綴」（例如 /go/threads-1211）不用改清單，每則貼文各自分開算。`}
       actions={redisEnabled() ? <RangeTabs value={days} basePath="/admin/campaigns" /> : undefined}
     />
   );
@@ -70,7 +70,7 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
   ]);
   const rows = [...codes]
     .map((code) => {
-      const meta = campaigns.find((c) => c.code === code);
+      const meta = findCampaign(code);
       const list = campaignPaid.filter((o) => o.campaign === code);
       return { code, meta, clicks: clicksPeriod[code] ?? 0, visits: visitsPeriod[code] ?? 0, list };
     })

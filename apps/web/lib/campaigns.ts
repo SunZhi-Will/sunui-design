@@ -2,9 +2,10 @@
 
 import data from "@/content/campaigns.json";
 
-import { CAMPAIGN_PATTERN, isSource, type Source } from "./attribution";
+import { CAMPAIGN_PATTERN, isSource } from "./attribution";
+import { matchCampaign, type Campaign } from "./campaign-match";
 
-export type Campaign = { code: string; to: string; source: Source; note: string };
+export type { Campaign };
 
 export const campaigns: Campaign[] = Object.entries(data.campaigns as Record<string, { to: string; source: string; note?: string }>).flatMap(
   ([code, c]) =>
@@ -14,6 +15,7 @@ export const campaigns: Campaign[] = Object.entries(data.campaigns as Record<str
       : [],
 );
 
+/** 清單代號，或「清單代號-後綴」的單則貼文代號（lib/campaign-match.ts）。 */
 export function findCampaign(code: string) {
-  return campaigns.find((c) => c.code === code);
+  return matchCampaign(campaigns, code);
 }

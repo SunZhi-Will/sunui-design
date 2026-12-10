@@ -55,3 +55,49 @@ test("整批抓取：剛好等於門檻的不算整批，格式錯誤的欄位�
   assert.equal(split.sweepSources, 0);
   assert.equal(Object.keys(split.blocks).length, 15);
 });
+
+import { uaFamily } from "../lib/usage-core.ts";
+
+test("registry indexers seen in Cloud Run logs count as crawlers, not installs", () => {
+  for (const ua of [
+    "Mozilla/5.0 (ui-indexador registry survey)",
+    "shadcn-registry-health/1.0",
+    "21st-discovery",
+    "registry-sweep/1.0",
+    "Mozilla/5.0 (compatible; templates-dataset-fetch)",
+    "bes-ui-universal-index/0.3",
+    "helm-ingest/0.1",
+    "Decant-Studio/1.0 (+https://decant.local)",
+    "Mozilla/5.0 (compatible; Registry Catalog Research/1.0)",
+  ])
+    assert.equal(installKind(ua), "crawler", ua);
+  assert.equal(installKind("shadcn"), "tool");
+  assert.equal(installKind("node"), "tool");
+});
+
+test("uaFamily keeps only the product name", () => {
+  assert.equal(uaFamily("Bun/1.4.4"), "bun");
+  assert.equal(uaFamily("node"), "node");
+  assert.equal(uaFamily(null), "none");
+  assert.equal(uaFamily("  "), "none");
+  assert.equal(uaFamily("Weird~Name:1/2"), "weirdname1");
+});
+
+test("a UA family that covers too many blocks is dropped even when spread over many requesters", () => {
+  const fields: Record<string, number> = {};
+  // 50 個 node 請求者，各抓 1 種不同區塊：每個請求者都沒超過 15，但家族合計 50 種
+  for (let i = 0; i < 50; i++) fields[`node~r${i}:block-${i}`] = 1;
+  // 真人：shadcn CLI 兩個人裝同一個區塊
+  fields["shadcn~a:depth-hero"] = 1;
+  fields["shadcn~b:depth-hero"] = 1;
+  // 舊格式（沒有家族）不受家族規則影響
+  fields["old1:point-cloud"] = 2;
+  const split = splitSweeps(fields, 15, 40);
+  assert.deepEqual(split.blocks, { "depth-hero": 2, "point-cloud": 2 });
+  assert.equal(split.families.node.indexer, true);
+  assert.equal(split.families.node.blocks, 50);
+  assert.equal(split.families.shadcn.indexer, false);
+  assert.equal(split.families.unknown.indexer, false);
+  assert.equal(split.installers, 3);
+  assert.equal(split.sweepSources, 50);
+});

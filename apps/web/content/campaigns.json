@@ -1,11 +1,55 @@
 {
-  "$comment": "短網址 /go/<代號>。to 是站內路徑，source 必須是 lib/attribution.ts 的 SOURCES 之一。發宣傳文、影片說明、PH 頁面一律用這裡的短網址，後台「流量與宣傳」才分得出每一則的成效。代號只能小寫英數與連字號。",
+  "$comment": "短網址 /go/<代號>。to 是站內路徑，source 必須是 lib/attribution.ts 的 SOURCES 之一。發宣傳文、影片說明、PH 頁面一律用這裡的短網址，後台「流量與宣傳」才分得出每一則的成效。代號只能小寫英數與連字號。 單則貼文用「清單代號-後綴」（例如 /go/threads-1211），不用加進清單，後台會分開列。",
   "campaigns": {
-    "threads": { "to": "/", "source": "threads", "note": "Threads 個人頁與貼文" },
-    "x": { "to": "/", "source": "x", "note": "X 個人頁與貼文" },
-    "yt": { "to": "/", "source": "youtube", "note": "YouTube 影片說明欄" },
-    "ph": { "to": "/", "source": "ph", "note": "Product Hunt 頁面（2027-01-12）" },
-    "gh": { "to": "/docs", "source": "github", "note": "GitHub README" },
-    "reel": { "to": "/", "source": "other", "note": "launch-reel-bento 宣傳影片，發到哪裡就另開一個代號" }
+    "threads": {
+      "to": "/",
+      "source": "threads",
+      "note": "Threads 個人頁與貼文"
+    },
+    "x": {
+      "to": "/",
+      "source": "x",
+      "note": "X 個人頁與貼文"
+    },
+    "yt": {
+      "to": "/",
+      "source": "youtube",
+      "note": "YouTube 影片說明欄"
+    },
+    "ph": {
+      "to": "/",
+      "source": "ph",
+      "note": "Product Hunt 頁面（2027-01-12）"
+    },
+    "gh": {
+      "to": "/docs",
+      "source": "github",
+      "note": "GitHub README"
+    },
+    "reel": {
+      "to": "/",
+      "source": "other",
+      "note": "launch-reel-bento 宣傳影片，發到哪裡就另開一個代號"
+    },
+    "line": {
+      "to": "/",
+      "source": "line",
+      "note": "LINE 社群與 LINE 版貼文"
+    },
+    "discord": {
+      "to": "/",
+      "source": "discord",
+      "note": "Discord 社群"
+    },
+    "ig": {
+      "to": "/",
+      "source": "instagram",
+      "note": "Instagram 個人頁與貼文"
+    },
+    "fb": {
+      "to": "/",
+      "source": "facebook",
+      "note": "Facebook 貼文"
+    }
   }
 }
