@@ -73,7 +73,7 @@ export function BlockCard({
       <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-card shadow-e1 transition-shadow duration-200 group-hover:shadow-e2">
         {video ? (
           // 影片只是畫面，鍵盤使用者用下面標題的連結：這裡不重複進 tab 順序
-          <Link href={href} scroll={false} aria-hidden="true" tabIndex={-1} className="absolute inset-0 block">
+          <Link href={href} aria-hidden="true" tabIndex={-1} className="absolute inset-0 block">
             <Image
               src={mediaUrl(`/cards/${name}.jpg`)}
               alt=""
@@ -93,7 +93,7 @@ export function BlockCard({
             poster={poster ? mediaUrl(`/og/blocks/${name}.jpg`) : undefined}
             title={format(labels.livePreview, { title })}
             locale={locale}
-            onExpand={() => router.push(localize(href), { scroll: false })}
+            onExpand={() => router.push(localize(href))}
           />
         )}
         {tier === "pro" && (
@@ -103,7 +103,7 @@ export function BlockCard({
         )}
         <Link
           href={href}
-          scroll={false}
+         
           aria-hidden="true"
           tabIndex={-1}
           title={labels.expand}
@@ -118,7 +118,7 @@ export function BlockCard({
         <h3 className="min-w-0 text-sm font-medium tracking-tight">
           <Link
             href={href}
-            scroll={false}
+           
             className="rounded-sm text-subtle transition-colors outline-none group-hover:text-fg hover:text-fg focus-visible:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
             {title}

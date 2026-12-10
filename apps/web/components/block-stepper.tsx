@@ -1,5 +1,7 @@
 "use client";
 
+import NextLink from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useLocalizeHref } from "@/components/locale-link";
@@ -9,9 +11,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * 區塊頁的上一個／下一個（2026-12-10，reports/左側導覽列為何普遍與SunUI是否採用深度分析-2026-12-10.md）。
- * 順序跟型錄面板同一份：型錄存過篩選後的畫面順序就照它走，否則用伺服器給的型錄預設順序。
- * 面板順序裡的效果庫單一樣式（name?style=x）在完整頁合併成一個區塊。
- * 用一般 <a> 整頁換頁：站內軟導覽到 /blocks/<name> 會被 @modal 攔成面板，這裡要的是下一個完整頁。
+ * 型錄存過篩選後的畫面順序就照它走（lib/sheet-order.ts），否則用伺服器給的型錄預設順序。
+ * 型錄順序裡的效果庫單一樣式（name?style=x）在區塊頁合併成一個區塊。
+ * 網址已在地化，用 next/link 而不是 locale-link，避免再加一次語言前綴。
  */
 export function BlockStepper({
   name,
@@ -23,6 +25,7 @@ export function BlockStepper({
   labels: { prev: string; next: string; position: string };
 }) {
   const localize = useLocalizeHref();
+  const router = useRouter();
   const [stored, setStored] = useState<string[] | null>(null);
   useEffect(() => setStored(readSheetOrder()), []);
 
@@ -35,8 +38,8 @@ export function BlockStepper({
   const next = index >= 0 && index < keys.length - 1 ? keys[index + 1] : undefined;
   const hrefOf = (key: string | undefined) => (key ? localize(`/blocks/${key}`) : undefined);
 
-  const stepRef = useRef({ prev: hrefOf(prev), next: hrefOf(next) });
-  stepRef.current = { prev: hrefOf(prev), next: hrefOf(next) };
+  const stepRef = useRef({ prev: hrefOf(prev), next: hrefOf(next), router });
+  stepRef.current = { prev: hrefOf(prev), next: hrefOf(next), router };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -48,7 +51,7 @@ export function BlockStepper({
       const href = event.key === "ArrowLeft" ? stepRef.current.prev : stepRef.current.next;
       if (!href) return;
       event.preventDefault();
-      window.location.assign(href);
+      stepRef.current.router.push(href);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -84,8 +87,8 @@ function Step({ href, label, children }: { href?: string; label: string; childre
     );
   }
   return (
-    <a href={href} aria-label={label} title={label} className={cn(box, "transition-colors hover:border-fg/30 hover:bg-stage hover:text-fg")}>
+    <NextLink href={href} aria-label={label} title={label} className={cn(box, "transition-colors hover:border-fg/30 hover:bg-stage hover:text-fg")}>
       {icon}
-    </a>
+    </NextLink>
   );
 }

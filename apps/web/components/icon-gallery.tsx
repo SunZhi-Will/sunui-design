@@ -330,7 +330,7 @@ export function IconGallery({ messages: t }: { messages: Messages["iconGallery"]
         </div>
       </div>
 
-      <aside className="rounded-md border border-foreground/10 bg-card p-5 text-foreground lg:sticky lg:top-20">
+      <aside className="rounded-md border border-foreground/10 bg-card p-5 text-foreground lg:sticky lg:top-[calc(var(--site-top)+1.5rem)]">
         <p className="text-[11px] font-medium tracking-[0.14em] text-foreground/60 uppercase">
           {isAnimated ? format(t.animatedKind, { kind: kindLabel[kind!] }) : isPixel ? t.pixelSelected : t.selected}
         </p>

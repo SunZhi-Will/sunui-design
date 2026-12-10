@@ -212,7 +212,7 @@ export function Catalog({ items, locale, messages }: { items: CatalogItem[]; loc
   // 基礎件（meta.catalog = "basic"）排在主型錄後面，自成一區；搜尋與篩選照樣找得到
   const main = useMemo(() => visible.filter((item) => item.meta.catalog !== "basic"), [visible]);
   const basics = useMemo(() => visible.filter((item) => item.meta.catalog === "basic"), [visible]);
-  // 詳情視窗的左右切換照畫面上的順序走（lib/sheet-order.ts）
+  // 區塊頁的上一個／下一個照畫面上的順序走（lib/sheet-order.ts）
   useEffect(() => {
     writeSheetOrder([...main, ...basics].map((item) => sheetKey(item.name, item.variant)));
   }, [main, basics]);

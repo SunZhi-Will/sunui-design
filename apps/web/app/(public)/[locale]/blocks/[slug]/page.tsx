@@ -10,6 +10,7 @@ import { RichText } from "@/components/rich-text";
 import { TierBadge } from "@/components/tier-badge";
 import { ViewBeacon } from "@/components/view-beacon";
 import { AgentPrompt } from "@/components/agent-prompt";
+import { BlockSidebar, type SidebarGroup } from "@/components/block-sidebar";
 import { BlockStepper } from "@/components/block-stepper";
 import { orderCatalog } from "@/lib/catalog-order";
 import { portFetchCommand, portLevel, portPlatformLabels, portPlatforms } from "@/lib/agent/port";
@@ -23,7 +24,7 @@ import type { Messages } from "@/lib/messages";
 import { fileLang, getItem, getItems, installCommand, isInteraction, proRegistryConfig, readRegistryFile, usesSpot } from "@/lib/registry";
 import { localizeItem } from "@/lib/registry-i18n";
 import { relatedItems } from "@/lib/related";
-import { seriesOf } from "@/lib/series";
+import { seriesIds, seriesOf } from "@/lib/series";
 import { prices } from "@/lib/site";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -89,94 +90,115 @@ export default async function BlockPage({ params }: Props) {
   // 描述常是一整段規格：頁面只放首句當導言，讓預覽留在第一屏；完整規格留在 registry 的描述檔裡給自己看
   const lede = firstSentence(item.description);
   // 上一個／下一個的預設順序：型錄「全部」的排序，跟面板一樣（型錄存過篩選順序時在瀏覽器端蓋過）
-  const order = orderCatalog(getItems().filter((other) => other.meta.catalog !== "hidden")).map((other) => other.name);
+  const catalog = orderCatalog(getItems().filter((other) => other.meta.catalog !== "hidden"));
+  const order = catalog.map((other) => other.name);
+  // 左側元件清單：依系列分組，組內照型錄順序
+  const groups: SidebarGroup[] = seriesIds
+    .map((series) => ({
+      id: series,
+      label: m.series.labels[series],
+      items: catalog
+        .filter((other) => seriesOf(other) === series)
+        .map((other) => ({ name: other.name, title: localizeItem(other, locale).title, en: other.title, pro: other.meta.tier === "pro" })),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
-    <article className="py-10">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <nav aria-label={m.block.breadcrumb} className="min-w-0 truncate text-sm text-subtle">
-          <Link href="/blocks" className="hover:text-fg">
-            {m.nav.blocks}
-          </Link>
-          <span className="mx-2">/</span>
-          <span className="text-fg">{item.title}</span>
-        </nav>
-        <BlockStepper name={item.name} order={order} labels={{ prev: m.sheet.prev, next: m.sheet.next, position: m.sheet.position }} />
-      </div>
+    // data-wide-shell：外框加寬到 85rem（app/globals.css），左側清單佔掉的寬度補回給預覽
+    <div data-wide-shell className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+      <aside className="hidden py-10 lg:block">
+        <BlockSidebar
+          current={item.name}
+          groups={groups}
+          labels={{ label: m.block.sidebarLabel, filter: m.block.sidebarFilter, empty: m.block.sidebarEmpty, pro: m.tier.pro }}
+        />
+      </aside>
+      <article className="min-w-0 py-10">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <nav aria-label={m.block.breadcrumb} className="min-w-0 truncate text-sm text-subtle">
+            <Link href="/blocks" className="hover:text-fg">
+              {m.nav.blocks}
+            </Link>
+            <span className="mx-2">/</span>
+            <span className="text-fg">{item.title}</span>
+          </nav>
+          <BlockStepper name={item.name} order={order} labels={{ prev: m.sheet.prev, next: m.sheet.next, position: m.sheet.position }} />
+        </div>
 
-      <header className="mb-8 max-w-3xl">
-        <div className="flex flex-wrap items-center gap-2">
-          <TierBadge tier={item.meta.tier} />
-          {seriesOf(item) !== "craft" && (
-            <Link
-              href={`/blocks?series=${seriesOf(item)}`}
-              className="rounded-sm border border-line px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-subtle transition-colors hover:border-fg hover:text-fg"
+        <header className="mb-8 max-w-3xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <TierBadge tier={item.meta.tier} />
+            {seriesOf(item) !== "craft" && (
+              <Link
+                href={`/blocks?series=${seriesOf(item)}`}
+                className="rounded-sm border border-line px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-subtle transition-colors hover:border-fg hover:text-fg"
+              >
+                {m.series.labels[seriesOf(item)]}
+              </Link>
+            )}
+            {isInteraction(item.meta.interaction) && (
+              <span className="rounded-sm border border-line px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-subtle">
+                {m.interactions[item.meta.interaction]}
+              </span>
+            )}
+          </div>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
+          <p className="mt-3 text-lg text-pretty text-fg/85">{lede}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {isPro && (
+              <Link href="/pricing" className="rounded-md px-4 py-2 text-sm font-medium btn-primary">
+                {m.common.seePricing}
+              </Link>
+            )}
+            <a
+              href="#install"
+              className={
+                isPro
+                  ? "rounded-md px-4 py-2 text-sm font-medium btn-secondary"
+                  : "rounded-md px-4 py-2 text-sm font-medium btn-primary"
+              }
             >
-              {m.series.labels[seriesOf(item)]}
-            </Link>
-          )}
-          {isInteraction(item.meta.interaction) && (
-            <span className="rounded-sm border border-line px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-subtle">
-              {m.interactions[item.meta.interaction]}
-            </span>
-          )}
-        </div>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
-        <p className="mt-3 text-lg text-pretty text-fg/85">{lede}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          {isPro && (
-            <Link href="/pricing" className="rounded-md px-4 py-2 text-sm font-medium btn-primary">
-              {m.common.seePricing}
-            </Link>
-          )}
-          <a
-            href="#install"
-            className={
-              isPro
-                ? "rounded-md px-4 py-2 text-sm font-medium btn-secondary"
-                : "rounded-md px-4 py-2 text-sm font-medium btn-primary"
-            }
-          >
-            {isPro ? m.block.proInstallTitle : m.block.cliTitle}
-          </a>
-        </div>
-      </header>
+              {isPro ? m.block.proInstallTitle : m.block.cliTitle}
+            </a>
+          </div>
+        </header>
 
-      <PreviewFrame name={item.name} spot={usesSpot(item)} locale={locale} labels={m.preview} />
+        <PreviewFrame name={item.name} spot={usesSpot(item)} locale={locale} labels={m.preview} />
 
-      <UsageGuide item={item} t={m.block} />
+        <UsageGuide item={item} t={m.block} />
 
-      <ViewBeacon event="block_view" block={item.name} />
+        <ViewBeacon event="block_view" block={item.name} />
 
-      <AgentPrompt
-        block={item.name}
-        prompt={prompt}
-        ports={ports}
-        builder={builder}
-        t={{
-          title: m.block.agentTitle,
-          body: m.block.agentBody,
-          copy: m.block.agentCopy,
-          copied: m.block.agentCopied,
-          copyCommand: m.common.copy,
-          platform: m.block.agentPlatform,
-          portCopy: m.block.portCopy,
-          portLoading: m.block.portLoading,
-          portRetry: m.block.portRetry,
-          portDisclaimer: m.block.portDisclaimer,
-          portLevels: m.block.portLevels,
-          portLevelNotes: m.block.portLevelNotes,
-        }}
-      />
+        <AgentPrompt
+          block={item.name}
+          prompt={prompt}
+          ports={ports}
+          builder={builder}
+          t={{
+            title: m.block.agentTitle,
+            body: m.block.agentBody,
+            copy: m.block.agentCopy,
+            copied: m.block.agentCopied,
+            copyCommand: m.common.copy,
+            platform: m.block.agentPlatform,
+            portCopy: m.block.portCopy,
+            portLoading: m.block.portLoading,
+            portRetry: m.block.portRetry,
+            portDisclaimer: m.block.portDisclaimer,
+            portLevels: m.block.portLevels,
+            portLevelNotes: m.block.portLevelNotes,
+          }}
+        />
 
-      {isPro ? (
-        <ProInstall item={item} t={m.block} seePricing={m.common.seePricing} />
-      ) : (
-        <FreeInstall item={item} manualDeps={manualDeps} sources={sources} t={m.block} />
-      )}
+        {isPro ? (
+          <ProInstall item={item} t={m.block} seePricing={m.common.seePricing} />
+        ) : (
+          <FreeInstall item={item} manualDeps={manualDeps} sources={sources} t={m.block} />
+        )}
 
-      <RelatedBlocks item={item} m={m} locale={locale} />
-    </article>
+        <RelatedBlocks item={item} m={m} locale={locale} />
+      </article>
+    </div>
   );
 }
 

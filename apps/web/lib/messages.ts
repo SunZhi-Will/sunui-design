@@ -332,6 +332,9 @@ const en = {
   block: {
     metaTitle: (title: string) => `${title}, React Component`,
     breadcrumb: "Breadcrumb",
+    sidebarLabel: "All blocks",
+    sidebarFilter: "Filter {n} blocks",
+    sidebarEmpty: "No blocks match.",
     usageGuide: "Usage guide",
     agentTitle: "Let your agent add it",
     agentBody: "One copy holds the install command, when to use it, the props and the design rules. Paste it into Claude Code, Cursor or Codex.",
@@ -1232,6 +1235,9 @@ const zhTW: Messages = {
   block: {
     metaTitle: (title) => `${title}，React 元件`,
     breadcrumb: "麵包屑",
+    sidebarLabel: "所有區塊",
+    sidebarFilter: "篩選 {n} 個區塊",
+    sidebarEmpty: "沒有符合的區塊。",
     usageGuide: "使用指引",
     agentTitle: "交給你的 agent 安裝",
     agentBody: "一次複製就包含安裝指令、使用時機、props 與設計規則。貼進 Claude Code、Cursor 或 Codex 即可。",
@@ -2099,6 +2105,9 @@ const zhCN: Messages = {
   block: {
     metaTitle: (title) => `${title}，React 组件`,
     breadcrumb: "面包屑",
+    sidebarLabel: "所有区块",
+    sidebarFilter: "筛选 {n} 个区块",
+    sidebarEmpty: "没有符合的区块。",
     usageGuide: "使用指南",
     agentTitle: "交给你的 agent 安装",
     agentBody: "一次复制就包含安装命令、使用时机、props 与设计规则。粘贴到 Claude Code、Cursor 或 Codex 即可。",
@@ -2958,6 +2967,9 @@ const ja: Messages = {
   block: {
     metaTitle: (title) => `${title}、React コンポーネント`,
     breadcrumb: "パンくずリスト",
+    sidebarLabel: "すべてのブロック",
+    sidebarFilter: "{n} 個のブロックを絞り込む",
+    sidebarEmpty: "一致するブロックはありません。",
     usageGuide: "使い方ガイド",
     agentTitle: "エージェントに追加してもらう",
     agentBody: "インストールコマンド、使いどころ、props、デザインルールを一度にコピーできます。Claude Code、Cursor、Codex に貼り付けてください。",

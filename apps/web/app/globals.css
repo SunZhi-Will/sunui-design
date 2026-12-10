@@ -375,3 +375,12 @@ body {
 html:has([data-wide-shell]) .site-shell {
   max-width: 85rem;
 }
+
+/* 頁首與創始會員公告條都固定在上方：其他 sticky 元素用 --site-top 避開它們。
+   頁首 57px（h-14 加 1px 下框）；公告條在而且沒被關掉時再加 37px（components/founding-bar.tsx） */
+html {
+  --site-top: 57px;
+}
+html:has(.founding-bar):not([data-founding-bar="hidden"]) {
+  --site-top: 94px;
+}

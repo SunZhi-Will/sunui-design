@@ -170,7 +170,7 @@ export function ProIconShowcase({
           </ul>
         </div>
 
-        <aside className="rounded-md border border-line bg-card p-5 lg:sticky lg:top-20">
+        <aside className="rounded-md border border-line bg-card p-5 lg:sticky lg:top-[calc(var(--site-top)+1.5rem)]">
           <p className="text-[11px] font-medium tracking-[0.14em] text-subtle uppercase">{t.selected}</p>
           <div className="mt-4 grid place-items-center rounded-sm border border-dashed border-line py-8 [--sunui-icon-accent:currentColor]">
             {draw(selected, isPixel ? 96 : 96)}

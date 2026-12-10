@@ -51,11 +51,9 @@ const firstVisitScript = `try{var m=document.cookie.match(/(?:^|; )${LOCALE_COOK
  */
 export default async function PublicLayout({
   children,
-  modal,
   params,
 }: {
   children: React.ReactNode;
-  modal: React.ReactNode;
   params: LocaleParams;
 }) {
   const locale = await initLocale(params);
@@ -83,8 +81,6 @@ export default async function PublicLayout({
           <SiteFooter />
           {/* 手機的主選單在底部（sm 以上隱藏，桌機用頁首導覽） */}
           <MobileTabBar labels={m.nav} />
-          {/* 型錄卡片展開的面板（攔截路由 @modal/(.)blocks/[slug]） */}
-          {modal}
           <SignedInOnly>
             <SavedSync />
           </SignedInOnly>

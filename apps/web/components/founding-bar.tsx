@@ -9,6 +9,8 @@ import { foundingState, foundingWindow } from "@/lib/site";
 /**
  * Founding member 期間的常駐公告條（reports/Planes 參考分析-2026-11-08.md 第 9 節 F1）。
  * 開賣前寫開賣日，開賣中寫截止日，結束後不出現。放在頁首下面，下緣是一條 hairline。
+ * 跟頁首一起固定在上方（2026-12-10）：sticky 在頁首正下方（頁首 h-14 加 1px 下框）。
+ * 它在的時候 --site-top 會加上它的高度，其他 sticky 側欄靠這個變數避開（app/globals.css）。
  * 文案重點是「終身免費更新」：Pro / Team 也是買斷但只含一年更新，終身更新才是創始會員獨有的。
  * 關閉後記在 localStorage；key 帶著狀態，所以關掉「即將開賣」後，開賣當天還會再出現一次。
  * 先在第一次繪製前用內嵌腳本藏起來，已關閉的人不會看到它閃一下。
@@ -31,7 +33,7 @@ export async function FoundingBar() {
   const storageKey = `sunui-founding-bar-${state}`;
 
   return (
-    <div className="founding-bar border-b border-line bg-card text-sm [[data-founding-bar=hidden]_&]:hidden">
+    <div className="founding-bar sticky top-[calc(3.5rem+1px)] z-30 border-b border-line bg-card text-sm [[data-founding-bar=hidden]_&]:hidden">
       <script
         dangerouslySetInnerHTML={{
           __html: `try{if(localStorage.getItem(${JSON.stringify(storageKey)}))document.documentElement.dataset.foundingBar="hidden"}catch(e){}`,
