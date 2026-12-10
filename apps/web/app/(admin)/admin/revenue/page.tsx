@@ -191,15 +191,17 @@ export default async function AdminRevenue({ searchParams }: { searchParams: Pro
         />
         <StatTile label="付款筆數" value={kept.length} delta={{ current: kept.length, previous: keptPrev.length }} trend={series("count").map((d) => d.value)} />
         <StatTile label="客單價" value={aov !== null ? `NT$${aov.toLocaleString("en-US")}` : "–"} hint="新台幣，不含自動續扣" />
+
+      </KpiGrid>
+
+      {/* 第一排是大卡（占兩格）＋兩張，剛好四格；其餘五張放第二排 */}
+      <KpiGrid cols={5}>
         <StatTile
           label="退款"
           value={refunded.length}
           hint={period.length ? `占本期付款 ${pct(refunded.length, period.length)}，退回 NT$${refunded.reduce((s, o) => s + (o.refundedTwd ?? o.amountTwd), 0).toLocaleString("en-US")}` : undefined}
           tone={refunded.length > 0 && refunded.length / Math.max(1, period.length) > 0.1 ? "warn" : undefined}
         />
-      </KpiGrid>
-
-      <KpiGrid>
         <StatTile label="付費客戶" value={customers} hint="所有時間，依 email 去重" />
         <StatTile label="回購客戶" value={repeat} hint={customers ? `${pct(repeat, customers)} 的客戶付過一筆以上` : undefined} />
         <StatTile label="造訪到付款" value={lagMedian !== null ? `${lagMedian} 天` : "–"} hint={lags.length ? `中位數，${lags.length} 筆有來源紀錄的新購買` : "訂單要有第一次造訪紀錄"} />
