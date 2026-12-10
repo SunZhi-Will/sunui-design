@@ -33,6 +33,7 @@
     "**/*.ts",
     "**/*.tsx",
     ".next-admin/types/**/*.ts",
+    ".next-admincheck/types/**/*.ts",
     ".next-alt/types/**/*.ts",
     ".next-checkout/types/**/*.ts",
     ".next-colour/types/**/*.ts",
@@ -42,9 +43,10 @@
     ".next-mp/types/**/*.ts",
     ".next-prod/types/**/*.ts",
     ".next-protest/types/**/*.ts",
+    ".next-standalone/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-standalone/types/**/*.ts"
+    ".next-admin-mock/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

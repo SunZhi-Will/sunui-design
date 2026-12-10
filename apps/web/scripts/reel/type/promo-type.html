@@ -1,0 +1,160 @@
+<!doctype html>
+<!-- Type layer for director.mjs promos: every frame is a pure function of time, drawn on a transparent page.
+     setup({ W, H, spot, bg, cues }) once, then render(t) per frame. Cue times are absolute seconds on the output timeline. -->
+<meta charset="utf-8" />
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { background: transparent; overflow: hidden; }
+  body { position: relative; font-family: "PingFang TC", "Hiragino Sans", "Helvetica Neue", sans-serif; color: #f4f4f4; -webkit-font-smoothing: antialiased; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  .slam { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; font-style: italic; letter-spacing: -0.02em; line-height: 1; white-space: nowrap;
+    -webkit-text-stroke: 0.09em #0a0a0a; paint-order: stroke fill; will-change: transform, filter, opacity; }
+  .tag { position: absolute; display: inline-block; background: #0a0a0a; border: 4px solid #f4f4f4; border-radius: 18px; padding: 0.32em 0.7em 0.4em; font-weight: 900; font-style: italic; white-space: nowrap; }
+  .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .end > * { will-change: transform, opacity; }
+  .kicker { font: 700 1em/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.16em; color: #a3a3a3; text-transform: uppercase; }
+  .name { font-weight: 900; font-style: italic; letter-spacing: -0.025em; line-height: 1; -webkit-text-stroke: 0.06em #0a0a0a; paint-order: stroke fill; }
+  .line { color: #b5b5b5; font-weight: 500; }
+  .url { display: inline-block; border: 4px solid #f4f4f4; border-radius: 16px; padding: 0.3em 0.75em 0.38em; background: #0a0a0a; font-weight: 700; }
+</style>
+<body>
+<div class="layer" id="root"></div>
+<script>
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const outBack = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+  const outCubic = (k) => 1 - Math.pow(1 - k, 3);
+  let C = null;
+  const els = [];
+
+  window.setup = (cfg) => {
+    C = cfg;
+    document.body.style.width = cfg.W + "px";
+    document.body.style.height = cfg.H + "px";
+    const root = document.getElementById("root");
+    const unit = Math.min(cfg.W, cfg.H * 1.25);
+    const wide = cfg.W > cfg.H * 1.2;
+    for (const cue of cfg.cues) {
+      let el;
+      if (cue.kind === "slam") {
+        el = document.createElement("div");
+        el.className = "slam";
+        el.textContent = cue.words.join(" ");
+        el.style.fontSize = Math.round(cue.size * unit) + "px";
+        el.style.top = Math.round(cfg.H * (0.5 + cue.y)) + "px";
+        el.style.marginTop = Math.round(-cue.size * unit * 0.5) + "px";
+        el.style.color = cue.accent ? cfg.spot : "#f4f4f4";
+        el.style.textShadow = `0.06em 0.08em 0 ${cue.accent ? "#f4f4f4" : cfg.spot}`;
+      } else if (cue.kind === "tag") {
+        el = document.createElement("div");
+        el.className = "tag";
+        el.textContent = cue.text;
+        el.style.fontSize = Math.round(unit * (wide ? 0.05 : 0.06)) + "px";
+        el.style.boxShadow = `7px 9px 0 color-mix(in oklch, ${cfg.spot} 70%, #0a0a0a)`;
+        if (wide) { el.style.left = Math.round(cfg.W * 0.05) + "px"; el.style.top = Math.round(cfg.H * 0.08) + "px"; }
+        else { el.style.left = "50%"; el.style.bottom = Math.round(cfg.H * (cfg.H > cfg.W ? 0.12 : 0.07)) + "px"; el.dataset.center = "1"; }
+      } else if (cue.kind === "lines") {
+        el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        el.setAttribute("viewBox", `0 0 ${cfg.W} ${cfg.H}`);
+        el.setAttribute("width", cfg.W);
+        el.setAttribute("height", cfg.H);
+        el.style.position = "absolute";
+        el.style.inset = "0";
+      } else if (cue.kind === "code") {
+        el = document.createElement("div");
+        el.className = "end";
+        const u = unit / 1000;
+        el.innerHTML = `<p class="name" style="font-size:${Math.round(84 * u)}px;text-shadow:0.05em 0.07em 0 ${cfg.spot}">${cue.title}</p>
+          <p style="margin-top:${Math.round(48 * u)}px"><span class="url code" style="font:600 ${Math.round(34 * u)}px/1.2 ui-monospace,'SF Mono',Menlo,monospace;letter-spacing:-0.01em;box-shadow:6px 8px 0 color-mix(in oklch, ${cfg.spot} 70%, #0a0a0a)"><span style="color:${cfg.spot}">$ </span><span class="typed"></span><span class="caret">▍</span></span></p>`;
+      } else if (cue.kind === "end") {
+        el = document.createElement("div");
+        el.className = "end";
+        const u = unit / 1000;
+        el.innerHTML = `<p class="kicker" style="font-size:${Math.round(26 * u * 1.1)}px">${cue.kicker}</p>
+          <h1 class="name" style="font-size:${Math.round(118 * u * (wide ? 1 : 0.95))}px;margin-top:${Math.round(30 * u)}px;text-shadow:0.05em 0.07em 0 ${cfg.spot}">${cue.name}</h1>
+          <p class="line" style="font-size:${Math.round(34 * u)}px;margin-top:${Math.round(30 * u)}px">${cue.line}</p>
+          <p style="margin-top:${Math.round(54 * u)}px"><span class="url" style="font-size:${Math.round(38 * u)}px;box-shadow:6px 8px 0 color-mix(in oklch, ${cfg.spot} 70%, #0a0a0a)">${cue.url}</span></p>`;
+      }
+      el.style.opacity = "0";
+      root.appendChild(el);
+      els.push({ cue, el });
+    }
+    // Fit long lines (English in square and vertical frames) to 90% of the width
+    const fit = (node) => {
+      const r = document.createRange();
+      r.selectNodeContents(node);
+      const w = r.getBoundingClientRect().width;
+      if (w > cfg.W * 0.9) node.style.fontSize = parseFloat(node.style.fontSize) * (cfg.W * 0.9) / w + "px";
+    };
+    for (const { el } of els) {
+      if (el.classList.contains("slam")) fit(el);
+      el.querySelectorAll?.(".name, .line").forEach(fit);
+      el.querySelectorAll?.(".code").forEach((c) => {
+        const full = el.dataset.full;
+        const ty = c.querySelector(".typed");
+        ty.textContent = els.find((x) => x.el === el).cue.text;
+        fit(c);
+        ty.textContent = "";
+      });
+    }
+  };
+
+  // Deterministic jitter for the speed lines: changes every two frames, like hand-drawn lines on twos
+  const rand = (seed) => { const x = Math.sin(seed * 9301.13 + 49297.7) * 233280.5; return x - Math.floor(x); };
+
+  window.render = (t) => {
+    for (const { cue, el } of els) {
+      const live = t >= cue.start && t < cue.end;
+      if (!live) { el.style.opacity = "0"; continue; }
+      const k = t - cue.start;
+      const left = cue.end - t;
+      if (cue.kind === "slam") {
+        const a = clamp(k / 0.16);
+        const s = a < 1 ? 1.9 - 0.9 * outBack(a) : 1;
+        const blur = (1 - a) * 14;
+        const exit = clamp(1 - left / 0.1);
+        el.style.opacity = String(Math.min(1, a * 2.2) * (1 - exit));
+        el.style.transform = `scale(${s * (1 + exit * 0.18)}) skewX(-6deg)`;
+        el.style.filter = blur > 0.2 ? `blur(${blur}px)` : "none";
+      } else if (cue.kind === "tag") {
+        const a = outCubic(clamp(k / 0.16));
+        const exit = clamp(1 - left / 0.08);
+        const x = (1 - a) * -60;
+        el.style.opacity = String(a * (1 - exit));
+        el.style.transform = `${el.dataset.center ? "translateX(-50%) " : ""}translateX(${x}px) skewX(${(1 - a) * -12}deg)`;
+      } else if (cue.kind === "lines") {
+        el.style.opacity = "1";
+        const step = Math.floor(t * 15); // on twos at 30 fps
+        const cx = C.W / 2, cy = C.H / 2, R = Math.hypot(C.W, C.H);
+        let d = "";
+        for (let i = 0; i < 90; i++) {
+          const ang = (i / 90) * Math.PI * 2 + rand(i + step * 0.37) * 0.06;
+          const r0 = R * (0.3 + rand(i * 3.1 + step) * 0.14);
+          const w = 1.5 + rand(i * 7.7 + step) * 4.5;
+          const a1 = ang - w / R, a2 = ang + w / R;
+          d += `M${cx + Math.cos(a1) * R} ${cy + Math.sin(a1) * R}L${cx + Math.cos(ang) * r0} ${cy + Math.sin(ang) * r0}L${cx + Math.cos(a2) * R} ${cy + Math.sin(a2) * R}Z`;
+        }
+        el.innerHTML = `<path d="${d}" fill="#f4f4f4" fill-opacity="0.13"/>`;
+      } else if (cue.kind === "code") {
+        el.style.opacity = "1";
+        const kids = [...el.children];
+        kids.forEach((c, i) => {
+          const a = outCubic(clamp((k - i * 0.08) / 0.26));
+          c.style.opacity = String(a);
+          c.style.transform = `translateY(${(1 - a) * 24}px)`;
+        });
+        const n = Math.round(clamp((k - 0.3) / (cue.typeDur || 1.1)) * cue.text.length);
+        el.querySelector(".typed").textContent = cue.text.slice(0, n);
+        el.querySelector(".caret").style.opacity = Math.floor(t * 4) % 2 ? "0" : "1";
+      } else if (cue.kind === "end") {
+        el.style.opacity = "1";
+        [...el.children].forEach((c, i) => {
+          const a = outCubic(clamp((k - i * 0.09) / 0.32));
+          c.style.opacity = String(a);
+          c.style.transform = `translateY(${(1 - a) * 26}px)`;
+        });
+      }
+    }
+    return 1;
+  };
+</script>
+</body>

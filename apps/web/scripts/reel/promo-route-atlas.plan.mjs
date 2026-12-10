@@ -22,6 +22,9 @@ const STAGE = { cx: 695, cy: 499.5, w: 1298 };
 /** A camera key framing a point of the page (CSS px) with a frame `width` px wide */
 const spot = (at, x, y, width, ease) => ({ at, target: G, fill: STAGE.w / width, dx: x - STAGE.cx, dy: y - STAGE.cy, fitHeight: false, ease });
 const wide = (at, width = 1360, ease) => spot(at, STAGE.cx, STAGE.cy, width, ease);
+// 9x16: a frame w px wide is w * 16 / 9 tall; at 456 or less it stays inside the 811 px stage, so its edges never show. Wide shots
+// scaled into a tall frame came out as a thin strip (2026-12-10), so they get their own framing there.
+const tall = (keys) => ({ "9x16": keys });
 
 const RED = "[data-scenario=red-sea]";
 const ATL = "[data-scenario=transatlantic]";
@@ -53,7 +56,7 @@ const shots = [
   // Hook: the Red Sea link flares red the moment it is cut, then the globe swings away
   { id: "01-cut", take: "red", from: 1.02, dur: b(2), camera: [spot(0, 546, 444, 560), spot(1, 546, 430, 400, "out")], fx: [{ at: 0.05, kind: "shake", amp: 10, dur: 0.3 }] },
   { id: "02-title", type: "card", dur: b(3) },
-  { id: "03-reroute", take: "red", from: 1.25, dur: b(2), camera: [wide(0, 1360), wide(1, 1180)] },
+  { id: "03-reroute", take: "red", from: 1.25, dur: b(2), camera: [wide(0, 1360), wide(1, 1180)], cameraByAspect: tall([wide(0, 456), wide(1, 420)]) },
   // The comet down the US and out over the Pacific, the camera riding with it
   { id: "04-comet", take: "red", from: 2.46, dur: b(2), camera: [spot(0, 850, 245, 460), spot(1, 915, 450, 400, "linear")] },
   { id: "05-figure", take: "red", from: 1.3, dur: b(2), camera: [spot(0, 227, 528, 420), spot(1, 227, 528, 360, "linear")] },
@@ -61,12 +64,12 @@ const shots = [
   // The destination card rides with Hong Kong as the globe turns, and changes its figures on the way
   { id: "07-card", take: "red", from: 1.05, dur: b(2), camera: [spot(0, 1088, 300, 560), spot(1, 542, 245, 480)] },
   { id: "08-atlantic", take: "atl", from: 3.22, dur: b(2), camera: [spot(0, 920, 325, 520), spot(1, 920, 325, 420, "out")], fx: [{ at: 0.05, kind: "shake", amp: 8, dur: 0.25 }] },
-  { id: "09-cape", take: "atl", from: 3.5, dur: b(2), camera: [wide(0, 1160), wide(1, 1300)] },
+  { id: "09-cape", take: "atl", from: 3.5, dur: b(2), camera: [wide(0, 1160), wide(1, 1300)], cameraByAspect: tall([spot(0, 695, 499.5, 420), spot(1, 695, 499.5, 456)]) },
   { id: "10-track", take: "atl", from: 3.45, dur: b(2), camera: [spot(0, 227, 560, 380), spot(1, 227, 560, 330, "linear")] },
-  { id: "11-light", take: "light", from: 2.4, dur: b(1), camera: [wide(0, 1300), wide(1, 1240, "linear")] },
+  { id: "11-light", take: "light", from: 2.4, dur: b(1), camera: [wide(0, 1300), wide(1, 1240, "linear")], cameraByAspect: tall([wide(0, 456), wide(1, 430, "linear")]) },
   { id: "12-light-comet", take: "light", from: 2.9, dur: b(1), camera: [spot(0, 880, 300, 460), spot(1, 905, 380, 440, "linear")] },
-  { id: "13-restore", take: "restore", from: 4.58, dur: b(2), camera: [wide(0, 1180), wide(1, 1320)] },
-  { id: "14-end", take: "calm", from: 3.0, dur: b(5), dim: 0.86, camera: [wide(0, 1500), wide(1, 1380, "linear")] },
+  { id: "13-restore", take: "restore", from: 4.58, dur: b(2), camera: [wide(0, 1180), wide(1, 1320)], cameraByAspect: tall([wide(0, 420), wide(1, 456)]) },
+  { id: "14-end", take: "calm", from: 3.0, dur: b(5), dim: 0.86, camera: [wide(0, 1500), wide(1, 1380, "linear")], cameraByAspect: tall([wide(0, 456), wide(1, 420, "linear")]) },
 ];
 
 const cues = [

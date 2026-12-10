@@ -7,6 +7,9 @@ import { checkoutCopy } from "@/lib/checkout-copy";
 import { parseSourceCookie, SOURCE_COOKIE } from "@/lib/attribution";
 import { normalizeCode, quoteCoupon } from "@/lib/coupons";
 import { googleClientId, verifyGoogleCredential } from "@/lib/google-auth";
+import { startUserSession } from "@/lib/user-auth";
+import { userSecret } from "@/lib/user-session";
+import { upsertUser } from "@/lib/users";
 import { getLocale } from "@/lib/i18n-server";
 import { clientIp } from "@/lib/license";
 import { notifyOwner, sendLicenseEmail } from "@/lib/mailer";
@@ -50,15 +53,17 @@ async function rateLimited(ip: string, kind: "checkout" | "google" | "coupon" = 
   }
 }
 
-export async function startCheckout(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
+type OpenInput = { plan: string; email: string; currency: "twd" | "usd"; wantsCard: boolean; coupon: string; name?: string };
+type Opened = { error: string } | { order: Awaited<ReturnType<typeof createOrder>>; ip: string; locale: Awaited<ReturnType<typeof getLocale>> };
+
+/**
+ * 結帳的共用檢查與建單：幣別、email、限流、Founding 名額、更新續購與訂閱的授權對象、優惠碼，最後建立訂單並寫 cookie。
+ * startCheckout（導轉式與兩步式）和 subscribeWithCard（訂閱一頁完成）都走這裡，檢查只寫一次。
+ */
+async function openOrder(input: OpenInput): Promise<Opened> {
   const locale = await getLocale();
   const t = checkoutCopy(locale).errors;
-  const plan = String(formData.get("plan") ?? "");
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const currency = formData.get("currency") === "usd" ? "usd" : "twd";
-  // 新台幣買斷選刷卡：綁卡付款，更新到期自動續購。內嵌式 SDK 沒設定好時改走導轉式（不續購）
-  const wantsCard = formData.get("method") !== "other";
-
+  const { plan, email, currency, wantsCard } = input;
   // 選的幣別要真的可以用（SHOPLINE 收新台幣、Polar 收美金）
   // Founding 只在開賣期間（planOnSale）；Pro、Team 買斷一直在賣
   if (!isPlan(plan) || !planOnSale(plan) || !paymentOptions(plan)[currency]) return { error: t.closed };
@@ -89,7 +94,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
 
   // 優惠碼：結帳頁的套用只是預覽，這裡再檢查一次，折後金額寫進訂單
   let coupon: { code: string; discountTwd: number } | undefined;
-  const rawCoupon = String(formData.get("coupon") ?? "").trim();
+  const rawCoupon = input.coupon.trim();
   if (rawCoupon) {
     const quote = await quoteCoupon(rawCoupon, plan, currency);
     if (!quote.ok) return { error: checkoutCopy(locale).coupon.errors[quote.error] };
@@ -101,7 +106,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   try {
     // 第一次來源（components/source-beacon.tsx 寫的 cookie），給後台算各管道營收
     const firstTouch = parseSourceCookie((await cookies()).get(SOURCE_COOKIE)?.value);
-    order = await createOrder(plan, email, { provider, bindCard, target, coupon, firstTouch, name: String(formData.get("name") ?? "") });
+    order = await createOrder(plan, email, { provider, bindCard, target, coupon, firstTouch, name: input.name });
   } catch {
     return { error: t.upstream };
   }
@@ -112,6 +117,22 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
     path: "/",
     maxAge: 30 * 24 * 60 * 60,
   });
+  return { order, ip, locale };
+}
+
+export async function startCheckout(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
+  const plan = String(formData.get("plan") ?? "");
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const currency = formData.get("currency") === "usd" ? "usd" : "twd";
+  // 新台幣買斷選刷卡：綁卡付款，更新到期自動續購。內嵌式 SDK 沒設定好時改走導轉式（不續購）
+  const wantsCard = formData.get("method") !== "other";
+  const opened = await openOrder({ plan, email, currency, wantsCard, coupon: String(formData.get("coupon") ?? ""), name: String(formData.get("name") ?? "") });
+  if ("error" in opened) return { error: opened.error };
+  const { order, ip, locale } = opened;
+  const t = checkoutCopy(locale).errors;
+  const provider = order.provider;
+  const bindCard = Boolean(order.bindCard);
+  if (!isPlan(plan)) return { error: t.closed };
 
   // 本機開發模式：不經過 SHOPLINE / Polar，直接入帳，方便測完整流程
   if (provider === "shopline" ? devCheckout() : devPolar()) {
@@ -147,7 +168,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   redirect(session.url);
 }
 
-export type CardPayResult = { nextAction?: unknown; done?: boolean; error?: string };
+export type CardPayResult = { nextAction?: unknown; done?: boolean; error?: string; doneUrl?: string };
 
 /**
  * 內嵌式刷卡頁按下付款：前端 SDK 給的 paySession 轉給 SHOPLINE（綁卡並付款），回 nextAction 讓 SDK 完成付款與 3D 驗證。
@@ -164,6 +185,17 @@ export async function payWithCard(orderId: string, paySession: string): Promise<
 
   const ip = clientIp(new Request("http://x", { headers: await headers() }));
   if (await rateLimited(ip)) return { error: t.rate };
+  return chargeCard(order, paySession, ip, locale);
+}
+
+/** 綁卡並付款：建立 SHOPLINE 付款、記下綁好的卡，回 nextAction 給前端 SDK 完成付款與 3D 驗證 */
+async function chargeCard(
+  order: NonNullable<Awaited<ReturnType<typeof getOrder>>>,
+  paySession: string,
+  ip: string,
+  locale: Awaited<ReturnType<typeof getLocale>>,
+): Promise<CardPayResult> {
+  const t = checkoutCopy(locale).errors;
   const result = await createCardBindPayment(order, paySession, ip, locale === "zh-TW" || locale === "zh-CN" ? "zh-TW" : "en");
   if (!result.ok) return { error: t.card };
   await attachSession(order.id, result.tradeOrderId).catch(() => {});
@@ -175,11 +207,34 @@ export async function payWithCard(orderId: string, paySession: string): Promise<
   return { nextAction: result.nextAction ?? undefined, done: !result.nextAction && result.status === "SUCCEEDED" };
 }
 
+/**
+ * 新台幣訂閱一頁完成（2026-11-28，reports/結帳兩次付款按鈕深度分析-2026-11-28.md）：
+ * 結帳頁直接放刷卡欄位，按下唯一的付款按鈕時，前端先拿到 paySession，這裡做完 startCheckout 的所有檢查、建立訂單、綁卡付款。
+ * 訂單要真的付款才建立，不再留下只按了第一顆按鈕的空訂單。
+ */
+export async function subscribeWithCard(plan: string, rawEmail: string, paySession: string): Promise<CardPayResult & { field?: "email" }> {
+  const email = String(rawEmail ?? "").trim().toLowerCase();
+  if (!isPlan(plan) || !isSubscription(plan)) return { error: checkoutCopy(await getLocale()).errors.closed };
+  if (typeof paySession !== "string" || paySession.length === 0 || paySession.length > 16_000) {
+    return { error: checkoutCopy(await getLocale()).errors.card };
+  }
+  const opened = await openOrder({ plan, email, currency: "twd", wantsCard: true, coupon: "" });
+  // email 相關的錯誤（格式、已經在訂閱）標在 email 欄位旁，卡號不用重填
+  if ("error" in opened) {
+    const errors = checkoutCopy(await getLocale()).errors;
+    return { error: opened.error, field: opened.error === errors.email || opened.error === errors.alreadySubscribed ? "email" : undefined };
+  }
+  const { order, ip, locale } = opened;
+  if (order.provider !== "shopline") return { error: checkoutCopy(locale).errors.closed };
+  return { ...(await chargeCard(order, paySession, ip, locale)), doneUrl: `/checkout/done?o=${order.id}` };
+}
+
 export type GoogleEmailResult = { email?: string; name?: string; error?: string };
 
 /**
  * 結帳頁「用 Google 繼續」：驗證 Google 的 ID token，回傳 Google 已驗證過的 email 填進表單。
- * 不建立帳號、不留 session，email 送出時一樣走 startCheckout 的檢查；只是讓買家不用打字，也不會打錯收授權碼的信箱。
+ * 這也是登入（2026-11-28）：和 /login 的 Google 登入一樣建立 session 與使用者資料，付完款就能直接看 /account。
+ * email 送出時一樣走 startCheckout 的檢查。手打的 email 沒驗證過，不算登入。
  */
 export async function googleCheckoutEmail(credential: string): Promise<GoogleEmailResult> {
   const t = checkoutCopy(await getLocale()).google;
@@ -189,6 +244,11 @@ export async function googleCheckoutEmail(credential: string): Promise<GoogleEma
   if (await rateLimited(ip, "google")) return { error: checkoutCopy(await getLocale()).errors.rate };
   const profile = await verifyGoogleCredential(credential, clientId);
   if (!profile || profile.email.length > 254) return { error: t.failed };
+  // 登入沒成功（例如沒設定 session 密鑰）不擋結帳，email 照樣填進表單
+  if (userSecret()) {
+    await startUserSession(profile.email).catch((error) => console.error("[checkout] google session", error));
+    await upsertUser(profile.email, { name: profile.name, picture: profile.picture }).catch((error) => console.error("[checkout] upsertUser", error));
+  }
   return { email: profile.email, name: profile.name || undefined };
 }
 

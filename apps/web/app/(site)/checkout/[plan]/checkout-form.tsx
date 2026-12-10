@@ -8,7 +8,9 @@ import { GoogleButton } from "@/components/google-button";
 import { AnimatedAmount } from "@/components/pricing/motion-bits";
 import { EASE_SITE } from "@/lib/motion";
 
-import { googleCheckoutEmail, previewCoupon, startCheckout, type CheckoutState } from "../actions";
+import { ShoplineCardForm } from "@/components/shopline-card-form";
+
+import { googleCheckoutEmail, previewCoupon, startCheckout, subscribeWithCard, type CheckoutState } from "../actions";
 
 type GoogleCopy = { button: string; pending: string; loadError: string; failed: string; divider: string; filled: string; change: string };
 type CouponCopy = { toggle: string; placeholder: string; apply: string; remove: string; label: string; total: string };
@@ -29,6 +31,7 @@ export function CheckoutForm({
   method = "card",
   couponEnabled,
   signedInEmail,
+  card,
   signedInName,
   googleClientId,
   locale,
@@ -49,6 +52,17 @@ export function CheckoutForm({
   signedInName?: string;
   /** 有設定 GOOGLE_CLIENT_ID 才顯示「用 Google 繼續」 */
   googleClientId?: string;
+  /**
+   * 新台幣訂閱一頁完成：有這個就在 email 下面直接放 SHOPLINE 刷卡欄位，整頁只有刷卡表單的那一顆付款按鈕
+   * （reports/結帳兩次付款按鈕深度分析-2026-11-28.md）
+   */
+  card?: {
+    config: { clientKey: string; merchantId: string; sandbox: boolean };
+    amountMinor: number;
+    language: string;
+    labels: { loading: string; loadError: string; submit: string; pending: string; failed: string; cardTitle: string };
+    hint?: string;
+  };
   locale: string;
   t: {
     emailLabel: string;
@@ -57,6 +71,8 @@ export function CheckoutForm({
     nameOptional: string;
     pay: string;
     paying: string;
+    /** 一頁訂閱：按付款時 email 格式不對 */
+    emailInvalid: string;
     /** 付款按鈕下方：下一頁可以選的付款方式 */
     payHint?: string;
     /** 已登入時 email 上方的小標「授權碼寄到」 */
@@ -75,6 +91,7 @@ export function CheckoutForm({
   const [verified, setVerified] = useState<string>();
   const fromGoogle = verified !== undefined && verified === email;
 
+  const [emailError, setEmailError] = useState<string>();
   const [couponOpen, setCouponOpen] = useState(false);
   const [code, setCode] = useState("");
   const [applied, setApplied] = useState<Applied | null>(null);
@@ -233,7 +250,7 @@ export function CheckoutForm({
           </>
         )}
 
-        <form action={action} className="space-y-3">
+        <form action={card ? undefined : action} onSubmit={card ? (e) => e.preventDefault() : undefined} className="space-y-3">
           <input type="hidden" name="plan" value={plan} />
           <input type="hidden" name="currency" value={currency} />
           <input type="hidden" name="method" value={method} />
@@ -268,7 +285,10 @@ export function CheckoutForm({
                 autoComplete="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError(undefined);
+                }}
                 className="h-11 w-full rounded-md border border-line bg-bg px-3 text-sm shadow-[inset_0_1px_2px_rgb(0_0_0/0.06)] transition-[border-color,box-shadow] outline-none focus:border-fg focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
               />
               {fromGoogle ? (
@@ -306,11 +326,12 @@ export function CheckoutForm({
               className="h-11 w-full rounded-md border border-line bg-bg px-3 text-sm shadow-[inset_0_1px_2px_rgb(0_0_0/0.06)] transition-[border-color,box-shadow] outline-none focus:border-fg focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
             />
           </label>
-          {state.error && (
+          {(card ? emailError : state.error) && (
             <p role="alert" className="text-sm text-destructive">
-              {state.error}
+              {card ? emailError : state.error}
             </p>
           )}
+          {!card && (
           <button
             type="submit"
             disabled={pending || checking}
@@ -328,8 +349,34 @@ export function CheckoutForm({
               </>
             )}
           </button>
-          {t.payHint && <p className="text-center text-xs text-subtle">{t.payHint}</p>}
+          )}
+          {!card && t.payHint && <p className="text-center text-xs text-subtle">{t.payHint}</p>}
         </form>
+        {card && (
+          <div className="space-y-3 pt-2">
+            <p className="text-sm font-medium">{card.labels.cardTitle}</p>
+            <ShoplineCardForm
+              config={card.config}
+              amountMinor={card.amountMinor}
+              language={card.language}
+              labels={card.labels}
+              hint={card.hint}
+              doneUrl="/checkout/done"
+              validate={() => {
+                const value = email.trim();
+                const message = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? undefined : t.emailInvalid;
+                setEmailError(message);
+                if (message) setEditing(true);
+                return message;
+              }}
+              onFieldError={(_, message) => {
+                setEmailError(message);
+                setEditing(true);
+              }}
+              onPaySession={(paySession) => subscribeWithCard(plan, email, paySession)}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

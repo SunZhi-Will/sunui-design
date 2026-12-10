@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import "@/components/pricing/pricing.css";
+
 // SHOPLINE Payments 內嵌式刷卡表單（綁卡）。SDK 從 SHOPLINE 的 CDN 載入，卡號只在 SHOPLINE 的 iframe 裡。
 // 流程：createPayment() 拿 paySession → 交給伺服器呼叫 payment/create → 伺服器回 nextAction → pay(nextAction)
 // 完成付款（需要 3D 驗證時 SDK 會自己導去發卡行，再回到 returnUrl）。文件：docs.shoplinepayments.com/guide/quick/
@@ -40,7 +42,7 @@ function loadSdk() {
   return loading;
 }
 
-export type CardSubmitResult = { nextAction?: unknown; done?: boolean; error?: string };
+export type CardSubmitResult = { nextAction?: unknown; done?: boolean; error?: string; field?: "email"; doneUrl?: string };
 
 export function ShoplineCardForm({
   config,
@@ -49,6 +51,9 @@ export function ShoplineCardForm({
   onPaySession,
   doneUrl,
   labels,
+  validate,
+  onFieldError,
+  hint,
 }: {
   config: { clientKey: string; merchantId: string; sandbox: boolean };
   /** 新台幣 × 100 */
@@ -59,6 +64,12 @@ export function ShoplineCardForm({
   /** 不需要 nextAction 就完成時要去的頁面 */
   doneUrl: string;
   labels: { loading: string; loadError: string; submit: string; pending: string; failed: string };
+  /** 按下付款、還沒呼叫 SDK 前的檢查（例如結帳頁的 email）；回錯誤訊息就停下來 */
+  validate?: () => string | undefined;
+  /** 伺服器回的錯誤屬於某個外部欄位（email）時交給呼叫端顯示，卡號欄位不清空 */
+  onFieldError?: (field: "email", message: string) => void;
+  /** 付款按鈕下方的一行小字 */
+  hint?: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const payment = useRef<SdkPayment | null>(null);
@@ -105,6 +116,8 @@ export function ShoplineCardForm({
     const instance = payment.current;
     if (!instance || pending) return;
     setError(undefined);
+    const invalid = validate?.();
+    if (invalid) return;
     setPending(true);
     try {
       // createPayment 要在點擊當下呼叫（文件：不然部分付款方式會失敗）
@@ -116,7 +129,8 @@ export function ShoplineCardForm({
       }
       const result = await onPaySession(paySession);
       if (result.error) {
-        setError(result.error);
+        if (result.field && onFieldError) onFieldError(result.field, result.error);
+        else setError(result.error);
         setPending(false);
         return;
       }
@@ -129,7 +143,7 @@ export function ShoplineCardForm({
         // 成功時 SDK 會導到 returnUrl
         return;
       }
-      window.location.assign(doneUrl);
+      window.location.assign(result.doneUrl ?? doneUrl);
     } catch {
       setError(labels.failed);
       setPending(false);
@@ -140,12 +154,22 @@ export function ShoplineCardForm({
     <div className="space-y-4">
       {/* SHOPLINE 的欄位與協議文字是固定的深色字、白色輸入框，不跟網站深色主題。
           所以放在一塊固定淺色的底板上：深色模式也看得清楚，白色輸入框在淺灰底上有邊界。 */}
-      <div className="relative rounded-lg bg-[#f4f4f5] p-3 text-[#2c2c2c] ring-1 ring-black/5 [color-scheme:light] sm:p-4">
-        <div id="slp-card" ref={container} className="min-h-24" />
+      <div className="relative overflow-hidden rounded-xl bg-[#f4f4f5] p-3 text-[#2c2c2c] shadow-[inset_0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_rgb(0_0_0/0.05)] [color-scheme:light] sm:p-4">
+        <div
+          id="slp-card"
+          ref={container}
+          className={`transition-opacity duration-300 ease-site ${state === "ready" ? "min-h-24 opacity-100" : "min-h-[13.25rem] opacity-0"}`}
+        />
         {state === "loading" && (
-          <div className="absolute inset-3 space-y-2 sm:inset-4" aria-hidden>
+          // 佔位和真的欄位一樣高；脈動慢、對比低（SITE-MOTION 第 4 節），載好後表單淡入
+          <div className="absolute inset-3 space-y-2.5 sm:inset-4" aria-hidden>
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-11 animate-pulse rounded-md bg-white/80" />
+              <div key={i} className="h-11 rounded-md bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
+                <div
+                  className="m-3.5 h-3 animate-pulse rounded bg-black/[0.06] [animation-duration:2.2s]"
+                  style={{ width: `${[38, 46, 32, 26][i]}%`, animationDelay: `${i * 120}ms` }}
+                />
+              </div>
             ))}
           </div>
         )}
@@ -165,10 +189,24 @@ export function ShoplineCardForm({
         type="button"
         onClick={submit}
         disabled={state !== "ready" || pending}
-        className="h-11 w-full rounded-md px-4 text-sm font-medium disabled:opacity-50 btn-primary"
+        className="shine flex h-12 w-full items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium disabled:opacity-50 btn-primary"
       >
-        {pending ? labels.pending : labels.submit}
+        {pending ? (
+          <>
+            <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+            {labels.pending}
+          </>
+        ) : (
+          <>
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
+              <rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+            {labels.submit}
+          </>
+        )}
       </button>
+      {hint && <p className="text-center text-xs text-subtle">{hint}</p>}
     </div>
   );
 }

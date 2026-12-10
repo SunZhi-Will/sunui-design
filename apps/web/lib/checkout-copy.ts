@@ -39,6 +39,10 @@ type Copy = {
     trust: [string, string, string];
     /** 左欄縮圖牆的說明 */
     unlocks: string;
+    /** 導轉式付款的第一顆按鈕：說清楚下一步是到金流商的頁面付款，不是已經付了 */
+    payAt: (provider: string) => string;
+    /** 三步驟的第三步，導轉式時標出在哪一家付款 */
+    flowAt: (provider: string) => string;
     /** 新台幣買斷：付款按鈕下方，下一頁可以選的付款方式 */
     /** 付款頁會出現的付款方式（依 SHOPLINE_PAYMENT_METHODS），組成「…，下一步再選」 */
     methodNames: Record<"CreditCard" | "ApplePay" | "LinePay" | "JKOPay" | "VirtualAccount" | "ChaileaseBNPL", string>;
@@ -226,6 +230,8 @@ const en: Copy = {
     flow: ["Plan", "Email", "Payment"],
     trust: ["14-day refund", "License key right after payment", "Secure payment"],
     unlocks: "A few of the scenes you unlock",
+    payAt: (provider) => `Continue to pay on ${provider}`,
+    flowAt: (provider) => `Payment on ${provider}`,
     methodNames: { CreditCard: "card", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "JKOPay", VirtualAccount: "ATM transfer", ChaileaseBNPL: "zingla" },
     twdMethods: (list) => `Pay by ${list.join(", ")}. You choose on the next page.`,
     cardOnly: "Pay by card in full (no installments). You enter your card on the next page.",
@@ -285,7 +291,7 @@ const en: Copy = {
     loadError: "Google sign-in could not load. Type your email below instead.",
     failed: "Could not read your Google email. Type it below instead.",
     divider: "or type your email",
-    filled: "Verified by Google",
+    filled: "Signed in with Google",
     change: "Use another email",
   },
   terms: "By paying you agree to the SunUI license.",
@@ -426,6 +432,8 @@ const zhTW: Copy = {
     flow: ["方案", "信箱", "付款"],
     trust: ["14 天內可退款", "付款後立即拿到授權碼", "安全付款"],
     unlocks: "解鎖的場景，這裡只是一部分",
+    payAt: (provider) => `繼續，到 ${provider} 付款`,
+    flowAt: (provider) => `付款（${provider}）`,
     methodNames: { CreditCard: "信用卡", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 轉帳", ChaileaseBNPL: "中租 zingla" },
     twdMethods: (list) => `可用${list.join("、")}，下一步再選。`,
     cardOnly: "信用卡一次付清（不提供分期），下一步填卡號。",
@@ -485,7 +493,7 @@ const zhTW: Copy = {
     loadError: "無法載入 Google 登入，請直接在下方輸入 email。",
     failed: "讀不到 Google 帳號的 email，請直接在下方輸入。",
     divider: "或輸入 email",
-    filled: "已由 Google 驗證",
+    filled: "已用 Google 登入",
     change: "改用其他 email",
   },
   terms: "付款即表示同意 SunUI 授權條款。",
@@ -627,6 +635,8 @@ const zhCN: Copy = {
     flow: ["方案", "邮箱", "付款"],
     trust: ["14 天内可退款", "付款后立即拿到授权码", "安全付款"],
     unlocks: "解锁的场景，这里只是一部分",
+    payAt: (provider) => `继续，到 ${provider} 付款`,
+    flowAt: (provider) => `付款（${provider}）`,
     methodNames: { CreditCard: "信用卡", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 转账", ChaileaseBNPL: "中租 zingla" },
     twdMethods: (list) => `可用${list.join("、")}，下一步再选。`,
     cardOnly: "信用卡一次付清（不提供分期），下一步填写卡号。",
@@ -685,7 +695,7 @@ const zhCN: Copy = {
     loadError: "无法加载 Google 登录，请直接在下方输入邮箱。",
     failed: "读取不到 Google 账号的邮箱，请直接在下方输入。",
     divider: "或输入邮箱",
-    filled: "已由 Google 验证",
+    filled: "已用 Google 登录",
     change: "改用其他邮箱",
   },
   terms: "付款即表示同意 SunUI 授权条款。",
@@ -826,6 +836,8 @@ const ja: Copy = {
     flow: ["プラン", "メール", "お支払い"],
     trust: ["14 日間返金可能", "支払い後すぐにライセンスキー", "安全なお支払い"],
     unlocks: "使えるようになるシーンの一部",
+    payAt: (provider) => `${provider} でのお支払いへ進む`,
+    flowAt: (provider) => `お支払い（${provider}）`,
     methodNames: { CreditCard: "カード", ApplePay: "Apple Pay", LinePay: "LINE Pay", JKOPay: "街口", VirtualAccount: "ATM 振込", ChaileaseBNPL: "中租 zingla" },
     twdMethods: (list) => `${list.join("、")}が使えます。次のページで選べます。`,
     cardOnly: "カードで一括払い（分割払いは不可）。カード情報は次のページで入力します。",
@@ -885,7 +897,7 @@ const ja: Copy = {
     loadError: "Google ログインを読み込めませんでした。下にメールアドレスを入力してください。",
     failed: "Google アカウントのメールアドレスを取得できませんでした。下に入力してください。",
     divider: "またはメールアドレスを入力",
-    filled: "Google で確認済み",
+    filled: "Google でログイン済み",
     change: "別のメールアドレスにする",
   },
   terms: "お支払いにより SunUI ライセンスに同意したものとみなされます。",

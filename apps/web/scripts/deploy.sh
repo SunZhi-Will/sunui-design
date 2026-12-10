@@ -77,12 +77,13 @@ else
 fi
 
 echo "[2/5] Cloud Build 建映像（免費預設機型，約 8 分鐘）"
-BUILD_ID="$(cd "$SRC" && gcloud builds submit --project "$PROJECT" --config apps/web/cloudbuild.yaml --async --format='value(id)' .)"
+# 在 us-east4 建置、原始碼放同區的 bucket：預設會上傳到美國多區域 bucket，會收跨區複製費（2026-12-07 改）。
+BUILD_ID="$(cd "$SRC" && gcloud builds submit --project "$PROJECT" --region "$REGION" --gcs-source-staging-dir gs://sunkoro-cloudbuild-use4/source --config apps/web/cloudbuild.yaml --async --format='value(id)' .)"
 echo "  build $BUILD_ID"
-gcloud builds log --stream "$BUILD_ID" --project "$PROJECT" >/dev/null 2>&1 || true
-STATUS="$(gcloud builds describe "$BUILD_ID" --project "$PROJECT" --format='value(status)')"
+gcloud builds log --stream "$BUILD_ID" --project "$PROJECT" --region "$REGION" >/dev/null 2>&1 || true
+STATUS="$(gcloud builds describe "$BUILD_ID" --project "$PROJECT" --region "$REGION" --format='value(status)')"
 if [ "$STATUS" != "SUCCESS" ]; then
-  echo "建置結果 $STATUS，停止。看紀錄：gcloud builds log $BUILD_ID --project $PROJECT" >&2; exit 1
+  echo "建置結果 $STATUS，停止。看紀錄：gcloud builds log $BUILD_ID --project $PROJECT --region $REGION" >&2; exit 1
 fi
 DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$BUILD_ID" --format='value(image_summary.digest)')"
 

@@ -13,7 +13,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { getMessages, intlLocale } from "@/lib/messages";
 import { foundingSold } from "@/lib/orders";
 import { defaultCurrency, paymentOptions } from "@/lib/payments";
-import { redirectPaymentMethods, shoplineRecurringReady } from "@/lib/shopline";
+import { redirectPaymentMethods, shoplineRecurringReady, shoplineSdkConfig } from "@/lib/shopline";
 import { currentUserEmail } from "@/lib/user-auth";
 import { getUser } from "@/lib/users";
 import {
@@ -93,6 +93,15 @@ export default async function CheckoutPage({
   };
   const included = features[plan] ?? [];
 
+  // 新台幣訂閱一頁完成：SDK 設定好時刷卡欄位直接放在付款卡裡（本機 dev 沒有 SDK 金鑰時照舊走 startCheckout 直接入帳）
+  const sdk = currency === "twd" && isSubscription(plan) ? shoplineSdkConfig() : null;
+  // 導轉式：第一顆按鈕與第三步標出是到哪一家付款
+  const provider = currency === "usd" ? "Polar" : !isSubscription(plan) ? "SHOPLINE" : null;
+  const flow = t.quick.flow.map((step, i) => (i === 2 && provider ? t.quick.flowAt(provider) : step));
+  // 目前在哪幾步：一頁訂閱是信箱與付款一起，其他是信箱
+  const current = (i: number) => i === 1 || (i === 2 && Boolean(sdk));
+  const priceLabel = `NT$${pricesTwd[plan].toLocaleString("en-US")}`;
+
   // 左欄縮圖帶：首頁帶狀型錄的 Pro 卡片圖（更新續購不放，買的人已經有了）
   const scenes = isBuyoutWithUpdates(plan) || plan === "founding" || isSubscription(plan) ? homeCards.pro.map((card) => card.name) : [];
 
@@ -107,23 +116,23 @@ export default async function CheckoutPage({
           </span>
           {t.back}
         </Link>
-        {/* 三個步驟：方案已選好，現在在填信箱，付款在下一頁 */}
+        {/* 三個步驟：方案已選好，現在在填信箱（一頁訂閱時連付款也在這頁），導轉式的付款在下一頁 */}
         <ol className="rise flex items-center gap-2 text-xs">
-          {t.quick.flow.map((step, i) => (
+          {flow.map((step, i) => (
             <li key={step} className="flex items-center gap-2">
               <span
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium",
                   i === 0 && "text-subtle",
-                  i === 1 && "bg-card text-fg shadow-e1",
-                  i === 2 && "text-subtle/70",
+                  current(i) && "bg-card text-fg shadow-e1",
+                  i === 2 && !current(i) && "text-subtle/70",
                 )}
                 aria-current={i === 1 ? "step" : undefined}
               >
                 <span
                   className={cn(
                     "grid size-4 place-items-center rounded-full text-[10px] tabular-nums",
-                    i === 0 ? "bg-[color:var(--sunui-success)] text-white" : i === 1 ? "bg-fg text-bg" : "bg-muted",
+                    i === 0 ? "bg-[color:var(--sunui-success)] text-white" : current(i) ? "bg-fg text-bg" : "bg-muted",
                   )}
                 >
                   {i === 0 ? "✓" : i + 1}
@@ -213,12 +222,30 @@ export default async function CheckoutPage({
               signedInName={signedInName}
               googleClientId={googleClientId()}
               locale={locale}
+              card={
+                sdk
+                  ? {
+                      config: { clientKey: sdk.clientKey, merchantId: sdk.merchantId, sandbox: sdk.env === "sandbox" },
+                      amountMinor: pricesTwd[plan] * 100,
+                      language: locale === "zh-TW" || locale === "zh-CN" ? "zh-TW" : "en",
+                      labels: {
+                        loading: t.card.loading,
+                        loadError: t.card.loadError,
+                        submit: t.card.pay(priceLabel),
+                        pending: t.card.paying,
+                        failed: t.errors.card,
+                        cardTitle: t.card.cardTitle,
+                      },
+                    }
+                  : undefined
+              }
               t={{
                 emailLabel: t.emailLabel,
                 emailHint: t.emailHint,
                 nameLabel: t.nameLabel,
                 nameOptional: t.nameOptional,
-                pay: t.pay,
+                emailInvalid: t.errors.email,
+                pay: provider ? t.quick.payAt(provider) : t.pay,
                 paying: t.paying,
                 payHint: currency === "twd" && !isSubscription(plan) ? methodsHint : undefined,
                 sendTo: t.quick.sendTo,
