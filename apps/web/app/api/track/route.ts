@@ -1,8 +1,8 @@
 import { after } from "next/server";
 
 import { isInternalRequest } from "@/lib/admin-session";
-import { CAMPAIGN_PATTERN, isLanding, isSource } from "@/lib/attribution";
-import { isBlockAction, isBot, normalizeQuery, recordBlock, recordFunnel, recordSearchZero, recordUniqueVisitor, recordVisit } from "@/lib/events";
+import { CAMPAIGN_PATTERN, isLanding, isSiteLocale, isSource } from "@/lib/attribution";
+import { browserLangOf, deviceOf, isBlockAction, isBot, normalizeQuery, recordAudience, recordBlock, recordFunnel, recordSearchZero, recordUniqueVisitor, recordVisit } from "@/lib/events";
 import { visitorIpFrom } from "@/lib/client-ip";
 import { clientIp } from "@/lib/license";
 import { getItem } from "@/lib/registry";
@@ -31,7 +31,21 @@ export async function POST(request: Request) {
   } else if (body.event === "visit" && isSource(body.source) && isLanding(body.landing)) {
     const campaign = typeof body.campaign === "string" && CAMPAIGN_PATTERN.test(body.campaign) ? body.campaign : undefined;
     const { source, landing } = body;
-    after(() => Promise.all([recordVisit(source, landing, campaign), recordUniqueVisitor(visitorIpFrom(request.headers), userAgent ?? "")]));
+    // 國家碼來自 Cloudflare；XX（不明）與 T1（Tor）不記
+    const cc = request.headers.get("cf-ipcountry")?.toUpperCase() ?? "";
+    const audience = {
+      locale: isSiteLocale(body.locale) ? body.locale : "en",
+      device: deviceOf(userAgent ?? ""),
+      browserLang: browserLangOf(request.headers.get("accept-language")),
+      ...(/^[A-Z]{2}$/.test(cc) && cc !== "XX" ? { country: cc } : {}),
+    } as const;
+    after(() =>
+      Promise.all([
+        recordVisit(source, landing, campaign),
+        recordAudience(audience, source, landing),
+        recordUniqueVisitor(visitorIpFrom(request.headers), userAgent ?? ""),
+      ]),
+    );
   } else if (body.event === "block" && isBlockAction(body.action) && typeof body.block === "string" && getItem(body.block)) {
     const { action, block } = body;
     after(() => recordBlock(action, block));

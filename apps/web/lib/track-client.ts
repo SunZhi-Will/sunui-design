@@ -2,7 +2,7 @@
 
 export type TrackEvent =
   | { event: "pricing_view" }
-  | { event: "visit"; source: string; landing: string; campaign?: string }
+  | { event: "visit"; source: string; landing: string; locale?: string; campaign?: string }
   | { event: "block"; action: "view" | "sheet" | "copy" | "prompt" | "port" | "builder"; block: string }
   | { event: "search_zero"; q: string };
 

@@ -7,6 +7,7 @@ import {
   detectSource,
   formatSourceCookie,
   landingOf,
+  localeOf,
   parseSourceCookie,
   SOURCE_COOKIE,
   SOURCE_COOKIE_DAYS,
@@ -54,7 +55,7 @@ export function SourceBeacon() {
       document.cookie = `${SOURCE_COOKIE}=${value}; Max-Age=${SOURCE_COOKIE_DAYS * 86_400}; Path=/; SameSite=Lax${secure}`;
     }
 
-    sendTrack({ event: "visit", source, landing, ...(campaign ? { campaign } : {}) });
+    sendTrack({ event: "visit", source, landing, locale: localeOf(location.pathname), ...(campaign ? { campaign } : {}) });
   }, []);
   return null;
 }

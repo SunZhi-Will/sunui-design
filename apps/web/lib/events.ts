@@ -2,7 +2,7 @@
 // 不存 license key 本身（只存 SunUI 的授權 id）、不存 IP 或 user agent 原文。
 // 寫入一律不等待、失敗不拋出：統計壞掉不能影響安裝或結帳。
 
-import type { Landing, Source } from "./attribution";
+import type { Landing, SiteLocale, Source } from "./attribution";
 import { isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
 import { dayKey, hashToRecord, lastDays, pipeline, requesterId, RETENTION_SECONDS, sumRecords, type RedisCommand } from "./redis";
 
@@ -68,6 +68,53 @@ export function recordFunnel(field: FunnelField, now = new Date()) {
 export function recordVisit(source: Source, landing: Landing, campaign?: string, now = new Date()) {
   const day = dayKey(now);
   return run([...hincr(`visit:${day}`, `${source}:${landing}`), ...(campaign ? hincr(`visitcmp:${day}`, campaign) : [])]);
+}
+
+export type Device = "mobile" | "tablet" | "desktop";
+
+/** 從 user agent 粗分裝置，只存類別，不存原文。 */
+export function deviceOf(userAgent: string): Device {
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/i.test(userAgent)) return "tablet";
+  if (/mobi|iphone|ipod|android|blackberry|opera mini|iemobile/i.test(userAgent)) return "mobile";
+  return "desktop";
+}
+
+/** 瀏覽器偏好語言（Accept-Language 第一個），歸成少數幾類：看得出「日文瀏覽器卻在看英文頁」這種落差。 */
+export function browserLangOf(acceptLanguage: string | null): string {
+  const tag = (acceptLanguage ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
+  if (!tag) return "unknown";
+  if (tag.startsWith("zh")) return /hans|cn|sg/.test(tag) ? "zh-CN" : "zh-TW";
+  const base = tag.split("-")[0];
+  return ["en", "ja", "ko", "es", "fr", "de", "pt", "ru", "vi", "th", "id"].includes(base) ? base : "other";
+}
+
+export type Audience = { locale: SiteLocale; device: Device; country?: string; browserLang: string };
+
+/**
+ * 每個工作階段一次（跟 recordVisit 同一個事件）。寫進 `aud:{day}`，欄位：
+ * `loc:<網址語系>`、`dev:<裝置>`、`cty:<國家碼>`、`bl:<瀏覽器語言>`、`hr:<UTC 小時>`，
+ * 以及交叉欄位 `ld:<landing>|<device>`、`sl:<source>|<網址語系>`、`bg:<瀏覽器語言>|<網址語系>`。國家來自 Cloudflare 的 cf-ipcountry。
+ */
+export function recordAudience(audience: Audience, source: Source, landing: Landing, now = new Date()) {
+  const key = `aud:${dayKey(now)}`;
+  const fields = [
+    `loc:${audience.locale}`,
+    `dev:${audience.device}`,
+    `bl:${audience.browserLang}`,
+    `hr:${String(now.getUTCHours()).padStart(2, "0")}`,
+    `ld:${landing}|${audience.device}`,
+    `sl:${source}|${audience.locale}`,
+    `bg:${audience.browserLang}|${audience.locale}`,
+    ...(audience.country ? [`cty:${audience.country}`] : []),
+  ];
+  return run([...fields.map((f) => ["HINCRBY", key, f, 1] as RedisCommand), ["EXPIRE", key, RETENTION_SECONDS]]);
+}
+
+/** 受眾維度：每日原始 hash（新的在前）與期間加總。 */
+export async function audienceStats(days: number, now = new Date()) {
+  const data = await readDaily(["aud"], days, now);
+  if (!data) return null;
+  return { days, daily: data.aud.daily, total: data.aud.total };
 }
 
 /** 短網址 /go/<campaign> 被點的次數（伺服器端計數，不受廣告攔截影響）。 */

@@ -30,6 +30,7 @@ const NAV: NavEntry[] = [
     icon: "spark",
     children: [
       { href: "/admin/growth", label: "流量與宣傳", icon: "globe" },
+      { href: "/admin/audience", label: "受眾", icon: "audience" },
       { href: "/admin/campaigns", label: "短網址活動", icon: "arrow" },
       { href: "/admin/blocks", label: "區塊與搜尋", icon: "block" },
     ],
@@ -48,6 +49,7 @@ const NAV: NavEntry[] = [
     label: "銷售",
     icon: "sales",
     children: [
+      { href: "/admin/revenue", label: "營收分析", icon: "revenue" },
       { href: "/admin/orders", label: "訂單", icon: "orders" },
       { href: "/admin/renewals", label: "續約管線", icon: "clock" },
       { href: "/admin/coupons", label: "優惠碼", icon: "dollar" },

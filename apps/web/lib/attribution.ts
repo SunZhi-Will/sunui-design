@@ -208,3 +208,20 @@ export function parseSourceCookie(value: string | undefined | null): FirstTouch 
   if (!isSource(source) || !day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
   return { source, day, ...(campaign && campaign !== "-" && CAMPAIGN_PATTERN.test(campaign) ? { campaign } : {}) };
 }
+
+// ---- 受眾維度（2026-12-10 起）：語系、裝置、國家、時段 ----
+
+export const SITE_LOCALES = ["en", "zh-TW", "zh-CN", "ja"] as const;
+export type SiteLocale = (typeof SITE_LOCALES)[number];
+
+export const LOCALE_LABEL: Record<SiteLocale, string> = { en: "English", "zh-TW": "繁體中文", "zh-CN": "简体中文", ja: "日本語" };
+
+export function isSiteLocale(value: unknown): value is SiteLocale {
+  return typeof value === "string" && (SITE_LOCALES as readonly string[]).includes(value);
+}
+
+/** 網址前綴決定語系；英文沒有前綴。 */
+export function localeOf(pathname: string): SiteLocale {
+  const match = /^\/(zh-TW|zh-CN|ja)(?=\/|$)/.exec(pathname);
+  return (match?.[1] as SiteLocale | undefined) ?? "en";
+}
