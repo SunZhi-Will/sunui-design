@@ -958,6 +958,46 @@
         }
       ]
     },
+    "radial-upload": {
+      "seconds": 13,
+      "demo": [
+        {
+          "wait": 500
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-pressed] > span:first-of-type",
+          "nth": 0,
+          "ms": 350
+        },
+        {
+          "wait": 300
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-pressed] > span:first-of-type",
+          "nth": 1,
+          "ms": 350
+        },
+        {
+          "wait": 300
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-pressed] > span:first-of-type",
+          "nth": 2,
+          "ms": 350
+        },
+        {
+          "wait": 600
+        },
+        {
+          "sel": "[data-preview-stage] button[aria-busy]",
+          "nth": 0,
+          "ms": 400
+        },
+        {
+          "wait": 4800
+        }
+      ]
+    },
     "file-dropzone": {
       "seconds": 7,
       "demo": [

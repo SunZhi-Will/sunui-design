@@ -698,6 +698,9 @@
   "route-atlas": {
     "av1": true
   },
+  "radial-upload": {
+    "av1": false
+  },
   "glass-widgets": {
     "av1": true
   },
