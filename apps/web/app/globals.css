@@ -376,6 +376,16 @@ html:has([data-wide-shell]) .site-shell {
   max-width: 85rem;
 }
 
+/* 區塊頁（2026-12-13）：左邊有元件清單，外框再放寬，寬螢幕左右不留大片空白 */
+html:has([data-wide-shell="full"]) .site-shell {
+  max-width: 120rem;
+}
+@media (min-width: 1024px) {
+  html:has([data-wide-shell="full"]) .site-shell {
+    padding-inline: 1.5rem;
+  }
+}
+
 /* 頁首與創始會員公告條都固定在上方：其他 sticky 元素用 --site-top 避開它們。
    頁首 57px（h-14 加 1px 下框）；公告條在而且沒被關掉時再加 37px（components/founding-bar.tsx） */
 html {
@@ -383,4 +393,17 @@ html {
 }
 html:has(.founding-bar):not([data-founding-bar="hidden"]) {
   --site-top: 94px;
+}
+
+/* 區塊頁左側清單的捲動（2026-12-13）：細捲軸，平時幾乎看不見，游標移上來才顯示；上下緣淡出 */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+  mask-image: linear-gradient(to bottom, transparent, #000 0.75rem, #000 calc(100% - 1.5rem), transparent);
+  transition: scrollbar-color 0.2s;
+}
+.sidebar-scroll:hover,
+.sidebar-scroll:focus-within {
+  scrollbar-color: color-mix(in oklab, var(--fg) 22%, transparent) transparent;
 }

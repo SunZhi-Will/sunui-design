@@ -24,7 +24,8 @@ import type { Messages } from "@/lib/messages";
 import { fileLang, getItem, getItems, installCommand, isInteraction, proRegistryConfig, readRegistryFile, usesSpot } from "@/lib/registry";
 import { localizeItem } from "@/lib/registry-i18n";
 import { relatedItems } from "@/lib/related";
-import { seriesIds, seriesOf } from "@/lib/series";
+import { seriesOf } from "@/lib/series";
+import { blockGroupIds, blockGroupOf } from "@/lib/block-groups";
 import { prices } from "@/lib/site";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -92,21 +93,21 @@ export default async function BlockPage({ params }: Props) {
   // 上一個／下一個的預設順序：型錄「全部」的排序，跟面板一樣（型錄存過篩選順序時在瀏覽器端蓋過）
   const catalog = orderCatalog(getItems().filter((other) => other.meta.catalog !== "hidden"));
   const order = catalog.map((other) => other.name);
-  // 左側元件清單：依系列分組，組內照型錄順序
-  const groups: SidebarGroup[] = seriesIds
-    .map((series) => ({
-      id: series,
-      label: m.series.labels[series],
+  // 左側元件清單：依用途分組（lib/block-groups.ts），組內照型錄順序
+  const groups: SidebarGroup[] = blockGroupIds
+    .map((group) => ({
+      id: group,
+      label: m.block.sidebarGroups[group],
       items: catalog
-        .filter((other) => seriesOf(other) === series)
+        .filter((other) => blockGroupOf(other) === group)
         .map((other) => ({ name: other.name, title: localizeItem(other, locale).title, en: other.title, pro: other.meta.tier === "pro" })),
     }))
     .filter((group) => group.items.length > 0);
 
   return (
-    // data-wide-shell：外框加寬到 85rem（app/globals.css），左側清單佔掉的寬度補回給預覽
-    <div data-wide-shell className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-      <aside className="hidden py-10 lg:block">
+    // data-wide-shell="full"：外框放到 120rem、左右內距縮小（app/globals.css），寬螢幕兩側不再大片空白
+    <div data-wide-shell="full" className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8 xl:gap-10">
+      <aside className="hidden py-6 lg:block">
         <BlockSidebar
           current={item.name}
           groups={groups}
