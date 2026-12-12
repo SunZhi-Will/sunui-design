@@ -2,6 +2,25 @@
   "_note": "/blocks 型錄卡片影片的補充設定（node apps/web/scripts/record-cards.mjs --catalog）。名單自動取自 registry，這裡只寫要人操作才會動的 block：demos.<name> 可以有 demo、seconds、crf，格式和 home-cards.json 一樣，座標是卡片畫面的比例。首頁 home-cards.json 已有的 block 共用首頁那支，不在這裡錄。",
   "_walls_note": "效果庫的型錄卡片同時秀哪幾種樣式（/preview/<name>/wall）。2026-11-23：一張卡只秀一個樣式看起來太空。",
   "demos": {
+    "playful-stage": {
+      "seconds": 10,
+      "settle": 0,
+      "demo": [
+        { "wait": 3000 },
+        { "click": [0.27, 0.36] },
+        { "wait": 350 },
+        { "click": [0.7, 0.33] },
+        { "wait": 350 },
+        { "click": [0.38, 0.8] },
+        { "wait": 350 },
+        { "click": [0.62, 0.74] },
+        { "wait": 350 },
+        { "click": [0.18, 0.62] },
+        { "wait": 400 },
+        { "sel": "[data-preview-stage] [role=group] button", "nth": 0, "ms": 400 },
+        { "wait": 3000 }
+      ]
+    },
     "glass-search": {
       "seconds": 7,
       "demo": [

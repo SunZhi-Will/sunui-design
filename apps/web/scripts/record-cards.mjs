@@ -311,7 +311,8 @@ async function record(browser, card) {
   }
   // Pro 預覽底部那行「Licensed version: ...」是給詳情頁看的說明；卡片影片裡只會讓畫面像文件，錄影時藏掉（2026-11-23）
   await browser.evaluate(`document.querySelectorAll("p").forEach((p) => { if (/^\\s*Licensed version:/.test(p.textContent)) p.style.display = "none"; }); 1`);
-  await sleep(SETTLE);
+  // settle：要把進場本身錄進去的卡（例如 playful-stage 的開場）寫 0，不等進場跑完就開錄
+  await sleep(card.settle ?? SETTLE);
   let rect;
   let vy;
   if (card.stage) {

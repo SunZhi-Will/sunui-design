@@ -718,5 +718,8 @@
   },
   "glass-player": {
     "av1": true
+  },
+  "playful-stage": {
+    "av1": false
   }
 }

@@ -48,7 +48,8 @@ const VIEWPORT = { width: 1280, height: 900 };
 const ASPECT = 640 / 550; // OG 右側畫框
 const PAD = 48; // 內容四周留白（CSS px）
 const MIN_WIDTH = 520; // 小按鈕不要被放到糊掉
-const SETTLE = 3500; // demo 掛上後等進場動畫跑完
+// --settle <ms> 改等待時間：開場比較長的 block（例如 playful-stage 約 5 秒）要等它停在最後一格
+const SETTLE = Number(opt("--settle", 3500)) || 3500; // demo 掛上後等進場動畫跑完
 const TIMEOUT = 60_000;
 
 const found = findChrome();
