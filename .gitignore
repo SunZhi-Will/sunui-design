@@ -53,3 +53,8 @@ packages/*/*.tgz
 .cache/
 .next/
 storybook-static/
+
+# 宣傳片錄影頁直接 import Pro 原始碼，只放本機：進了 git，沒有 registry/pro 的公開 clone 就建不起來
+apps/web/app/(preview)/preview/rec-anime-preregister/
+apps/web/app/(preview)/preview/rec-route-atlas/
+apps/web/app/(preview)/preview/rec-recent/

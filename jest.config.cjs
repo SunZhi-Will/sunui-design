@@ -14,7 +14,9 @@ module.exports = {
     testPathIgnorePatterns: [
         '<rootDir>/node_modules/',
         '<rootDir>/.next/',
-        '<rootDir>/dist/'
+        '<rootDir>/dist/',
+        // 網站的測試用 node --test 跑：npm test -w @sunui-design/web
+        '<rootDir>/apps/'
     ],
     collectCoverageFrom: [
         'src/**/*.{js,jsx,ts,tsx}',

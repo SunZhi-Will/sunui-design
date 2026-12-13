@@ -69,6 +69,35 @@ jobs:
             body: `❌ CI Build Failed\n\nView failure details: ${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
           });
 
+  # 網站 apps/web。GitHub 上沒有私有的 registry/pro，所以這裡也在確認「沒有 Pro 也能建置」。
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Use Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22.x'  # 和 apps/web/Dockerfile 相同
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci -w @sunui-design/web --ignore-scripts --no-audit --no-fund
+
+    - name: Typecheck
+      run: npm run typecheck -w @sunui-design/web
+
+    - name: Tests
+      run: npm test -w @sunui-design/web
+
+    - name: Build without Pro
+      run: |
+        rm -f .eslintrc.json eslint.config.mjs  # 根目錄的規則只給舊套件用，正式映像裡也沒有這兩個檔
+        npm run web:build
+      env:
+        NEXT_TELEMETRY_DISABLED: 1
+
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 20  # 設定安全檢查整體超時時間
