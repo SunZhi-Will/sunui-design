@@ -35,6 +35,9 @@ const PLAY = ["depth-hero", "orbit-gallery", "compare-slider", "book-3d", "hotsp
 // 動效庫格子用到的五套免費動效庫
 const MOTION = ["background-effects", "text-effects", "chart-effects", "button-effects", "svg-effects"];
 
+// 創始方案的日期與開賣狀態會變，每小時重新產生（只有這頁，理由見 layout.tsx）
+export const revalidate = 3600;
+
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   await initLocale(params);
   const { locale, m } = await getI18n();

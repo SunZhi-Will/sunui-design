@@ -25,6 +25,7 @@ FROM node:22-slim AS run
 WORKDIR /app
 # 記憶體（2026-12-11）：Cloud Run 第一代環境下 V8 看不到容器的 1 GiB 上限，heap 會一路長到被強制重啟
 # （近 30 天容器 OOM 5 次、V8 自己回報 heap 不足 0 次，部署後約 10 小時必定 OOM）。
+# 2026-12-14 又發生一次，主因是公開頁每小時重新產生，遇到爬蟲會同時重畫上百頁，已改成只有首頁與定價頁會重畫。
 # 讓 V8 在 640 MB 前主動回收；改服務記憶體時這個數字要一起改（約為上限的 6 成）。
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

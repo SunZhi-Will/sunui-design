@@ -25,8 +25,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 // 四種語言各產生一份靜態頁，沒列出的語言一律 404。
 export const dynamicParams = false;
 export const generateStaticParams = localeStaticParams;
-// 創始會員公告條、定價頁的剩餘名額依時間與 Redis 變動：每小時重新產生一次就夠了。
-export const revalidate = 3600;
+// 這裡不可設 revalidate：它會套用到底下四百多頁。新實例一啟動，映像裡的頁面都已過期，爬蟲連抓上百頁就等於同時重畫上百頁，
+// 記憶體超過 1 GiB（2026-12-14 凌晨）。頁面內容只在部署時改變，會隨時間變的頁面（首頁、定價）自己設。
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   const m = getMessages(await initLocale(params));

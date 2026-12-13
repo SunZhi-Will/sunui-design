@@ -13,6 +13,7 @@ import { foundingState, foundingWindow } from "@/lib/site";
  * 它在的時候 --site-top 會加上它的高度，其他 sticky 側欄靠這個變數避開（app/globals.css）。
  * 文案重點是「終身免費更新」：Pro / Team 也是買斷但只含一年更新，終身更新才是創始會員獨有的。
  * 關閉後記在 localStorage；key 帶著狀態，所以關掉「即將開賣」後，開賣當天還會再出現一次。
+ * 頁面是部署時產生的靜態檔，截止日過了還會留在快取裡，所以截止也由內嵌腳本判斷，不靠重新產生頁面。
  * 先在第一次繪製前用內嵌腳本藏起來，已關閉的人不會看到它閃一下。
  */
 export async function FoundingBar() {
@@ -36,7 +37,7 @@ export async function FoundingBar() {
     <div className="founding-bar sticky top-[calc(3.5rem+1px)] z-30 border-b border-line bg-card text-sm [[data-founding-bar=hidden]_&]:hidden">
       <script
         dangerouslySetInnerHTML={{
-          __html: `try{if(localStorage.getItem(${JSON.stringify(storageKey)}))document.documentElement.dataset.foundingBar="hidden"}catch(e){}`,
+          __html: `if(Date.now()>=${foundingWindow.closesAt.getTime()})document.documentElement.dataset.foundingBar="hidden";try{if(localStorage.getItem(${JSON.stringify(storageKey)}))document.documentElement.dataset.foundingBar="hidden"}catch(e){}`,
         }}
       />
       <div className="site-shell mx-auto flex max-w-6xl items-center gap-2 px-4 sm:px-6">
