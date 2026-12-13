@@ -228,7 +228,7 @@ export type RenderOptions = {
   accent?: string;
   /** 像素版：ink 或 pigment */
   tone?: "ink" | "pigment";
-  /** 雙色版主體顏色；省略時是 currentColor 20% */
+  /** 雙色版主體顏色；省略時是 currentColor 40% */
   body?: string;
 };
 
@@ -246,7 +246,7 @@ function lineBody(nodes: readonly IconNode[], accent: string, jsx: boolean, body
         node.tone === "body" && body
           ? `${attr("fill", body)}${attr("stroke", body)}${attr("stroke-width", 1.2)}`
           : node.tone
-        ? `${attr("fill", "currentColor")}${attr("stroke", "currentColor")}${attr("stroke-width", 1.2)}${attr("opacity", node.tone === "body" ? 0.2 : 0.45)}`
+        ? `${attr("fill", "currentColor")}${attr("stroke", "currentColor")}${attr("stroke-width", 1.2)}${attr("opacity", node.tone === "body" ? 0.4 : 0.65)}`
         : `${attr("stroke", node.fill ? "none" : node.accent ? paint : undefined)}${attr("fill", node.fill ? paint : undefined)}${attr("stroke-dasharray", node.dash)}${attr("stroke-width", node.sw)}`;
       if ("d" in node) return `<path${common} d="${node.d}"/>`;
       if ("c" in node) return `<circle${common} cx="${node.c[0]}" cy="${node.c[1]}" r="${node.c[2]}"/>`;

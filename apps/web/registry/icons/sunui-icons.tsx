@@ -324,7 +324,7 @@ export function Glyph({ nodes, size = 24, strokeWidth = 1.5, title, ...rest }: G
 }
 
 /**
- * 雙色面的顏色與透明度。預設主體 = currentColor 20%、中間色 = 45%；
+ * 雙色面的顏色與透明度。預設主體 = currentColor 40%、中間色 = 65%；
  * 設定 --sunui-icon-body / --sunui-icon-mid（加上 --sunui-icon-body-opacity / --sunui-icon-mid-opacity: 1）可換成別的顏色。
  * 透明度放在整個元素上，描邊與填色重疊處才不會出現較深的邊；所以主體之間不要重疊。
  */
@@ -332,7 +332,7 @@ export function toneStyle(tone: "body" | "mid") {
   return {
     fill: `var(--sunui-icon-${tone}, currentColor)`,
     stroke: `var(--sunui-icon-${tone}, currentColor)`,
-    opacity: `var(--sunui-icon-${tone}-opacity, ${tone === "body" ? 0.2 : 0.45})`,
+    opacity: `var(--sunui-icon-${tone}-opacity, ${tone === "body" ? 0.4 : 0.65})`,
     strokeWidth: 1.2,
   };
 }

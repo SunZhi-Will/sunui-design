@@ -28,7 +28,7 @@ const items = {
   "sunui-twotone-icons": {
     title: "SunUI Two-tone Icons",
     description:
-      "SunUI's two-tone icons on the same 24px grid as the line set: a solid light body plus currentColor details, no gradients or shadows. Mono by default (the body is currentColor at 20%); set color for the details and --sunui-icon-body (with --sunui-icon-body-opacity: 1) for a coloured body. Same names as the line set.",
+      "SunUI's two-tone icons on the same 24px grid as the line set: a solid light body plus currentColor details, no gradients or shadows. Mono by default (the body is currentColor at 40%); set color for the details and --sunui-icon-body (with --sunui-icon-body-opacity: 1) for a coloured body. Same names as the line set.",
     source: "registry/icons/sunui-twotone-icons.tsx",
     target: "components/ui/sunui-twotone-icons.tsx",
     dependencies: [] as string[],

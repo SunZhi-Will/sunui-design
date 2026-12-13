@@ -247,7 +247,7 @@ const handler = createMcpHandler(
           color: z.string().max(64).optional().describe("CSS color. Omit to inherit currentColor."),
           accent: z.string().max(64).optional().describe("CSS color for the single accent part. Omit to follow --sunui-icon-accent (ink when unset)."),
           tone: z.enum(["ink", "pigment"]).default("ink").describe("Pixel only. pigment gives objects with a real color (potion, coin, gem) a muted hue."),
-          body: z.string().max(64).optional().describe("Twotone only. CSS color for the solid body. Omit for currentColor at 20%."),
+          body: z.string().max(64).optional().describe("Twotone only. CSS color for the solid body. Omit for currentColor at 40%."),
         }),
         annotations: readOnly,
       },

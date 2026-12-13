@@ -6,7 +6,7 @@ import { Glyph, type GlyphProps, type IconNode } from "./sunui-icons";
  * 規格（見 apps/web/ICONS.md「雙色」）：
  * - 與線條版同一套 24 × 24 網格，內容落在 3 到 21 之間。
  * - 實心淺色主體（tone "body"，必要時一處中間色 "mid"）＋ currentColor 的細節（線寬 1.7 到 2.6、或實心）。
- * - 預設黑白：主體是 currentColor 20%，跟著文字顏色。要上色就設 color（細節）與 --sunui-icon-body
+ * - 預設黑白：主體是 currentColor 40%，跟著文字顏色。要上色就設 color（細節）與 --sunui-icon-body
  *   （主體，並把 --sunui-icon-body-opacity 設為 1）。
  * - 主體之間不重疊；細節畫在主體上面。不用漸層、陰影、光暈。
  * - 與線條版共用名稱與渲染元件（Glyph），換風格只要換元件。
