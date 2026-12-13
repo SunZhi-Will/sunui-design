@@ -13,6 +13,7 @@
 //   { "key": "Escape" }                  按一個鍵（Escape、Enter、Tab、方向鍵）
 //   { "scroll": [x, y, dy], "ms": 1400 } 滑鼠移到 (x, y)，平滑捲動 dy 像素（負的往上）
 //   { "sel": "[role=tab]", "nth": 1 }    點第 n 個符合選擇器的元素（比座標穩，按鈕順序不隨語言改變）
+//   { "sel": "button", "hold": 1500 }     按住 hold 毫秒再放開
 //   { "hover": "img", "nth": 2 }         滑鼠移到第 n 個符合選擇器的元素上，不點
 // demo 會從頭到尾跑一次再重來，直到錄滿 seconds 秒（預設 6）。crf 是畫質（預設 28，越大越小檔；點很多的畫面用 34）。
 //
@@ -303,7 +304,8 @@ async function record(browser, card) {
   const vp = card.stage ? STAGE : VIEWPORT;
   const dpr = card.stage ? STAGE.dpr : DPR;
   await browser.page("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: dpr, mobile: false });
-  await browser.page("Page.navigate", { url: `${base}${card.stage ?? `/preview/${card.name}`}` });
+  // 卡片一律拍英文版，不跟著這台電腦的語言
+  await browser.page("Page.navigate", { url: `${base}${card.stage ?? `/preview/${card.name}`}?l=en` });
   const deadline = Date.now() + 60_000;
   while (!(await browser.evaluate(card.stage ? stageReady : measure))) {
     if (Date.now() > deadline) throw new Error("demo 沒有渲染出來");
@@ -475,7 +477,7 @@ async function record(browser, card) {
         if (!target) throw new Error(`找不到 ${step.sel} 第 ${step.nth ?? 0} 個`);
         await glide(target, step.ms ?? 450);
         await mouse("mousePressed", pos, { clickCount: 1 });
-        await sleep(60);
+        await sleep(step.hold ?? 60);
         await mouse("mouseReleased", pos, { clickCount: 1 });
       }
       if (step.type) {

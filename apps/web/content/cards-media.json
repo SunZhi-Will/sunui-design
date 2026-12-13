@@ -724,5 +724,8 @@
   },
   "playful-stage": {
     "av1": false
+  },
+  "shred-delete": {
+    "av1": true
   }
 }

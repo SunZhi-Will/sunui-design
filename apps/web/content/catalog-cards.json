@@ -998,6 +998,43 @@
         }
       ]
     },
+    "shred-delete": {
+      "crop": [
+        0.5,
+        0.33,
+        0.8
+      ],
+      "seconds": 7,
+      "settle": 400,
+      "demo": [
+        {
+          "wait": 500
+        },
+        {
+          "sel": "button.touch-none",
+          "ms": 450,
+          "hold": 1500
+        },
+        {
+          "move": [
+            0.8,
+            0.8
+          ],
+          "ms": 500
+        },
+        {
+          "wait": 500
+        },
+        {
+          "sel": "[data-shred-row=cover] button:not([data-shred-toggle])",
+          "nth": 0,
+          "ms": 500
+        },
+        {
+          "wait": 4000
+        }
+      ]
+    },
     "file-dropzone": {
       "seconds": 7,
       "demo": [

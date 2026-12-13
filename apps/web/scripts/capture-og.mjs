@@ -252,7 +252,7 @@ function clipFor(box) {
 
 async function capture(browser, name) {
   const loaded = browser.waitEvent("Page.loadEventFired", TIMEOUT);
-  await browser.page("Page.navigate", { url: `${base}/preview/${name}${spot ? `?spot=${encodeURIComponent(spot)}` : ""}` });
+  await browser.page("Page.navigate", { url: `${base}/preview/${name}?l=en${spot ? `&spot=${encodeURIComponent(spot)}` : ""}` });
   await loaded;
   // demo 是 ssr: false 的動態載入，dev server 第一次還要編譯，等它真的掛上
   const deadline = Date.now() + TIMEOUT;
