@@ -38,7 +38,7 @@ const DSF = plan.dsf || 4;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const { chrome, shell } = findChrome();
-const proc = spawn(chrome, [...(shell ? [] : ["--headless=new"]), "--hide-scrollbars", "--no-first-run", "--remote-debugging-port=0", `--window-size=${VIEW.width},${VIEW.height}`, `--user-data-dir=${path.join(root, "check-out", "director", `profile-${Date.now()}`)}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const proc = spawn(chrome, [...(shell ? [] : ["--headless=new"]), "--hide-scrollbars", "--no-first-run", "--remote-debugging-port=0", `--window-size=${VIEW.width},${VIEW.height}`, `--user-data-dir=${path.join(root, "check-out", "director", `profile-${Date.now()}-${process.pid}`)}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const wsUrl = await new Promise((resolve) => {
   let buf = "";
   proc.stderr.on("data", (d) => {
@@ -77,11 +77,25 @@ const ease = {
   outExpo: (k) => (k >= 1 ? 1 : 1 - Math.pow(2, -10 * k)),
 };
 
+// plan.clock "js": the page's own clock (performance.now, Date, timers, animation frames) is replaced and stepped by hand, so the
+// renderer itself never pauses. element.animate is removed so framer-motion runs every value on animation frames instead of WAAPI
+// (paused WAAPI animations never report that they finished, and exits hang). Use it when a page stalls under Emulation's virtual time (several craft blocks did, 2026-12-13).
+const JS_CLOCK = `(()=>{const N=performance.now.bind(performance),R=window.requestAnimationFrame.bind(window),ST=window.setTimeout.bind(window),CT=window.clearTimeout.bind(window),D0=Date.now();
+let on=false,t=0,off=0,id=1e7,raf=new Map(),tm=new Map();const now=()=>on?t:N();const base=D0-N();
+delete Element.prototype.animate;let sd=7;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;performance.now=now;const D=Date;window.Date=new Proxy(D,{construct:(T,a)=>a.length?new T(...a):new T(base+now()),get:(T,k)=>k==="now"?()=>base+now():Reflect.get(T,k),apply:()=>new D(base+now()).toString()});
+window.requestAnimationFrame=cb=>{const i=++id;raf.set(i,cb);if(!on)R(()=>{if(!on&&raf.delete(i))cb(now());});return i;};window.cancelAnimationFrame=i=>{raf.delete(i);};
+const add=(cb,ms,a,every)=>{const i=++id;const e={cb,a,every,at:now()+(+ms||0),real:0};tm.set(i,e);const arm=()=>{e.real=ST(()=>{if(on||!tm.has(i))return;if(every===undefined)tm.delete(i);else{e.at=now()+every;arm();}typeof cb==="function"&&cb(...a);},Math.max(0,e.at-now()));};if(!on)arm();return i;};
+window.setTimeout=(cb,ms,...a)=>add(cb,ms,a);window.setInterval=(cb,ms,...a)=>add(cb,ms,a,Math.max(4,+ms||0));window.clearTimeout=window.clearInterval=i=>{const e=tm.get(i);if(e){CT(e.real);tm.delete(i);}};
+const ch=new MessageChannel();let wake=null;ch.port1.onmessage=()=>{const w=wake;wake=null;w&&w();};const turn=()=>new Promise(r=>{wake=r;ch.port2.postMessage(0);});const flush=async()=>{for(let i=0;i<4;i++)await turn();};
+window.__freeze=()=>{t=N();on=true;};
+window.__advance=async ms=>{const end=t+ms;while(t<end-1e-6){const to=Math.min(end,t+1000/60+1e-6);for(;;){let k=null,m=null;for(const[i,e]of tm)if(e.at<=to&&(!m||e.at<m.at)){k=i;m=e;}if(!m)break;t=Math.max(t,m.at);if(m.every===undefined)tm.delete(k);else m.at=t+m.every;typeof m.cb==="function"&&m.cb(...m.a);await flush();}
+t=to>=end-1e-6?end:to;const q=[...raf];raf.clear();for(const[,c]of q)c(t);await flush();}};})();`;
+
 // Cursor drawn in the page; larger than life like a screen-recording tool would draw it
 const INIT = (take) => `
 try{localStorage.setItem("sunui-theme",${JSON.stringify(take.theme || "dark")})}catch(e){}
-(()=>{const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>raf(()=>cb(performance.now()));})();
-window.__syncAnims=()=>{const n=performance.now();for(const a of document.getAnimations()){if(a.__s===undefined){a.__s=n-(Number(a.currentTime)||0);}try{a.pause();a.currentTime=Math.max(0,n-a.__s);}catch(e){}}};
+${plan.clock === "js" ? JS_CLOCK : "(()=>{const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>raf(()=>cb(performance.now()));})();"}
+window.__syncAnims=()=>{const n=performance.now();for(const a of document.getAnimations()){if(a.__s===undefined){a.__s=n-(Number(a.currentTime)||0);}try{const e=a.effect.getComputedTiming().endTime;if(n-a.__s>=e)a.finish();else{a.pause();a.currentTime=Math.max(0,n-a.__s);}}catch(e){}}};
 addEventListener("DOMContentLoaded",()=>{
   const st=document.createElement("style");
   st.textContent="nextjs-portal{display:none!important}.stage-dots{background:none!important}#__cur{position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;width:30px;height:30px;transform:translate(-200px,-200px);filter:drop-shadow(0 3px 4px rgb(0 0 0/.55))}"+${JSON.stringify(take.css || "")};
@@ -175,7 +189,8 @@ async function recordShot(shot) {
     sh = { x: cur.x - base.x, y: cur.y - base.y };
   };
   const actions = [];
-  for (const a of take.actions || []) actions.push({ ...a, b: await box(evaluate, a.sel) });
+  // a.pos ({x,y} CSS px) replaces the measured target for things that are not on the page yet at load; a.js runs instead of a click
+  for (const a of take.actions || []) actions.push({ ...a, b: a.pos ? { x: a.pos.x, y: a.pos.y, w: 0, h: 0 } : await box(evaluate, a.sel) });
 
   // Cursor path: rest point, then glide to each click so it arrives just before the press
   const rest = take.cursorStart || { x: VIEW.width * 0.86, y: VIEW.height * 0.9 };
@@ -193,9 +208,11 @@ async function recordShot(shot) {
   const hideCursor = take.cursor === false;
 
   // take.realtime: run on the wall clock (the reduced-motion take stalls the renderer under a paused clock)
-  if (!take.realtime) await page("Emulation.setVirtualTimePolicy", { policy: "pause" });
+  if (plan.clock === "js") await evaluate("window.__freeze()");
+  else if (!take.realtime) await page("Emulation.setVirtualTimePolicy", { policy: "pause" });
   const advance = async (ms) => {
     if (ms <= 0) return;
+    if (plan.clock === "js") return evaluate(`window.__advance(${ms})`);
     if (take.realtime) return new Promise((r) => setTimeout(r, ms));
     const done = new Promise((r) => {
       const l = (m) => {
@@ -212,7 +229,7 @@ async function recordShot(shot) {
   // A paused page draws no frames by itself after a clock step; a screenshot forces one (animation frames run, then paint)
   // A tiny clip can stall when the page's only change is elsewhere (seen with a focused input), so pump the full view
   // A pump only flushes frames: if the page has nothing new to draw, give up after 0.3 s and let the next clock step draw
-  const pump = () => Promise.race([page("Page.captureScreenshot", { format: "jpeg", quality: 1, clip: { x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: 1 } }), new Promise((r) => setTimeout(r, 300))]);
+  const pump = () => plan.clock === "js" ? undefined : Promise.race([page("Page.captureScreenshot", { format: "jpeg", quality: 1, clip: { x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: 1 } }), new Promise((r) => setTimeout(r, 300))]);
 
   let t = 0;
   const pressed = new Set();
@@ -220,6 +237,13 @@ async function recordShot(shot) {
   // The drawn cursor still travels to the target and dips on press, so the video reads the same.
   const tick = async (dt) => {
     for (const [i, a] of actions.entries()) {
+      if (a.js) {
+        if (!pressed.has(i) && t + dt >= a.t + 0.06) {
+          pressed.add(i);
+          await evaluate(`${a.js};1`);
+        }
+        continue;
+      }
       const [q, nth] = typeof a.sel === "string" ? [a.sel, 0] : [a.sel.sel, a.sel.nth ?? 0];
       const el = `document.querySelectorAll(${JSON.stringify(q)})[${nth}]`;
       if (a.kind === "type") {
@@ -241,7 +265,7 @@ async function recordShot(shot) {
       }
       if (a.hold && !a.released && t + dt >= a.t + 0.06 + a.hold) {
         a.released = true;
-        await evaluate(a.submit ? `${el}.closest("form").requestSubmit()` : `${el}.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,button:0,buttons:0,pointerId:1,isPrimary:true,pointerType:"mouse"}))`);
+        await evaluate(a.submit ? `${el}.closest("form").requestSubmit()` : `${el}?.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,button:0,buttons:0,pointerId:1,isPrimary:true,pointerType:"mouse"}))`);
       }
     }
     await advance(dt * 1000);
@@ -252,7 +276,7 @@ async function recordShot(shot) {
     await follow();
     const c0 = cursorAt(t);
     const c = { x: c0.x + sh.x, y: c0.y + sh.y };
-    const down = actions.some((a) => a.kind !== "type" && t >= a.t && t < a.t + (a.hold ? a.hold + 0.06 : 0.12));
+    const down = actions.some((a) => a.kind !== "type" && !a.quiet && t >= a.t && t < a.t + (a.hold ? a.hold + 0.06 : 0.12));
     await evaluate(`window.__cur&&window.__cur(${hideCursor ? -400 : c.x},${hideCursor ? -400 : c.y},${down});window.__syncAnims();window.__nudge&&window.__nudge();1`);
   };
   const start = shot.from;
@@ -313,10 +337,10 @@ async function typePass() {
   await page("Page.enable");
   await page("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
-  await page("Page.navigate", { url: pathToFileURL(path.join(import.meta.dirname, "type", "promo-type.html")).href });
+  await page("Page.navigate", { url: pathToFileURL(path.join(import.meta.dirname, "type", plan.typeLayer || "promo-type.html")).href });
   await sleep(800);
   const ev = (e) => page("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true });
-  await ev(`document.fonts.ready.then(()=>setup(${JSON.stringify({ W, H, spot: plan.spot || "#7DA3FF", bg: plan.bg, cues })}))`);
+  await ev(`document.fonts.ready.then(()=>setup(${JSON.stringify({ W, H, spot: plan.spot || "#7DA3FF", bg: plan.bg, ink: plan.ink, cues })}))`);
   const n = Math.round(tl.total * FPS);
   for (let f = 0; f < n; f++) {
     await ev(`render(${f / FPS})`);

@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Calm type layer for director.mjs promos of craft-series blocks: upright grotesque, no outlines or speed lines, words rise out
+     of a mask. Every frame is a pure function of time. setup({ W, H, spot, bg, ink, cues }) once, then render(t) per frame.
+     Cues: title (words: lines of text), tag (text), end (name, line, url). Cue times are absolute seconds. -->
+<meta charset="utf-8" />
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { background: transparent; overflow: hidden; }
+  body { position: relative; font-family: -apple-system, "SF Pro Display", "Helvetica Neue", "PingFang TC", sans-serif; -webkit-font-smoothing: antialiased; }
+  .cue { position: absolute; }
+  .mask { display: block; overflow: hidden; padding: 0.08em 0.06em 0.16em; margin: -0.08em -0.06em -0.16em; white-space: nowrap; }
+  .mask > span { display: inline-block; will-change: transform; }
+  .title { left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; letter-spacing: -0.045em; line-height: 1.04; }
+  .tag { font-weight: 650; letter-spacing: -0.03em; line-height: 1.06; }
+  .end { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .end .name { font-weight: 700; letter-spacing: -0.045em; line-height: 1.04; }
+  .end .line { font-weight: 450; letter-spacing: -0.015em; opacity: 0.72; }
+  .end .url { font-weight: 600; letter-spacing: -0.015em; }
+</style>
+<body>
+<script>
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const outQuint = (k) => 1 - Math.pow(1 - k, 5);
+  const els = [];
+  const line = (text, style = "", cls = "") => `<span class="mask ${cls}" style="${style}"><span>${text}</span></span>`;
+
+  window.setup = (C) => {
+    const unit = Math.min(C.W, C.H * 1.25);
+    const tall = C.H > C.W;
+    document.body.style.cssText = `width:${C.W}px;height:${C.H}px;color:${C.ink || "#0a0a0a"}`;
+    for (const cue of C.cues) {
+      const el = document.createElement("div");
+      el.className = `cue ${cue.kind}`;
+      if (cue.ink) el.style.color = cue.ink;
+      if (cue.kind === "title") {
+        el.style.fontSize = `${unit * (cue.size || 0.12)}px`;
+        el.innerHTML = cue.words.map((w) => line(w)).join("");
+      } else if (cue.kind === "tag") {
+        el.style.fontSize = `${unit * (tall ? 0.072 : 0.054)}px`;
+        el.style.left = `${C.W * (tall ? 0.07 : 0.05)}px`;
+        if (tall) el.style.top = `${C.H * 0.1}px`;
+        else el.style.bottom = `${C.H * 0.085}px`;
+        el.innerHTML = cue.text.split("\n").map((w) => line(w)).join("");
+      } else {
+        const u = unit / 1000;
+        el.innerHTML = line(cue.name, `font-size:${112 * u}px`, "name") + line(cue.line, `font-size:${36 * u}px;margin-top:${26 * u}px`, "line") + line(cue.url, `font-size:${32 * u}px;margin-top:${46 * u}px`, "url");
+      }
+      el.style.visibility = "hidden";
+      document.body.appendChild(el);
+      for (const m of el.querySelectorAll(".mask")) {
+        const w = m.firstChild.getBoundingClientRect().width;
+        if (w > C.W * 0.88) m.style.fontSize = `${(parseFloat(getComputedStyle(m).fontSize) * C.W * 0.88) / w}px`;
+      }
+      els.push({ cue, el, spans: [...el.querySelectorAll(".mask > span")] });
+    }
+  };
+
+  window.render = (t) => {
+    for (const { cue, el, spans } of els) {
+      const live = t >= cue.start && t < cue.end;
+      el.style.visibility = live ? "visible" : "hidden";
+      if (!live) continue;
+      const k = t - cue.start;
+      const leave = cue.kind === "end" ? 0 : clamp(1 - (cue.end - t) / 0.14);
+      spans.forEach((s, i) => {
+        const a = outQuint(clamp((k - i * 0.07) / 0.5));
+        s.style.transform = `translateY(${(1 - a) * 115 - leave * leave * 115}%)`;
+      });
+    }
+    return 1;
+  };
+</script>
+</body>
