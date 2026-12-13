@@ -1,5 +1,5 @@
 import { iconGroups, iconKeywords, pixelIconGroups } from "@/lib/icon-groups";
-import { proIconSets, type ProIconSet } from "@/lib/pro-icons";
+import { proIconSets, proSolidSet, type ProIconSet } from "@/lib/pro-icons";
 import { siteUrl } from "@/lib/site";
 import { icons, type IconName, type IconNode } from "@/registry/icons/sunui-icons";
 import { twoToneIcons, type TwoToneIconName } from "@/registry/icons/sunui-twotone-icons";
@@ -15,8 +15,11 @@ import {
 // 參考 iconmcp.com 的 search_icons / get_icon（見 reports/iconmcp 參考分析-2026-11-07.md），
 // 只讀取 registry/icons 的幾何，不另存一份。
 
-/** twotone：與線條同網格、同名稱的雙色版（實心淺色主體 + 細節），2026-11-22 加入，與線條版一一對應 */
-export type IconStyle = "line" | "pixel" | "twotone";
+/**
+ * twotone：與線條同網格、同名稱的雙色版（實心淺色主體 + 細節），2026-11-22 加入，與線條版一一對應。
+ * solid：只有 Pro 有的色面版，名稱與線條版相同，2026-12-13 加入。
+ */
+export type IconStyle = "line" | "pixel" | "twotone" | "solid";
 /** tier pro：SunUI Pro 檔期圖示組。只給名稱與安裝方式，不輸出幾何（幾何只在私有 repo，憑授權安裝） */
 export type IconEntry = {
   name: string;
@@ -61,6 +64,15 @@ export const iconIndex: IconEntry[] = [
       })),
     ),
   ),
+  ...proSolidSet.icons.map((icon) => ({
+    name: icon.name,
+    style: "solid" as const,
+    group: "pro-solid",
+    groupTitle: `${proSolidSet.title} (Pro)`,
+    keywords: icon.keywords.split(/\s+/).filter(Boolean),
+    tier: "pro" as const,
+    set: proSolidSet,
+  })),
 ];
 
 export function findIcon(name: string, style: IconStyle) {
@@ -73,6 +85,16 @@ export function findIcon(name: string, style: IconStyle) {
 export function proIconUsage(entry: IconEntry) {
   const set = entry.set;
   if (!set) return "";
+  if (entry.style === "solid") {
+    const { name } = set.items[0];
+    return [
+      `"${entry.name}" is a SunUI Pro solid icon, included with every Pro license. Its source is not served here.`,
+      `Install the whole set with a license key: \`npx shadcn@latest add @sunui-pro/${name}\` (setup: ${siteUrl()}/docs/pro)`,
+      `Then: \`import { SolidIcon } from "@/components/ui/${name}"\` and \`<SolidIcon name="${entry.name}" size={32} />\`. Best at 24px and up.`,
+      "It plays its story when the parent button is hovered or focused; pass active to play it once each time active turns true, or mono to follow currentColor.",
+      `No license? Pick a free icon instead (search_icons with tier: "free"; most names also exist as line, twotone and pixel), or get Pro at ${siteUrl()}/pricing.`,
+    ].join("\n");
+  }
   const item = set.items.find((i) => i.style === entry.style && !i.animated);
   const animated = set.items.find((i) => i.style === entry.style && i.animated);
   const motion = set.icons.find((i) => i.name === entry.name)?.[
@@ -336,7 +358,8 @@ export function iconSetsSummary() {
     "Pixel groups:",
     ...pixel,
     "",
-    "SunUI Pro seasonal packs:",
+    "SunUI Pro packs:",
+    `- pro-solid (${proSolidSet.icons.length}, style "solid"): everyday product and store objects in solid multi-tone colour, each with a full animated story. Same names as the line set. Needs a Pro license; get_icon returns install steps, not code.`,
     ...pro,
   ].join("\n");
 }

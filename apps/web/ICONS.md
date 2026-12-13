@@ -7,6 +7,7 @@
 > 雙色：`registry/icons/sunui-twotone-icons.tsx`（`<site>/r/icons/sunui-twotone-icons.json`，依賴線條靜態版的 Glyph）
 > 雙色動態：`registry/icons/sunui-animated-twotone-icons.tsx`（`<site>/r/icons/sunui-animated-twotone-icons.json`，依賴線條動態版與雙色靜態版）
 > 展示頁：`/icons`，一張畫布，三套切換：像素（預設）/ 雙色 / 線條；有動態版的自動錯開播放，點選後在右側面板複製靜態或動態版。
+> Pro 色面：`registry/pro/icons/sunui-solid-icons.tsx`（私有 repo，`<site>/r/pro/sunui-solid-icons.json`，無依賴）。見文末「Pro 色面圖示」。
 > Pro 檔期圖示組：`registry/pro/icons/`（私有 repo），索引在 `lib/pro-icons.ts`，憑授權從 `<site>/r/pro/<name>.json` 安裝。見文末「Pro 檔期圖示組」。
 
 ## 為什麼要做
@@ -216,3 +217,15 @@ Block 仍維持「單一檔案、只依賴 framer-motion 與 cn」。新 block �
 | 農曆新年（2027 羊年） | lunar-new-year | 像素、雙色、線條，12 個全部會動：fu（倒福 toggle）、firecracker、gold-ingot、mandarin、koi、dumpling、plum-blossom、couplet、goat、coin-string、tea、knot | `lunar-new-year` 各區塊標題、`festival-banner` 農曆新年的小尺寸裝飾 |
 
 生肖每年換：2028 年只補一隻猴，其他物件沿用。
+
+## Pro 色面圖示
+
+2026-12-13 使用者要求「做新的 icon，且更好看、動畫更完整」，看過色面、描邊、黑白三種外觀後選色面，並決定放 Pro。現有免費圖示都維持免費。
+
+1. **第四種風格，不是檔期組**：`/icons` 的風格切換多一格「色面 Pro」，底下只有這組。索引是 `lib/pro-icons.ts` 的 `proSolidSet`，不在 `proIconSets` 裡。
+2. **名稱刻意和免費線條版相同**，換風格就是換元件（`Icon` 換成 `SolidIcon`）。這是「Pro 不重畫免費物件」那條的唯一例外，只限這個風格。免費線條版沒有的名稱（目前只有 `camera`）要寫進 `tests/pro-icons.test.ts`。
+3. **畫法**：48 格網格，內容約在 4 到 44。光源在左上，每個物件用主色四階（亮面、本色、暗面、深色細節）加輔色四階，平面色塊，不用漸層、陰影、描邊。深淺色模式都不換色。
+4. **動作**：一段 1.6 到 2.1 秒的小故事，依序是預備、動作、反應、收尾。一定播完並回到靜止的樣子，滑鼠提早離開也不中斷。長度是刻意的例外，不受免費動態圖示 400ms 的限制。
+5. **實作**：只用瀏覽器內建的 Web Animations API，沒有依賴，減少動態時不播。縮到看不見時用 `scaleY(.04)` 加透明，不用 `scaleY(0)`（會畫出一條細線）。
+6. **尺寸**：建議 24px 以上。20px 認得出來，但五官、刻度會糊。
+7. **新增一個**：在 `sunui-solid-icons.tsx` 加定義與 `solidIcons` 的鍵，`proSolidSet.icons` 加同順序的一筆，跑 `npm test`，再把動畫停在 12 個以上的時間點逐格看（瀏覽器主控台用 `document.getAnimations()` 暫停並設 `currentTime`）。

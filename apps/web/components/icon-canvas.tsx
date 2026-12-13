@@ -23,9 +23,9 @@ import { iconGroups, iconKeywords, pixelIconGroups } from "@/lib/icon-groups";
 import { lineIconTone } from "@/lib/line-icon-colors";
 import type { Messages } from "@/lib/messages";
 import { DURATION, EASE_SITE } from "@/lib/motion";
-import { proIconSets, type ProIconEntry, type ProIconRenderer, type ProIconSet } from "@/lib/pro-icons";
+import { proIconSets, proSolidSet, type ProIconEntry, type ProIconRenderer, type ProIconSet, type ProSolidRenderer } from "@/lib/pro-icons";
 import { cn } from "@/lib/utils";
-import { loadProIconRenderers } from "@/registry/__generated__/previews";
+import { loadProIconRenderers, loadProSolidRenderer } from "@/registry/__generated__/previews";
 import {
   AnimatedPixelIcon,
   animatedPixelIconNames,
@@ -53,16 +53,18 @@ import { TwoToneIcon, twoToneIconNames, twoToneIcons, type TwoToneIconName } fro
 // 圖示鋪滿整個畫面、可以一直拖下去（清單首尾相接重複鋪）；點一個圖示，旁邊浮出細節卡片，卡片跟著那一格走。
 // 舊的「左格子 + 右側已選面板」在 components/icon-gallery.tsx，沒有刪。
 
-type Style = "pixel" | "twotone" | "line";
+// solid（色面，2026-12-13）只有 Pro 有：這個風格底下沒有免費圖示，也沒有檔期組
+type Style = "pixel" | "twotone" | "line" | "solid";
 
 const sizes = [16, 20, 24, 32] as const;
+const solidSizes = [24, 32, 48, 64] as const;
 const strokes = [1.25, 1.5, 1.75] as const;
 // 像素圖示只在 16 的整數倍下銳利，所以縮放是分段換尺寸，不用 CSS scale
 const pixelSizes = [16, 32, 48] as const;
 const ZOOMS = [
-  { cell: 64, pixel: 32, twotone: 24, line: 20 },
-  { cell: 96, pixel: 48, twotone: 32, line: 28 },
-  { cell: 128, pixel: 64, twotone: 44, line: 40 },
+  { cell: 64, pixel: 32, twotone: 24, line: 20, solid: 36 },
+  { cell: 96, pixel: 48, twotone: 32, line: 28, solid: 48 },
+  { cell: 128, pixel: 64, twotone: 44, line: 40, solid: 72 },
 ] as const;
 // 少於這個數量（例如搜尋結果）就不重複鋪，只排一塊置中
 const TILE_MIN = 24;
@@ -73,9 +75,9 @@ const animatedSet = new Set<string>(animatedIconNames);
 const twoToneSet = new Set<string>(twoToneIconNames);
 const animatedTwoToneSet = new Set<string>(animatedTwoToneIconNames);
 const animatedPixelSet = new Set<string>(animatedPixelIconNames);
-const sources: Record<Style, Record<string, unknown>> = { pixel: pixelIcons, twotone: twoToneIcons, line: icons };
+const sources: Record<Style, Record<string, unknown>> = { pixel: pixelIcons, twotone: twoToneIcons, line: icons, solid: {} };
 const extraKeywords: Record<string, string> = { theme: "dark light mode toggle sun moon 深色 主題" };
-const counts: Record<Style, number> = {
+const counts: Record<Exclude<Style, "solid">, number> = {
   line: iconGroups.reduce((sum, group) => sum + group.icons.length, 0),
   twotone: twoToneIconNames.length,
   pixel: pixelIconNames.length,
@@ -85,14 +87,20 @@ const counts: Record<Style, number> = {
 // 名稱寫成 pro/<圖示組>/<圖示>，跟免費圖示不會撞名；圖示由私有 repo 的渲染器畫，公開 clone 沒有時畫鎖頭。
 // Pro 圖示沒有複製 SVG 與下載，只給授權安裝指令（規則見 AGENTS.md「Pro code」）。
 type ProRef = { set: ProIconSet; entry: ProIconEntry };
-type Renderers = Record<string, ProIconRenderer> | null;
-type ProInstalls = Record<string, Record<Style | `${Style}-animated`, ReactNode>>;
+type Renderers = { sets: Record<string, ProIconRenderer> | null; solid: ProSolidRenderer | null };
+type ProInstalls = Record<string, Partial<Record<Style | `${Style}-animated`, ReactNode>>>;
 const proById = new Map<string, ProRef>(
-  proIconSets.flatMap((set) => set.icons.map((entry) => [`pro/${set.id}/${entry.name}`, { set, entry }] as const)),
+  [...proIconSets, proSolidSet].flatMap((set) => set.icons.map((entry) => [`pro/${set.id}/${entry.name}`, { set, entry }] as const)),
 );
-const proTotal = proById.size;
+const proTotal = proIconSets.reduce((sum, set) => sum + set.icons.length, 0);
+const totals: Record<Style, number> = {
+  pixel: counts.pixel + proTotal,
+  twotone: counts.twotone + proTotal,
+  line: counts.line + proTotal,
+  solid: proSolidSet.icons.length,
+};
 const proMotion = (ref: ProRef, style: Style) =>
-  style === "pixel" ? ref.entry.pixelMotion : style === "twotone" ? ref.entry.twotoneMotion : ref.entry.motion;
+  style === "solid" ? ref.entry.solidMotion : style === "pixel" ? ref.entry.pixelMotion : style === "twotone" ? ref.entry.twotoneMotion : ref.entry.motion;
 const shortName = (id: string) => proById.get(id)?.entry.name ?? id;
 
 function drawPro(
@@ -102,8 +110,12 @@ function drawPro(
   o: { size: number; color: boolean; animated: boolean; active?: boolean },
 ): ReactNode {
   const ref = proById.get(id);
-  const r = ref && renderers?.[ref.set.id];
-  if (!ref || !r) return <Icon name="lock" size={Math.min(o.size, 24)} className="text-subtle" />;
+  const lock = <Icon name="lock" size={Math.min(o.size, 24)} className="text-subtle" />;
+  if (!ref) return lock;
+  // animated 關掉時給 active={false}：滑過也不播
+  if (style === "solid") return renderers.solid?.(ref.entry.name, { size: o.size, colored: o.color, active: o.animated ? o.active : false }) ?? lock;
+  const r = renderers.sets?.[ref.set.id];
+  if (!r) return lock;
   const name = ref.entry.name;
   if (style === "pixel") return r.pixel(name, { size: o.size, tone: o.color ? "pigment" : "ink", animated: o.animated, active: o.active });
   if (style === "twotone") return r.twotone(name, { size: o.size, animated: o.animated, active: o.active, colored: o.color });
@@ -177,6 +189,7 @@ export function IconCanvas({
   // 卡片裡的選項
   const [strokeSize, setStrokeSize] = useState<number>(24);
   const [pixelSize, setPixelSize] = useState<number>(32);
+  const [solidSize, setSolidSize] = useState<number>(32);
   const [stroke, setStroke] = useState<number>(1.5);
   const [animatedOn, setAnimatedOn] = useState(true);
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
@@ -185,6 +198,7 @@ export function IconCanvas({
 
   const isPixel = style === "pixel";
   const isTwoTone = style === "twotone";
+  const isSolid = style === "solid";
   const motionSet = isPixel ? animatedPixelSet : isTwoTone ? animatedTwoToneSet : animatedSet;
   const hasMotion = useCallback(
     (id: string) => {
@@ -194,17 +208,33 @@ export function IconCanvas({
     [style, motionSet],
   );
 
-  const [renderers, setRenderers] = useState<Renderers>(null);
+  const [renderers, setRenderers] = useState<Renderers>({ sets: null, solid: null });
   useEffect(() => {
     let alive = true;
-    loadProIconRenderers?.().then((r) => alive && setRenderers(r));
+    loadProIconRenderers?.().then((sets) => alive && setRenderers((prev) => ({ ...prev, sets })));
     return () => {
       alive = false;
     };
   }, []);
+  // 色面版的幾何比較大，切過去才載入
+  useEffect(() => {
+    if (!isSolid) return;
+    let alive = true;
+    loadProSolidRenderer?.().then((solid) => alive && setRenderers((prev) => ({ ...prev, solid })));
+    return () => {
+      alive = false;
+    };
+  }, [isSolid]);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const proMatch = (set: ProIconSet, e: ProIconEntry) =>
+      !q || `${e.name} ${e.keywords} pro ${set.title} ${pt.sets[set.id]?.title ?? ""}`.toLowerCase().includes(q);
+    if (isSolid) {
+      const copy = pt.sets[proSolidSet.id];
+      const ids = proSolidSet.icons.filter((e) => proMatch(proSolidSet, e)).map((e) => `pro/${proSolidSet.id}/${e.name}`);
+      return ids.length ? [{ id: `pro-${proSolidSet.id}`, title: `${copy?.title ?? proSolidSet.title} · ${pt.badge}`, note: copy?.note ?? "", icons: ids }] : [];
+    }
     const source = isPixel ? pixelIconGroups : iconGroups;
     return source
       .map((group) => ({
@@ -226,12 +256,12 @@ export function IconCanvas({
           title: `${pt.sets[set.id]?.title ?? set.title} · ${pt.badge}`,
           note: pt.sets[set.id]?.note ?? "",
           icons: set.icons
-            .filter((e) => !q || `${e.name} ${e.keywords} pro ${set.title} ${pt.sets[set.id]?.title ?? ""}`.toLowerCase().includes(q))
+            .filter((e) => proMatch(set, e))
             .map((e) => `pro/${set.id}/${e.name}`),
         })),
       )
       .filter((group) => group.icons.length > 0);
-  }, [query, isPixel, isTwoTone, t, pt]);
+  }, [query, isPixel, isTwoTone, isSolid, t, pt]);
 
   const shown = category === "all" ? groups : groups.filter((group) => group.id === category);
   const visible = useMemo(() => [...new Set(shown.flatMap((group) => group.icons))], [shown]);
@@ -441,8 +471,8 @@ export function IconCanvas({
     const params = new URLSearchParams(window.location.search);
     const s = params.get("style");
     const name = params.get("icon");
-    const st: Style = s === "line" || s === "twotone" ? s : "pixel";
-    if (s === "line" || s === "twotone") setStyle(s);
+    const st: Style = s === "line" || s === "twotone" || s === "solid" ? s : "pixel";
+    setStyle(st);
     if (name && (name in sources[st] || proById.has(name))) pending.current = name;
     setLinked(true);
   }, []);
@@ -708,8 +738,8 @@ export function IconCanvas({
           : motionKindOf(name as AnimatedIconName);
   const kind = selected ? kindOf(selected) : null;
   const isAnimated = kind !== null;
-  const iconSize = isPixel ? pixelSize : strokeSize;
-  const sizeOptions = isPixel ? pixelSizes : sizes;
+  const iconSize = isPixel ? pixelSize : isSolid ? solidSize : strokeSize;
+  const sizeOptions: readonly number[] = isPixel ? pixelSizes : isSolid ? solidSizes : sizes;
   const activeProp = kind && kind !== "hover" ? ` active={${kind === "loop" ? "loading" : "on"}}` : "";
   const tintProp = !pigment || !selected ? "" : isTwoTone ? ` style={${JSON.stringify(lineIconTone(selected))}}` : ` color="${lineIconTone(selected).color}"`;
   const lineProps = `${strokeSize !== 24 ? ` size={${strokeSize}}` : ""}${!isTwoTone && stroke !== 1.5 ? ` strokeWidth={${stroke}}` : ""}${tintProp}`;
@@ -719,7 +749,9 @@ export function IconCanvas({
     : isTwoTone
       ? isAnimated ? "AnimatedTwoToneIcon" : "TwoToneIcon"
       : isAnimated ? "AnimatedIcon" : "Icon";
-  const jsx = selPro
+  const jsx = isSolid && selPro
+    ? `<SolidIcon name="${selPro.entry.name}"${solidSize !== 24 ? ` size={${solidSize}}` : ""}${pigment ? "" : " mono"}${animatedOn ? "" : " active={false}"} />`
+    : selPro
     ? `<${isAnimated ? "Animated" : ""}${selPro.set.component}${isPixel ? "Pixel" : isTwoTone ? "TwoTone" : ""}Icon name="${selPro.entry.name}"${activeProp}${isPixel ? ` size={${pixelSize}}${pigment ? ` tone="pigment"` : ""}` : ""} />`
     : `<${component} name="${selected}"${activeProp}${isPixel ? pixelProps : lineProps} />`;
   const tone = pigment ? "pigment" : "ink";
@@ -796,6 +828,8 @@ export function IconCanvas({
     line: <Icon name="coupon" size={16} />,
     twotone: <TwoToneIcon name="heart" size={16} />,
     pixel: <PixelIcon name="heart" size={16} />,
+    // 幾何在私有 repo，切過去才載入，所以工具列用免費的雙色星星代表
+    solid: <TwoToneIcon name="star" size={16} style={{ "--sunui-icon-body": "currentColor", "--sunui-icon-body-opacity": 1 } as CSSProperties} />,
   };
 
   // ---- 這一幀要畫的格子 ----
@@ -888,13 +922,13 @@ export function IconCanvas({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={format(t.searchPlaceholder, { n: counts[style] + proTotal })}
+              placeholder={format(t.searchPlaceholder, { n: totals[style] })}
               className="h-9 w-full rounded-md bg-card pr-3 pl-9 text-sm shadow-e1 outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
           <Segment
             label={t.styleLabel}
-            options={["pixel", "twotone", "line"] as const}
+            options={["pixel", "twotone", "line", "solid"] as const}
             value={style}
             onChange={(next) => {
               setStyle(next);
@@ -903,8 +937,9 @@ export function IconCanvas({
             render={(s) => (
               <>
                 {styleIcon[s]}
-                <span className="hidden sm:inline">{s === "line" ? t.line : s === "twotone" ? t.twoTone : t.pixel}</span>
-                <span className="font-mono text-[11px] tabular-nums text-subtle">{counts[s] + proTotal}</span>
+                <span className="hidden sm:inline">{s === "line" ? t.line : s === "twotone" ? t.twoTone : s === "solid" ? t.solid : t.pixel}</span>
+                <span className="font-mono text-[11px] tabular-nums text-subtle">{totals[s]}</span>
+                {s === "solid" && <span className="rounded-[3px] bg-fg/10 px-1 text-[10px] leading-4 font-semibold">{pt.badge}</span>}
               </>
             )}
           />
@@ -1052,20 +1087,23 @@ export function IconCanvas({
               <motion.div variants={sectionVariants} custom={0} initial="from" animate="shown">
               <div ref={previewRef} className="relative grid aspect-square place-items-center rounded-xl bg-stage/60">
                 <div className="relative">
-                  {keylines && <Keylines pixel={isPixel} size={160} />}
+                  {keylines && !isSolid && <Keylines pixel={isPixel} size={160} />}
                   {renderIcon(selected, 160)}
                 </div>
-                <button
-                  type="button"
-                  aria-pressed={keylines}
-                  onClick={() => setKeylines((on) => !on)}
-                  className={cn(
-                    "absolute right-2 bottom-2 h-6 rounded-[5px] px-2 font-mono text-[10px] transition-colors",
-                    keylines ? "bg-card text-fg shadow-e1" : "text-subtle hover:text-fg",
-                  )}
-                >
-                  {t.keylines}
-                </button>
+                {/* 這組 keyline 是 24 格線條與 16 格像素的，色面版不適用 */}
+                {!isSolid && (
+                  <button
+                    type="button"
+                    aria-pressed={keylines}
+                    onClick={() => setKeylines((on) => !on)}
+                    className={cn(
+                      "absolute right-2 bottom-2 h-6 rounded-[5px] px-2 font-mono text-[10px] transition-colors",
+                      keylines ? "bg-card text-fg shadow-e1" : "text-subtle hover:text-fg",
+                    )}
+                  >
+                    {t.keylines}
+                  </button>
+                )}
               </div>
 
               {isAnimated ? (
@@ -1101,7 +1139,7 @@ export function IconCanvas({
                   prefix={t.size}
                   options={sizeOptions.map(String) as readonly string[]}
                   value={String(iconSize)}
-                  onChange={(v) => (isPixel ? setPixelSize : setStrokeSize)(Number(v))}
+                  onChange={(v) => (isPixel ? setPixelSize : isSolid ? setSolidSize : setStrokeSize)(Number(v))}
                   render={(v) => <span className="font-mono text-[11px] tabular-nums">{v}</span>}
                   compact
                 />
@@ -1135,9 +1173,9 @@ export function IconCanvas({
               <pre className="mt-3 overflow-x-auto rounded-md bg-stage/60 px-3 py-2 font-mono text-[12px]">{jsx}</pre>
               {selPro ? (
                 <div className="mt-3">
-                  {!renderers && <p className="mb-2 text-xs text-pretty text-subtle">{pt.locked}</p>}
+                  {!(isSolid ? renderers.solid : renderers.sets) && <p className="mb-2 text-xs text-pretty text-subtle">{pt.locked}</p>}
                   <p className="text-xs font-medium text-subtle">{pt.install}</p>
-                  <div className="mt-1.5">{proInstalls[selPro.set.id]?.[isAnimated ? (`${style}-animated` as const) : style]}</div>
+                  <div className="mt-1.5">{proInstalls[selPro.set.id]?.[isAnimated && !isSolid ? (`${style}-animated` as const) : style]}</div>
                   <p className="mt-2 text-xs text-pretty text-subtle">{pt.included}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link href="/pricing" className="btn-primary flex h-9 items-center rounded-md px-3 text-xs font-medium">

@@ -194,15 +194,15 @@ const handler = createMcpHandler(
       {
         title: "Search SunUI icons",
         description:
-          "Find a SunUI icon by meaning, described in plain words the way you would to a designer: 'claimed coupon', 'free shipping', 'loyalty stamp card', 'dark mode'. English, Chinese or Japanese. Tolerates plurals and one typo, and ranks the base icon above its variants (stamp above stamp-check). Pass a returned name to get_icon. weak: true means nothing matched well: try other words, or call with no query to browse a group. Results marked [Pro] come from SunUI Pro seasonal packs (Lunar New Year and later seasons): they install with a license key, so pass tier: 'free' when the user has none. Use these icons instead of drawing new SVG so blocks keep one look.",
+          "Find a SunUI icon by meaning, described in plain words the way you would to a designer: 'claimed coupon', 'free shipping', 'loyalty stamp card', 'dark mode'. English, Chinese or Japanese. Tolerates plurals and one typo, and ranks the base icon above its variants (stamp above stamp-check). Pass a returned name to get_icon. weak: true means nothing matched well: try other words, or call with no query to browse a group. Results marked [Pro] come from SunUI Pro packs (seasonal sets, store and SaaS sets, and the animated solid style): they install with a license key, so pass tier: 'free' when the user has none. Use these icons instead of drawing new SVG so blocks keep one look.",
         inputSchema: z.object({
           query: z.string().max(200).optional().describe("What the icon should mean, e.g. 'redeem voucher'. Omit to list a group."),
           style: z
-            .enum(["line", "twotone", "pixel"])
+            .enum(["line", "twotone", "pixel", "solid"])
             .optional()
-            .describe("line: 24px stroke icons (default look, what blocks use). twotone: same grid and names, solid light body plus details, for app UI and pages. pixel: 16px sprites for retro or game-style screens. One style per screen."),
-          group: z.string().optional().describe("Group id from the list returned with no query, e.g. 'paper', 'commerce', 'pixel-gear', 'pro-lunar-new-year'."),
-          tier: z.enum(["free", "pro", "any"]).default("any").describe("free: only icons anyone can paste. pro: SunUI Pro seasonal packs (need a license). any: both, free ranked first."),
+            .describe("line: 24px stroke icons (default look, what blocks use). twotone: same grid and names, solid light body plus details, for app UI and pages. pixel: 16px sprites for retro or game-style screens. solid: Pro only, multi-tone colour objects with a full animated story, for feature cards, empty states and success moments at 24px and up. One style per screen."),
+          group: z.string().optional().describe("Group id from the list returned with no query, e.g. 'paper', 'commerce', 'pixel-gear', 'pro-lunar-new-year', 'pro-solid'."),
+          tier: z.enum(["free", "pro", "any"]).default("any").describe("free: only icons anyone can paste. pro: SunUI Pro packs (need a license). any: both, free ranked first."),
           limit: z.number().int().min(1).max(50).default(10),
         }),
         annotations: readOnly,
@@ -240,7 +240,7 @@ const handler = createMcpHandler(
           "One SunUI icon as ready-to-paste code: a standalone SVG string or a typed React (TSX) component, plus how to install the whole icon set when you need several. Use an exact name from search_icons. Colors follow currentColor; the one accent part follows --sunui-icon-accent unless you pass accent. SunUI Pro icons ([Pro] in search_icons) return install steps instead of code.",
         inputSchema: z.object({
           name: z.string().min(1).max(60).describe("Exact icon name, kebab-case, e.g. 'stamp-check'."),
-          style: z.enum(["line", "twotone", "pixel"]).default("line"),
+          style: z.enum(["line", "twotone", "pixel", "solid"]).default("line").describe("solid is Pro only and returns install steps."),
           format: z.enum(["svg", "tsx"]).default("svg").describe("svg: an <svg> string. tsx: an exported React component."),
           size: z.number().int().min(12).max(512).optional().describe("px. Default 24 for line and twotone, 16 for pixel (use multiples of 16 for pixel)."),
           stroke: z.number().min(1).max(2.5).default(1.5).describe("Line only. 1.5 is the house stroke; 1.25 above 32px."),
@@ -254,7 +254,7 @@ const handler = createMcpHandler(
       async ({ name, style, format, size, stroke, color, accent, tone, body }) => {
         const entry = findIcon(name, style);
         if (!entry) {
-          const other = (["line", "twotone", "pixel"] as const).filter((s) => s !== style).map((s) => findIcon(name, s)).find(Boolean);
+          const other = (["line", "twotone", "pixel", "solid"] as const).filter((s) => s !== style).map((s) => findIcon(name, s)).find(Boolean);
           const close = suggestIcons(name, style);
           return {
             ...text(

@@ -4,7 +4,8 @@
 // 規劃與分層理由：reports/Pro 圖示包規劃-2026-11-08.md。新增或改名圖示時，scripts/check-icons.mjs 會比對這裡與 Pro 原始碼。
 
 export type ProIconKind = "hover" | "toggle" | "loop";
-export type ProIconStyle = "pixel" | "twotone" | "line";
+/** solid（色面）只有 proSolidSet 有，檔期組與實用組是另外三種 */
+export type ProIconStyle = "pixel" | "twotone" | "line" | "solid";
 
 export type ProIconEntry = {
   name: string;
@@ -15,6 +16,8 @@ export type ProIconEntry = {
   pixelMotion?: ProIconKind;
   /** 雙色動態版的動作類型 */
   twotoneMotion?: ProIconKind;
+  /** 色面版的動作類型 */
+  solidMotion?: ProIconKind;
 };
 
 export type ProIconItem = {
@@ -613,6 +616,59 @@ export const proIconSets: ProIconSet[] = [
 ];
 
 /**
+ * 色面圖示（2026-12-13，使用者決定放 Pro）：第四種風格，常用介面與商店物件，48 格網格、多色階平面、每個都有一段完整動作。
+ * 名稱刻意和免費的線條、雙色、像素版相同，換風格就是換元件；所以不放進 proIconSets（那裡不准和免費圖示同名，而且要三種風格）。
+ * 規則見 ICONS.md「Pro 色面圖示」。
+ */
+export const proSolidSet: ProIconSet = {
+  id: "solid",
+  title: "Solid",
+  component: "Solid",
+  scenes: [],
+  addedAt: "2026-12-13",
+  icons: [
+    { name: "mail", keywords: "email message inbox newsletter 信件 電子郵件 メール", solidMotion: "hover" },
+    { name: "bell", keywords: "notification alert reminder 通知 提醒 お知らせ", solidMotion: "hover" },
+    { name: "cart", keywords: "basket checkout shopping 購物車 购物车 カート", solidMotion: "hover" },
+    { name: "gift", keywords: "present reward surprise 禮物 礼物 ギフト", solidMotion: "hover" },
+    { name: "trash", keywords: "delete remove bin 刪除 垃圾桶 ゴミ箱", solidMotion: "hover" },
+    { name: "camera", keywords: "photo picture snapshot upload 相機 拍照 相机 カメラ", solidMotion: "hover" },
+    { name: "lock", keywords: "secure private password locked 鎖 上鎖 ロック", solidMotion: "hover" },
+    { name: "download", keywords: "save export get 下載 下载 ダウンロード", solidMotion: "hover" },
+    { name: "heart", keywords: "like love favorite wishlist 喜歡 收藏 お気に入り", solidMotion: "hover" },
+    { name: "truck", keywords: "shipping delivery freight 運送 貨車 配送", solidMotion: "hover" },
+    { name: "calendar", keywords: "date schedule event 日曆 日期 カレンダー", solidMotion: "hover" },
+    { name: "search", keywords: "find magnifier lookup 搜尋 搜索 検索", solidMotion: "hover" },
+    { name: "home", keywords: "house start 首頁 首页 ホーム", solidMotion: "hover" },
+    { name: "user", keywords: "account profile person 使用者 用户 ユーザー", solidMotion: "hover" },
+    { name: "star", keywords: "favorite rating review 評分 星星 評価", solidMotion: "hover" },
+    { name: "eye", keywords: "show view visible preview 顯示 檢視 表示", solidMotion: "hover" },
+    { name: "shield", keywords: "security protection privacy safe 防護 安全 セキュリティ", solidMotion: "hover" },
+    { name: "package", keywords: "box parcel order 包裹 訂單 荷物", solidMotion: "hover" },
+    { name: "map-pin", keywords: "location place address store 地點 地址 場所", solidMotion: "hover" },
+    { name: "clock", keywords: "time hour schedule alarm 時間 時鐘 時計", solidMotion: "hover" },
+    { name: "card", keywords: "credit payment checkout 信用卡 付款 カード", solidMotion: "hover" },
+    { name: "dialogue", keywords: "speech chat bubble message support 對話 聊天 チャット", solidMotion: "hover" },
+    { name: "trophy", keywords: "award winner prize achievement 獎盃 奖杯 トロフィー", solidMotion: "hover" },
+    { name: "coupon", keywords: "voucher discount promo 優惠券 折價 クーポン", solidMotion: "hover" },
+  ],
+  items: [
+    {
+      name: "sunui-solid-icons",
+      title: "Solid Icons",
+      description:
+        "Everyday product and store icons as solid, multi-tone objects on a 48 unit grid, each with a full animated story of about two seconds: the envelope opens and a letter is written, the gift lid flies off with confetti, the truck drives out and back in, the padlock resists and then opens. Plays on hover or focus, or once each time active turns true. Object colours, eight palettes or mono. No animation library; respects reduced motion.",
+      style: "solid",
+      animated: true,
+      source: "registry/pro/icons/sunui-solid-icons.tsx",
+      target: "components/ui/sunui-solid-icons.tsx",
+      dependencies: [],
+      registryDependencies: [],
+    },
+  ],
+};
+
+/**
  * 場景精靈包（2026-11-25）：給像素 Pro 場景共用的 32 × 32 多影格精靈，不是 16/24px 圖示，所以只有像素一種風格、
  * 不進 /icons 的檔期切換。規則見 ICONS.md「Pro 檔期圖示組」第 10 條。
  */
@@ -631,7 +687,7 @@ export const proSpriteItems: ProIconItem[] = [
   },
 ];
 
-export const proIconItems = [...proIconSets.flatMap((set) => set.items), ...proSpriteItems];
+export const proIconItems = [...proIconSets.flatMap((set) => set.items), ...proSolidSet.items, ...proSpriteItems];
 
 export function getProIconItem(name: string) {
   return proIconItems.find((item) => item.name === name);
@@ -652,3 +708,6 @@ export type ProIconRenderer = {
   twotone: (name: string, opts: { size: number; animated: boolean; active?: boolean; colored?: boolean }) => import("react").ReactNode;
   pixel: (name: string, opts: { size: number; tone: "ink" | "pigment"; animated: boolean; active?: boolean }) => import("react").ReactNode;
 };
+
+/** 色面圖示的渲染器，和上面同一個載入方式 */
+export type ProSolidRenderer = (name: string, opts: { size: number; active?: boolean; colored?: boolean }) => import("react").ReactNode;

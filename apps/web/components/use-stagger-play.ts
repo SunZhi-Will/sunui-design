@@ -11,10 +11,12 @@ import { twoToneMotionKindOf, type AnimatedTwoToneIconName } from "@/registry/ic
 // 圖示庫本身不變（hover 類仍是滑過才播），這裡只從外部定時切換 active。
 // 規劃：reports/150 動態圖示同屏深度分析-2026-11-22.md 第 5 節。
 
-export type PlayStyle = "line" | "pixel" | "twotone";
+export type PlayStyle = "line" | "pixel" | "twotone" | "solid";
 
 // 每格播放多久（毫秒）：hover 播完一次，toggle 留時間看到兩種狀態，loop 轉幾圈
 function playMs(style: PlayStyle, name: string): number {
+  // 色面圖示一段約 2 秒，而且開始後會自己播完
+  if (style === "solid") return 2200;
   // Pro 檔期圖示（名稱是 pro/<set>/<name>）不在免費的動作表裡，給一個中間值
   if (name.startsWith("pro/")) return 1400;
   if (style !== "pixel") {
@@ -27,7 +29,9 @@ function playMs(style: PlayStyle, name: string): number {
   return Math.max(600, (recipe.frames.length / recipe.fps) * 1000 + 150);
 }
 
-const restMs = () => 1600 + Math.random() * 2400;
+// 色面圖示一個就有十來個部位在動，全部一起播會掉格（實測 154 格時 17fps），所以拉長休息，同時只有幾個名稱在播
+const restMs = (style: PlayStyle) => (style === "solid" ? 7000 + Math.random() * 3000 : 1600 + Math.random() * 2400);
+const gapMs = (style: PlayStyle) => (style === "solid" ? 400 : 45);
 
 /**
  * 回傳每個名稱目前是否 active。一個共用計時器排全部格子：先依序掃過一次，
@@ -66,7 +70,7 @@ export function useStaggerPlay(
     }
     const list = key ? key.split(",") : [];
     const start = performance.now();
-    const next = list.map((_, i) => start + i * 45);
+    const next = list.map((_, i) => start + i * gapMs(style));
     const until = list.map(() => 0);
     let state: Record<string, boolean> = {};
     const id = setInterval(() => {
@@ -77,7 +81,7 @@ export function useStaggerPlay(
         if (on && now >= until[i]) {
           draft ??= { ...state };
           draft[name] = false;
-          next[i] = now + restMs();
+          next[i] = now + restMs(style);
         } else if (!on && now >= next[i]) {
           draft ??= { ...state };
           draft[name] = true;

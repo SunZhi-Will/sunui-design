@@ -813,7 +813,7 @@ const en = {
       "SunUI icons in three sets on one 24px standard: pixel sprites with object colours, two-tone icons with a solid light body, and a plain stroke set. Static and animated, installed with the shadcn CLI.",
     eyebrow: "SunUI Icons",
     title: "Icons drawn to one standard.",
-    lead: "Pixel, two-tone and line, drawn to one standard. Every icon moves, and one command installs a set.",
+    lead: "Pixel, two-tone and line, drawn to one standard. Every icon moves, and one command installs a set. Pro adds a fourth set, Solid, where every icon plays a short story.",
     staticInstall: "Line",
     pixelInstall: "Pixel",
     twoToneInstall: "Two-tone",
@@ -847,6 +847,7 @@ const en = {
     pixel: "Pixel",
     line: "Line",
     twoTone: "Two-tone",
+    solid: "Solid",
     motionLabel: "Motion",
     searchLabel: "Search icons",
     searchPlaceholder: "Search {n} icons, e.g. coupon, 印章",
@@ -917,6 +918,10 @@ const en = {
     getPro: "Get Pro",
     setLabel: "Season",
     sets: {
+      solid: {
+        title: "Solid",
+        note: "Everyday product and store objects in solid colour. Each one plays a full story of about two seconds: the envelope opens, the truck leaves and comes back, the gift throws confetti.",
+      },
       "lunar-new-year": {
         title: "Lunar New Year",
         note: "Fu diamond, firecrackers, gold ingot, koi, couplets, zodiac goat and more. Red envelope, lantern and firework are free.",
@@ -1708,7 +1713,7 @@ const zhTW: Messages = {
     metaDescription: "SunUI 圖示三套，同一套 24px 標準：有物件本色的像素、實心淺色主體的雙色，以及樸素的線條。靜態與動態，用 shadcn CLI 安裝。",
     eyebrow: "SunUI 圖示",
     title: "用同一套標準畫出來的圖示。",
-    lead: "像素、雙色、線條三套，同一套標準。全部會動，一行指令裝好一套。",
+    lead: "像素、雙色、線條三套，同一套標準。全部會動，一行指令裝好一套。Pro 另有第四套「色面」，每個圖示都演一小段故事。",
     staticInstall: "線條",
     pixelInstall: "像素",
     twoToneInstall: "雙色",
@@ -1739,6 +1744,7 @@ const zhTW: Messages = {
     pixel: "像素",
     line: "線條",
     twoTone: "雙色",
+    solid: "色面",
     motionLabel: "動態",
     searchLabel: "搜尋圖示",
     searchPlaceholder: "搜尋 {n} 個圖示，例如 coupon、印章",
@@ -1809,6 +1815,10 @@ const zhTW: Messages = {
     getPro: "取得 Pro",
     setLabel: "檔期",
     sets: {
+      solid: {
+        title: "色面",
+        note: "常用的產品與商店物件，實心多色階。每個都有一段約兩秒的完整動作：信封打開、貨車開走再回來、禮物灑出彩屑。",
+      },
       "lunar-new-year": {
         title: "農曆新年",
         note: "福字斗方、鞭炮、元寶、錦鯉、春聯、生肖羊等。紅包、燈籠、煙火在免費圖示裡。",
@@ -2590,7 +2600,7 @@ const zhCN: Messages = {
     metaDescription: "SunUI 图标三套，同一套 24px 标准：带物件本色的像素、实心浅色主体的双色，以及朴素的线性图标。静态与动效，用 shadcn CLI 安装。",
     eyebrow: "SunUI 图标",
     title: "用同一套标准画出来的图标。",
-    lead: "像素、双色、线性三套，同一套标准。全部会动，一行命令装好一套。",
+    lead: "像素、双色、线性三套，同一套标准。全部会动，一行命令装好一套。Pro 另有第四套「色面」，每个图标都演一小段故事。",
     staticInstall: "线性",
     pixelInstall: "像素",
     twoToneInstall: "双色",
@@ -2621,6 +2631,7 @@ const zhCN: Messages = {
     pixel: "像素",
     line: "线条",
     twoTone: "双色",
+    solid: "色面",
     motionLabel: "动效",
     searchLabel: "搜索图标",
     searchPlaceholder: "搜索 {n} 个图标，例如 coupon、印章",
@@ -2691,6 +2702,10 @@ const zhCN: Messages = {
     getPro: "获取 Pro",
     setLabel: "档期",
     sets: {
+      solid: {
+        title: "色面",
+        note: "常用的产品与商店物件，实心多色阶。每个都有一段约两秒的完整动作：信封打开、货车开走再回来、礼物撒出彩屑。",
+      },
       "lunar-new-year": {
         title: "农历新年",
         note: "福字斗方、鞭炮、元宝、锦鲤、春联、生肖羊等。红包、灯笼、烟花在免费图标里。",
@@ -3485,7 +3500,7 @@ const ja: Messages = {
       "ひとつの基準で描いた SunUI の3つのアイコンセット：物の色を持つピクセル、淡い面を持つ2色、素朴な線。静止版とアニメーション版を shadcn CLI でインストール。",
     eyebrow: "SunUI Icons",
     title: "ひとつの基準で描いたアイコン。",
-    lead: "ピクセル、2色、線の3セットを、ひとつの基準で。すべて動き、コマンド1行で1セット入ります。",
+    lead: "ピクセル、2色、線の3セットを、ひとつの基準で。すべて動き、コマンド1行で1セット入ります。Pro には4つ目の「ソリッド」があり、どのアイコンも短い物語を演じます。",
     staticInstall: "線",
     pixelInstall: "ピクセル",
     twoToneInstall: "2色",
@@ -3519,6 +3534,7 @@ const ja: Messages = {
     pixel: "ピクセル",
     line: "ライン",
     twoTone: "2色",
+    solid: "ソリッド",
     motionLabel: "モーション",
     searchLabel: "アイコンを検索",
     searchPlaceholder: "{n} 個のアイコンを検索（例：coupon、印章）",
@@ -3589,6 +3605,10 @@ const ja: Messages = {
     getPro: "Pro を入手",
     setLabel: "シーズン",
     sets: {
+      solid: {
+        title: "ソリッド",
+        note: "よく使うプロダクトとストアの小物を、濃淡のある面で描いたセット。封筒が開く、トラックが走り去って戻る、ギフトから紙吹雪が飛ぶなど、どれも約2秒の動きがあります。",
+      },
       "lunar-new-year": {
         title: "旧正月",
         note: "福の菱形、爆竹、元宝、鯉、春聯、干支のひつじなど。紅包、ちょうちん、花火は無料セットにあります。",

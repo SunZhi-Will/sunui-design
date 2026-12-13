@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { proIconSets } from "../lib/pro-icons.ts";
+import { proIconSets, proSolidSet } from "../lib/pro-icons.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const free = (file: string) => readFileSync(`${root}registry/icons/${file}`, "utf8");
@@ -97,6 +97,23 @@ for (const set of proIconSets) {
     }
   });
 }
+
+test("solid icons: names follow the free line set, and the index matches the Pro source", () => {
+  const names = proSolidSet.icons.map((i) => i.name);
+  assert.equal(new Set(names).size, names.length, "duplicate names");
+  // 同名是刻意的：換風格就是換元件。免費線條版沒有的名稱要列在這裡，才不會不小心取出第二個名字
+  const line = keysOf(free("sunui-icons.tsx"), "icons");
+  assert.deepEqual(names.filter((n) => !line.includes(n)), ["camera"]);
+  for (const icon of proSolidSet.icons) assert.ok(icon.keywords.trim() && icon.solidMotion, `${icon.name}: keywords and motion`);
+  const { source } = proSolidSet.items[0];
+  if (!existsSync(`${root}${source}`)) return;
+  const src = readFileSync(`${root}${source}`, "utf8");
+  const body = src.slice(src.indexOf("export const solidIcons = {"));
+  const keys = [...body.slice(0, body.indexOf("\n} satisfies")).matchAll(/^ {2}"?([a-z0-9-]+)"?[:,]/gm)].map((m) => m[1]);
+  assert.deepEqual(keys, names, "same icons in the same order");
+  // 這個檔會裝進買家的專案，註解用英文
+  assert.ok(!/[\u4e00-\u9fff]/.test(src), "English comments only");
+});
 
 test("quest sprite kit: 32 × 32 with a 1px margin", { skip: !existsSync(`${root}registry/pro/icons/sunui-quest-sprites.tsx`) && "Pro sprites not present" }, () => {
   const src = readFileSync(`${root}registry/pro/icons/sunui-quest-sprites.tsx`, "utf8");

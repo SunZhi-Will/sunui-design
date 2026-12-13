@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ComponentProps } from "react";
 
 import { CodeBlock } from "@/components/code-block";
 import { Command } from "@/components/command";
@@ -6,7 +7,7 @@ import { CommandTabs } from "@/components/command-tabs";
 import { IconCanvas } from "@/components/icon-canvas";
 import { RichText } from "@/components/rich-text";
 import { getI18n } from "@/lib/i18n-server";
-import { proIconInstall, proIconSets } from "@/lib/pro-icons";
+import { proIconInstall, proIconSets, proSolidSet } from "@/lib/pro-icons";
 import { siteUrl } from "@/lib/site";
 import { Icon } from "@/registry/icons/sunui-icons";
 import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
@@ -48,8 +49,9 @@ export default async function IconsPage({ params }: { params: LocaleParams }) {
       <IconCanvas
         messages={m.iconGallery}
         proMessages={m.proIcons}
-        proInstalls={Object.fromEntries(
-          proIconSets.map((set) => [
+        proInstalls={Object.fromEntries<ComponentProps<typeof IconCanvas>["proInstalls"][string]>([
+          [proSolidSet.id, { solid: <Command value={proIconInstall(proSolidSet, "solid", true) ?? ""} /> }],
+          ...proIconSets.map((set): [string, ComponentProps<typeof IconCanvas>["proInstalls"][string]] => [
             set.id,
             {
               pixel: <Command value={proIconInstall(set, "pixel") ?? ""} />,
@@ -60,7 +62,7 @@ export default async function IconsPage({ params }: { params: LocaleParams }) {
               "line-animated": <Command value={proIconInstall(set, "line", true) ?? ""} />,
             },
           ]),
-        )}
+        ])}
       />
 
       <ul className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

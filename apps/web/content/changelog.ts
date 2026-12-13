@@ -49,6 +49,23 @@ export const launchEntry: Pick<ChangelogEntry, "title" | "body"> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: "2026-12-13",
+    kind: "new",
+    tier: "pro",
+    title: {
+      en: "Solid icons: 24 colour icons, each with a full animated story",
+      "zh-TW": "色面圖示：24 個彩色圖示，每個都有一段完整動作",
+      "zh-CN": "色面图标：24 个彩色图标，每个都有一段完整动作",
+      ja: "ソリッドアイコン：24 個のカラーアイコン、どれも短い物語つき",
+    },
+    body: {
+      en: "The envelope opens and a letter is written, the truck drives off and comes back. Same names as the line set, in colour or mono. Pro.",
+      "zh-TW": "信封打開寫好一封信，貨車開走再回來。名稱和線條版相同，有彩色與黑白。Pro。",
+      "zh-CN": "信封打开写好一封信，货车开走再回来。名称和线条版相同，有彩色与黑白。Pro。",
+      ja: "封筒が開いて手紙が書かれ、トラックは走り去って戻ってきます。名前は線のセットと同じで、カラーとモノクロがあります。Pro。",
+    },
+  },
+  {
     date: "2026-11-30",
     kind: "new",
     tier: "pro",

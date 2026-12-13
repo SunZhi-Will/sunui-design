@@ -110,6 +110,7 @@ for (const tier of tiers) {
 }
 
 const hasProIcons = existsSync(path.join(root, "registry", "pro", "icons", "showcase.tsx"));
+const hasSolidIcons = existsSync(path.join(root, "registry", "pro", "icons", "showcase-solid.tsx"));
 
 const out = `// 自動產生，請勿手動修改（scripts/generate-previews.mjs）
 "use client";
@@ -117,7 +118,7 @@ const out = `// 自動產生，請勿手動修改（scripts/generate-previews.mj
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
-import type { ProIconRenderer } from "@/lib/pro-icons";
+import type { ProIconRenderer, ProSolidRenderer } from "@/lib/pro-icons";
 
 export const previews: Record<string, ComponentType> = {
 ${entries.join("\n")}
@@ -134,6 +135,11 @@ ${variantEntries.join("\n")}
 // /icons 頁的 Pro 檔期圖示組渲染器；公開 clone 沒有 registry/pro/icons 時是 null
 export const loadProIconRenderers: (() => Promise<Record<string, ProIconRenderer>>) | null = ${
   hasProIcons ? `() => import("../pro/icons/showcase").then((m) => m.proIconRenderers)` : "null"
+};
+
+// 色面圖示的渲染器；切到色面風格才載入
+export const loadProSolidRenderer: (() => Promise<ProSolidRenderer>) | null = ${
+  hasSolidIcons ? `() => import("../pro/icons/showcase-solid").then((m) => m.renderSolidIcon)` : "null"
 };
 `;
 

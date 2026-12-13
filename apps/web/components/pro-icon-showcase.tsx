@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { loadProIconRenderers } from "@/registry/__generated__/previews";
 import { Icon } from "@/registry/icons/sunui-icons";
 
-type Style = ProIconStyle;
+type Style = Exclude<ProIconStyle, "solid">;
 
 // 與免費圖示庫同順序、同預設：像素在前，彩色、動態預設開
 const styles: Style[] = ["pixel", "twotone", "line"];
