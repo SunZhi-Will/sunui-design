@@ -1,4 +1,5 @@
 import { clientIp } from "@/lib/license";
+import { hitSlidingWindow } from "@/lib/memory-rate-limit";
 import { addWaitlistContact } from "@/lib/waitlist";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +12,7 @@ const hits = new Map<string, number[]>();
 export async function POST(request: Request) {
   const ip = clientIp(request);
   const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (recent.length > MAX_PER_IP) {
+  if (hitSlidingWindow(hits, ip, WINDOW_MS, now) > MAX_PER_IP) {
     return Response.json({ message: "Too many attempts. Please try again later." }, { status: 429 });
   }
 

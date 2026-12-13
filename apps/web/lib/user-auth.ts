@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 
 import { clientIpFrom } from "@/lib/client-ip";
+import { hitSlidingWindow } from "@/lib/memory-rate-limit";
 import { pipeline, sha256 } from "@/lib/redis";
 import { USER_COOKIE, USER_HINT_COOKIE, USER_SESSION_TTL_SECONDS, createUserSession, userSecret, verifyUserSession } from "@/lib/user-session";
 
@@ -55,9 +56,5 @@ export async function tooMany(kind: string, id: string, limit: number, windowSec
   } catch {
     // 退回記憶體版
   }
-  const mem = `${kind}:${id}`;
-  const recent = (memoryHits.get(mem) ?? []).filter((t) => now - t < windowSeconds * 1000);
-  recent.push(now);
-  memoryHits.set(mem, recent);
-  return recent.length > limit;
+  return hitSlidingWindow(memoryHits, `${kind}:${id}`, windowSeconds * 1000, now) > limit;
 }

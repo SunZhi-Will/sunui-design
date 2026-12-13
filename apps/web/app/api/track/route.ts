@@ -5,6 +5,7 @@ import { CAMPAIGN_PATTERN, isLanding, isSiteLocale, isSource } from "@/lib/attri
 import { browserLangOf, deviceOf, isBlockAction, isBot, normalizeQuery, recordAudience, recordBlock, recordFunnel, recordSearchZero, recordUniqueVisitor, recordVisit } from "@/lib/events";
 import { visitorIpFrom } from "@/lib/client-ip";
 import { clientIp } from "@/lib/license";
+import { hitSlidingWindow } from "@/lib/memory-rate-limit";
 import { getItem } from "@/lib/registry";
 import { isPlan } from "@/lib/site";
 import { CHECKOUT_STEPS, type CheckoutStep } from "@/lib/track-client";
@@ -20,12 +21,10 @@ const hits = new Map<string, number[]>();
 export async function POST(request: Request) {
   const ip = clientIp(request);
   const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
+  const count = hitSlidingWindow(hits, ip, WINDOW_MS, now);
   const userAgent = request.headers.get("user-agent");
   // 站長自己的瀏覽器（登入過 /admin）不計
-  if (recent.length > MAX_PER_IP || isBot(userAgent) || isInternalRequest(request)) return new Response(null, { status: 204 });
+  if (count > MAX_PER_IP || isBot(userAgent) || isInternalRequest(request)) return new Response(null, { status: 204 });
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   if (body.event === "pricing_view") {

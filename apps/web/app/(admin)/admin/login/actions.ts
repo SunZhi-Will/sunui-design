@@ -16,6 +16,7 @@ import {
   SESSION_TTL_SECONDS,
 } from "@/lib/admin-session";
 import { googleClientId, verifyGoogleCredential } from "@/lib/google-auth";
+import { hitSlidingWindow } from "@/lib/memory-rate-limit";
 import { pipeline, sha256 } from "@/lib/redis";
 import { siteUrl } from "@/lib/site";
 
@@ -34,10 +35,7 @@ async function tooManyAttempts(ip: string) {
   } catch {
     // 退回記憶體版
   }
-  const recent = (memoryAttempts.get(ip) ?? []).filter((t) => now - t < WINDOW_SECONDS * 1000);
-  recent.push(now);
-  memoryAttempts.set(ip, recent);
-  return recent.length > MAX_ATTEMPTS;
+  return hitSlidingWindow(memoryAttempts, ip, WINDOW_SECONDS * 1000, now) > MAX_ATTEMPTS;
 }
 
 async function clientIp() {

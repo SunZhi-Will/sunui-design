@@ -4,6 +4,7 @@
 
 import { clientIpFrom } from "./client-ip";
 import { LICENSE_KEY_PATTERN } from "./license-key";
+import { hitSlidingWindow, sweepIfLarge } from "./memory-rate-limit";
 import { notifyOwnerSharing } from "./mailer";
 import { flagSharing, licenseExpired, lookupLicense } from "./orders";
 import { dayKey, pipeline, redisEnabled, sha256 } from "./redis";
@@ -54,7 +55,11 @@ export async function checkLicense(key: string, ip: string): Promise<LicenseResu
     result = cached.result;
   } else {
     result = await validateKey(key);
-    if (!result.ok && result.status === 401) cache.set(key, { result, expiresAt: now + CACHE_TTL_MS });
+    if (!result.ok && result.status === 401) {
+      // 只快取無效的 key：亂猜 key 的請求會讓它一直長大，過期的順便清掉
+      sweepIfLarge(cache, (entry) => entry.expiresAt <= now);
+      cache.set(key, { result, expiresAt: now + CACHE_TTL_MS });
+    }
   }
   // 疑似分享：每把 key 每天只通知一次，失敗不影響安裝
   if (result.ok && result.licenseId !== "dev" && shared && shared.ips > ALERT_IPS_PER_DAY) {
@@ -109,12 +114,11 @@ async function sharedLimits(key: string, ip: string, now: number): Promise<{ blo
 }
 
 function memoryLimits(key: string, ip: string, now: number): LicenseResult | false {
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-  recent.push(now);
-  hits.set(key, recent);
-  if (recent.length > RATE_LIMIT) return rateLimited;
+  if (hitSlidingWindow(hits, key, RATE_WINDOW_MS, now) > RATE_LIMIT) return rateLimited;
 
   const day = new Date(now).toISOString().slice(0, 10);
+  // 前一天以前的 IP 集合沒用了（每天重算），Map 大時順便清掉
+  sweepIfLarge(ipsByKey, (entry) => entry.day !== day);
   const seen = ipsByKey.get(key);
   const ips = seen?.day === day ? seen.ips : new Set<string>();
   ips.add(ip);
