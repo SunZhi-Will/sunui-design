@@ -16,6 +16,9 @@
   .end .name { font-weight: 700; letter-spacing: -0.045em; line-height: 1.04; }
   .end .line { font-weight: 450; letter-spacing: -0.015em; opacity: 0.72; }
   .end .url { font-weight: 600; letter-spacing: -0.015em; }
+  /* Tight tracking is for Latin: Chinese characters would touch */
+  .cjk .title, .cjk .tag, .cjk .end .name, .cjk .end .line { letter-spacing: 0; }
+  .cjk .title, .cjk .tag { line-height: 1.16; }
 </style>
 <body>
 <script>
@@ -28,6 +31,7 @@
     const unit = Math.min(C.W, C.H * 1.25);
     const tall = C.H > C.W;
     document.body.style.cssText = `width:${C.W}px;height:${C.H}px;color:${C.ink || "#0a0a0a"}`;
+    document.body.classList.toggle("cjk", /[\u3400-\u9fff]/.test(JSON.stringify(C.cues)));
     for (const cue of C.cues) {
       const el = document.createElement("div");
       el.className = `cue ${cue.kind}`;
@@ -43,7 +47,7 @@
         el.innerHTML = cue.text.split("\n").map((w) => line(w)).join("");
       } else {
         const u = unit / 1000;
-        el.innerHTML = line(cue.name, `font-size:${112 * u}px`, "name") + line(cue.line, `font-size:${36 * u}px;margin-top:${26 * u}px`, "line") + line(cue.url, `font-size:${32 * u}px;margin-top:${46 * u}px`, "url");
+        el.innerHTML = line(cue.name, `font-size:${112 * u}px`, "name") + cue.line.split("\n").map((w, i, all) => line(w, `font-size:${(all.length > 1 ? 44 : 36) * u}px;margin-top:${(i ? 8 : 26) * u}px`, "line")).join("") + line(cue.url, `font-size:${32 * u}px;margin-top:${46 * u}px`, "url");
       }
       el.style.visibility = "hidden";
       document.body.appendChild(el);
