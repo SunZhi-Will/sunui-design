@@ -21,7 +21,7 @@ test("adapters keep the three springs and use no em dashes", () => {
 
 test("public callers never build a Pro port guide", () => {
   // 頁面只用等級與取得指令；MCP 對 Pro 走 proPortInstructions；只有 /r/port 在驗過授權後傳 licensed
-  assert.ok(!read("app/(site)/blocks/[slug]/page.tsx").includes("portPrompt("));
+  assert.ok(!read("app/(public)/[locale]/blocks/[slug]/page.tsx").includes("portPrompt("));
   const mcp = read("app/mcp/route.ts");
   assert.match(mcp, /tier === "pro" \? proPortInstructions\(item, platform\) : await portPrompt\(item, platform\)/);
   const route = read("app/r/port/[platform]/[name]/route.ts");
