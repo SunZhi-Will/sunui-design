@@ -56,6 +56,8 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
   const visitsPeriod = sumFields(traffic?.campaignVisits.slice(0, days) ?? []);
   const clicks = total(clicksPeriod);
   const visits = total(visitsPeriod);
+  // 到站率只算真的有短網址點擊的代號；shadcn 目錄這種自帶 utm 的連結沒有點擊數
+  const visitsAfterClick = Object.entries(visitsPeriod).reduce((s, [code, n]) => s + (clicksPeriod[code] ? n : 0), 0);
   const clickSeries = [...clicksDaily].reverse().map((d) => ({ day: d.day, value: total(d.values) }));
   const visitSeries = [...(traffic?.campaignVisits.slice(0, days) ?? [])].reverse().map((d) => ({ day: d.day, value: total(d.values) }));
 
@@ -91,7 +93,7 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
           trend={clickSeries.map((d) => d.value)}
           hint={`${campaigns.length} 個活動代號`}
         />
-        <StatTile label="進站造訪" value={traffic ? visits : "–"} hint={`帶活動代號進站的工作階段，點擊後到站 ${pct(visits, clicks)}`} />
+        <StatTile label="進站造訪" value={traffic ? visits : "–"} hint={`帶活動代號進站的工作階段，短網址點擊後到站 ${pct(visitsAfterClick, clicks)}`} />
         <StatTile label="帶來付款" value={orderList ? campaignPaid.length : "–"} hint={`全部期間，占付款 ${pct(campaignPaid.length, paid.length)}`} />
         <StatTile label="帶來營收" value={orderList ? money(sumByCurrency(campaignPaid)) : "–"} hint="全部期間，美金未換算" />
       </KpiGrid>

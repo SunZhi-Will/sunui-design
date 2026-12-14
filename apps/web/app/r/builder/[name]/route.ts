@@ -28,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
 
   const key = readBearer(request);
   if (!key) {
-    after(() => recordProDenied(item.name, 401));
+    after(() => recordProDenied(item.name, 401, request.headers.get("user-agent")));
     return plain(
       [
         `"${item.title}" is a SunUI Pro block. Its builder prompt contains the Pro source, so it needs a license.`,
@@ -41,7 +41,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
 
   const license = await checkLicense(key, clientIp(request));
   if (!license.ok) {
-    after(() => recordProDenied(item.name, license.status));
+    after(() => recordProDenied(item.name, license.status, request.headers.get("user-agent")));
     return plain(license.message, license.status, license.status === 429 ? { "Retry-After": "900" } : undefined);
   }
 

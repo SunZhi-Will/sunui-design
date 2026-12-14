@@ -19,6 +19,35 @@ export function normalizeQuery(raw: unknown) {
   return q;
 }
 
+const BOT = /bot|crawl|spider|slurp|preview|fetch|monitor|headless|lighthouse|externalhit|externalagent/i;
+
+/** 名字看得出是機器人（含沒有 UA 的）。agent 用 curl 或 node 讀指南不算機器人，所以這裡不擋。 */
+export function isBot(userAgent: string | null) {
+  return !userAgent || BOT.test(userAgent);
+}
+
+/**
+ * 頁面行為（造訪、短網址、點結帳）只算瀏覽器。真的瀏覽器 UA 一定以 Mozilla/5.0 開頭並帶括號的平台資訊；
+ * curl、node、WhatsApp 預覽與光禿禿的 "Mozilla/5.0" 都不算。
+ */
+export function isBrowser(userAgent: string | null) {
+  return !isBot(userAgent) && /^mozilla\/5\.0 \(/i.test(userAgent ?? "");
+}
+
+/**
+ * 結帳頁分步（瀏覽器回報的 checkout_view）從這天起才有。這天起「進到結帳頁」用它算，
+ * 更早的日子只有 /go/checkout 的伺服器端點擊，裡面混了爬蟲與開賣測試（2026-12-14 核對 Cloud Run 紀錄）。
+ */
+export const CHECKOUT_VIEW_SINCE = "2026-12-10";
+
+/** 某一天各方案「進到結帳頁」的次數。 */
+export function checkoutEntries(day: string, values: Record<string, number>) {
+  const prefix = day >= CHECKOUT_VIEW_SINCE ? "checkout_view:" : "checkout_click:";
+  const out: Record<string, number> = {};
+  for (const [field, n] of Object.entries(values)) if (field.startsWith(prefix)) out[field.slice(prefix.length)] = n;
+  return out;
+}
+
 /** 同一個請求者一天抓超過這麼多個不同區塊，視為整批抓取（爬蟲、目錄索引、自動測試），不算安裝。 */
 export const SWEEP_BLOCKS = 15;
 
@@ -28,7 +57,7 @@ export const SWEEP_BLOCKS = 15;
  * 21st-discovery、registry-sweep、templates-dataset-fetch、helm-ingest……），它們以前被算成安裝。
  */
 const CRAWLER =
-  /bot|crawl|spider|slurp|scrap|python|curl|wget|go-http|java\/|okhttp|libwww|httpclient|headless|lighthouse|monitor|index|survey|dataset|discovery|sweep|health|ingest|catalog|research|probe|sonde|decant/i;
+  /bot|crawl|spider|slurp|scrap|python|curl|wget|go-http|java\/|okhttp|libwww|httpclient|headless|lighthouse|monitor|index|survey|dataset|discovery|sweep|health|ingest|catalog|research|probe|sonde|decant|deploy-check/i;
 
 export function installKind(userAgent: string | null): "browser" | "crawler" | "tool" {
   if (userAgent && CRAWLER.test(userAgent)) return "crawler";

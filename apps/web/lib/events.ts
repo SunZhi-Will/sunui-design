@@ -4,17 +4,11 @@
 
 import type { Landing, SiteLocale, Source } from "./attribution";
 import type { CheckoutStep } from "./track-client";
-import { isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
+import { checkoutEntries, installKind, isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
 import { dayKey, hashToRecord, lastDays, pipeline, requesterId, RETENTION_SECONDS, sumRecords, type RedisCommand } from "./redis";
 
 /** checkout_click 由 /go/checkout 伺服器端記；checkout_<step> 由結帳頁的 beacon 記（2026-12-10 起）。 */
 export type FunnelField = "pricing_view" | `checkout_click:${string}` | `checkout_${CheckoutStep}:${string}`;
-
-const BOT = /bot|crawl|spider|slurp|preview|fetch|monitor|headless|lighthouse/i;
-
-export function isBot(userAgent: string | null) {
-  return !userAgent || BOT.test(userAgent);
-}
 
 function hincr(key: string, field: string): RedisCommand[] {
   return [["HINCRBY", key, field, 1], ["EXPIRE", key, RETENTION_SECONDS]];
@@ -56,8 +50,13 @@ export function recordPort(block: string, platform: string, tier: "free" | "pro"
   ]);
 }
 
-/** 沒帶 key（401）或授權失敗（403 / 429 / 503）時呼叫。401 依 block 記，是最直接的購買意圖。 */
-export function recordProDenied(block: string, status: number, now = new Date()) {
+/**
+ * 沒帶 key（401）或授權失敗（403 / 429 / 503）時呼叫。401 依 block 記，是最直接的購買意圖，
+ * 所以只算 shadcn CLI 與 agent：curl、部署檢查、爬蟲，以及直接打開網址的瀏覽器都不記（2026-12-14 起）。
+ * 授權失敗一律記：帶了 key 的就是客戶。
+ */
+export function recordProDenied(block: string, status: number, userAgent: string | null, now = new Date()) {
+  if (status === 401 && installKind(userAgent) !== "tool") return;
   const day = dayKey(now);
   return run([...(status === 401 ? hincr(`pro401:${day}`, block) : []), ...hincr(`prodeny:${day}`, String(status))]);
 }
@@ -209,7 +208,7 @@ export async function usageStats(days: number, now = new Date()) {
   };
 }
 
-export { BLOCK_ACTIONS, isBlockAction, normalizeQuery, type BlockAction } from "./usage-core";
+export { BLOCK_ACTIONS, isBlockAction, isBot, isBrowser, normalizeQuery, type BlockAction } from "./usage-core";
 
 export function recordWebhook(type: string, now = new Date()) {
   return run([["HSET", "webhook:last", type, now.toISOString()]]);
@@ -235,9 +234,9 @@ export async function eventStats(days: number, now = new Date()) {
   if (!data) return null;
   const sum = (record: Record<string, number>) => Object.values(record).reduce((s, n) => s + n, 0);
   const funnel = data.funnel.total;
-  const checkoutClicks = Object.entries(funnel)
-    .filter(([key]) => key.startsWith("checkout_click:"))
-    .reduce((s, [, n]) => s + n, 0);
+  // 進到結帳頁：CHECKOUT_VIEW_SINCE 起是瀏覽器回報，更早是伺服器端點擊
+  const entriesByDay: DailyHash[] = data.funnel.daily.map((d) => ({ day: d.day, values: checkoutEntries(d.day, d.values) }));
+  const entriesByPlan = sumRecords(entriesByDay.map((d) => d.values));
   return {
     days,
     pro: { total: sum(data.pro.total), byBlock: data.pro.total, perDay: data.pro.daily.map((d) => ({ day: d.day, value: sum(d.values) })) },
@@ -246,7 +245,7 @@ export async function eventStats(days: number, now = new Date()) {
     port: { total: sum(data.port.total), byKey: data.port.total },
     denied: data.prodeny.total,
     deniedByDay: data.prodeny.daily,
-    funnel: { pricingViews: funnel.pricing_view ?? 0, checkoutClicks, byField: funnel, byDay: data.funnel.daily },
+    funnel: { pricingViews: funnel.pricing_view ?? 0, checkoutEntries: sum(entriesByPlan), entriesByPlan, entriesByDay, byField: funnel, byDay: data.funnel.daily },
   };
 }
 

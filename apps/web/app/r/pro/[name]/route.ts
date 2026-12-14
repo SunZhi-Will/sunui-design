@@ -35,7 +35,7 @@ export async function GET(
   const key = readBearer(request);
   // 統計（/admin）在回應送出後才寫，不拖慢安裝
   if (!key) {
-    after(() => recordProDenied(item.name, 401));
+    after(() => recordProDenied(item.name, 401, request.headers.get("user-agent")));
     return deny(
       401,
       [
@@ -49,7 +49,7 @@ export async function GET(
 
   const license = await checkLicense(key, clientIp(request));
   if (!license.ok) {
-    after(() => recordProDenied(item.name, license.status));
+    after(() => recordProDenied(item.name, license.status, request.headers.get("user-agent")));
     return Response.json(
       { error: "License error", message: license.message },
       { status: license.status, headers: license.status === 429 ? { "Retry-After": "900" } : undefined },

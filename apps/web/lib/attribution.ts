@@ -174,7 +174,8 @@ export function detectSource({
   siteHost: string;
 }): Source {
   const tagged = (utmSource || ref || "").trim().toLowerCase();
-  if (tagged) return ALIASES[tagged] ?? (isSource(tagged) ? tagged : "other");
+  // utm_source 有時直接寫網域（shadcn 目錄是 ui.shadcn.com），照 referrer 網域的規則對應
+  if (tagged) return ALIASES[tagged] ?? (isSource(tagged) ? tagged : tagged.includes(".") ? fromHost(tagged) : "other");
   if (!referrer) return "direct";
   let host: string;
   try {

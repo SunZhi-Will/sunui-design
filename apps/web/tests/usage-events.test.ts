@@ -101,3 +101,40 @@ test("a UA family that covers too many blocks is dropped even when spread over m
   assert.equal(split.installers, 3);
   assert.equal(split.sweepSources, 50);
 });
+
+import { checkoutEntries, isBot, isBrowser } from "../lib/usage-core.ts";
+
+test("頁面行為只算瀏覽器：預覽程式、curl、node 與光禿禿的 Mozilla/5.0 都不算", () => {
+  for (const ua of [
+    "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+    "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+    "WhatsApp/2.23.20.0",
+    "curl/8.7.1",
+    "node",
+    "deploy-check",
+    "Mozilla/5.0",
+    "",
+    null,
+  ])
+    assert.equal(isBrowser(ua), false, String(ua));
+  assert.equal(isBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"), true);
+  // App 內建瀏覽器：Threads（Barcelona）與 LINE
+  assert.equal(isBrowser("Mozilla/5.0 (Linux; Android 12; NOH-NX9; wv) AppleWebKit/537.36 Chrome/114.0 Mobile Safari/537.36 Barcelona 439.1.0.43.89 Android"), true);
+  assert.equal(isBrowser("Mozilla/5.0 (Linux; Android 16; SH-M31; wv) AppleWebKit/537.36 Chrome/158.0 Mobile Safari/537.36 Line/26.18.2/IAB"), true);
+});
+
+test("agent 用 curl 或 node 讀指南不算機器人", () => {
+  assert.equal(isBot("curl/8.7.1"), false);
+  assert.equal(isBot("node"), false);
+  assert.equal(isBot("facebookexternalhit/1.1"), true);
+});
+
+test("進到結帳頁：12-10 起看瀏覽器回報，更早看伺服器端點擊", () => {
+  const values = { pricing_view: 9, "checkout_click:pro": 5, "checkout_click:founding": 3, "checkout_view:founding": 1, "checkout_bounce:founding": 1 };
+  assert.deepEqual(checkoutEntries("2026-12-09", values), { pro: 5, founding: 3 });
+  assert.deepEqual(checkoutEntries("2026-12-10", values), { founding: 1 });
+});
+
+test("部署檢查不算工具", () => {
+  assert.equal(installKind("deploy-check"), "crawler");
+});

@@ -50,6 +50,11 @@
       "to": "/",
       "source": "facebook",
       "note": "Facebook 貼文"
+    },
+    "directory": {
+      "to": "/",
+      "source": "shadcn",
+      "note": "shadcn 官方目錄（連結自帶 utm，不經短網址，所以只有造訪）"
     }
   }
 }

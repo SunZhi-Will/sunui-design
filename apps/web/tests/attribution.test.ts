@@ -76,3 +76,8 @@ test("LINE and Discord are their own sources", () => {
   assert.equal(detectSource({ referrer: "https://discord.com/channels/1/2", siteHost: site }), "discord");
   assert.equal(detectSource({ referrer: "https://line.me/R/msg", siteHost: site }), "line");
 });
+
+test("utm_source 直接寫網域時照網域規則對應（shadcn 目錄）", () => {
+  assert.equal(detectSource({ utmSource: "ui.shadcn.com", siteHost: site }), "shadcn");
+  assert.equal(detectSource({ utmSource: "example.org", siteHost: site }), "other");
+});

@@ -2,7 +2,7 @@ import { after } from "next/server";
 
 import { isInternalRequest } from "@/lib/admin-session";
 import { CAMPAIGN_PATTERN, isLanding, isSiteLocale, isSource } from "@/lib/attribution";
-import { browserLangOf, deviceOf, isBlockAction, isBot, normalizeQuery, recordAudience, recordBlock, recordFunnel, recordSearchZero, recordUniqueVisitor, recordVisit } from "@/lib/events";
+import { browserLangOf, deviceOf, isBlockAction, isBrowser, normalizeQuery, recordAudience, recordBlock, recordFunnel, recordSearchZero, recordUniqueVisitor, recordVisit } from "@/lib/events";
 import { visitorIpFrom } from "@/lib/client-ip";
 import { clientIp } from "@/lib/license";
 import { hitSlidingWindow } from "@/lib/memory-rate-limit";
@@ -13,18 +13,22 @@ import { CHECKOUT_STEPS, type CheckoutStep } from "@/lib/track-client";
 export const dynamic = "force-dynamic";
 
 // 頁面 beacon（lib/track-client.ts 的呼叫端：view-beacon、source-beacon、區塊頁、型錄搜尋）的接收端。
-// 只接受白名單事件與白名單值，同一個 IP 每分鐘最多 20 次。
+// 只接受白名單事件與白名單值，同一個訪客每分鐘最多 20 次。
+// clientIp 是 Cloudflare 節點，很多訪客共用，只用它限流會把人多時的真人丟掉；訪客 IP 的標頭可以偽造，
+// 所以另外給每個節點一個寬鬆的總上限。
 const WINDOW_MS = 60 * 1000;
-const MAX_PER_IP = 20;
+const MAX_PER_VISITOR = 20;
+const MAX_PER_NODE = 600;
 const hits = new Map<string, number[]>();
 
 export async function POST(request: Request) {
-  const ip = clientIp(request);
-  const now = Date.now();
-  const count = hitSlidingWindow(hits, ip, WINDOW_MS, now);
   const userAgent = request.headers.get("user-agent");
-  // 站長自己的瀏覽器（登入過 /admin）不計
-  if (count > MAX_PER_IP || isBot(userAgent) || isInternalRequest(request)) return new Response(null, { status: 204 });
+  // 站長自己的瀏覽器（登入過 /admin）不計。爬蟲先擋掉，才不會用掉真人的次數
+  if (!isBrowser(userAgent) || isInternalRequest(request)) return new Response(null, { status: 204 });
+  const now = Date.now();
+  const visitor = hitSlidingWindow(hits, `v:${visitorIpFrom(request.headers)}`, WINDOW_MS, now);
+  if (visitor > MAX_PER_VISITOR) return new Response(null, { status: 204 });
+  if (hitSlidingWindow(hits, `n:${clientIp(request)}`, WINDOW_MS, now) > MAX_PER_NODE) return new Response(null, { status: 204 });
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   if (body.event === "pricing_view") {

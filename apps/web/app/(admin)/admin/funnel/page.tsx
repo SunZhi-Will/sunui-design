@@ -6,6 +6,7 @@ import { eventStats } from "@/lib/events";
 import { listAllOrders, type Order } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
 import type { Plan } from "@/lib/site";
+import { CHECKOUT_VIEW_SINCE } from "@/lib/usage-core";
 
 import { DailyChart } from "../daily-chart";
 import { BarList, DataTable, Funnel, KpiGrid, Notice, PageHeader, parseRange, pct, PLAN_LABEL, RangeTabs, Section, setupItems, SetupRequired, StatTile } from "../ui";
@@ -13,9 +14,8 @@ import { BarList, DataTable, Funnel, KpiGrid, Notice, PageHeader, parseRange, pc
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "購買漏斗" };
 
-const CLICK = "checkout_click:";
 /** 結帳頁分步從這天起才有。 */
-const STEPS_SINCE = "2026-12-10";
+const STEPS_SINCE = CHECKOUT_VIEW_SINCE;
 const STEP_LABEL = {
   view: "看到結帳頁",
   bounce: "10 秒內沒動就離開",
@@ -34,7 +34,7 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
   const header = (
     <PageHeader
       title="購買漏斗"
-      description={`近 ${days} 天，日期為 UTC。從看定價頁到付款成功，每一步掉了多少人。測試與站長自己的結帳不算。`}
+      description={`近 ${days} 天，日期為 UTC。從看定價頁到付款成功，每一步掉了多少人。測試與站長自己的結帳不算。「進到結帳頁」${STEPS_SINCE} 起由瀏覽器回報，更早的是原始點擊，含爬蟲與測試。`}
       actions={redisEnabled() ? <RangeTabs value={days} basePath="/admin/funnel" /> : undefined}
     />
   );
@@ -55,29 +55,20 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
   const paid = orders.filter((o) => o.status === "paid" && o.paidAt && Date.parse(o.paidAt) >= since);
 
   const views = events?.funnel.pricingViews;
-  const clicks = events?.funnel.checkoutClicks;
+  const clicks = events?.funnel.checkoutEntries;
 
-  // 依方案拆：點結帳（本站計數）、建立訂單、付款成功
+  // 依方案拆：進到結帳頁（本站計數）、建立訂單、付款成功
   const byPlan = new Map<string, { clicks: number; created: number; paid: number }>();
   const row = (plan: string) => byPlan.get(plan) ?? { clicks: 0, created: 0, paid: 0 };
-  for (const [field, n] of Object.entries(events?.funnel.byField ?? {})) {
-    if (!field.startsWith(CLICK)) continue;
-    const plan = field.slice(CLICK.length);
-    byPlan.set(plan, { ...row(plan), clicks: row(plan).clicks + n });
-  }
+  for (const [plan, n] of Object.entries(events?.funnel.entriesByPlan ?? {})) byPlan.set(plan, { ...row(plan), clicks: n });
   for (const o of created) byPlan.set(o.plan, { ...row(o.plan), created: row(o.plan).created + 1 });
   for (const o of paid) byPlan.set(o.plan, { ...row(o.plan), paid: row(o.plan).paid + 1 });
   const planRows = [...byPlan.entries()].sort((a, b) => b[1].clicks - a[1].clicks || b[1].paid - a[1].paid);
 
-  // 每日：定價頁瀏覽與點結帳
+  // 每日：定價頁瀏覽與進到結帳頁
   const daily = [...(events?.funnel.byDay ?? [])].reverse();
   const viewSeries = daily.map((d) => ({ day: d.day, value: d.values.pricing_view ?? 0 }));
-  const clickSeries = daily.map((d) => ({
-    day: d.day,
-    value: Object.entries(d.values)
-      .filter(([k]) => k.startsWith(CLICK))
-      .reduce((s, [, n]) => s + n, 0),
-  }));
+  const clickSeries = [...(events?.funnel.entriesByDay ?? [])].reverse().map((d) => ({ day: d.day, value: Object.values(d.values).reduce((s, n) => s + n, 0) }));
 
   // 結帳頁分步：`checkout_<step>:<plan>`
   const steps = Object.fromEntries(STEPS.map((s) => [s, 0])) as Record<Step, number>;
@@ -105,8 +96,8 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
 
       <KpiGrid>
         <StatTile label="定價頁瀏覽" value={views ?? "–"} trend={viewSeries.map((d) => d.value)} />
-        <StatTile label="點結帳" value={clicks ?? "–"} hint={views !== undefined && clicks !== undefined ? `瀏覽後點結帳 ${pct(clicks, views)}` : undefined} />
-        <StatTile label="前往付款" value={orderList ? created.length : "–"} hint={clicks !== undefined ? `點結帳後填完 email ${pct(created.length, clicks)}` : undefined} />
+        <StatTile label="進到結帳頁" value={clicks ?? "–"} hint={views !== undefined && clicks !== undefined ? `看定價後進到結帳頁 ${pct(clicks, views)}` : undefined} />
+        <StatTile label="前往付款" value={orderList ? created.length : "–"} hint={clicks !== undefined ? `進到結帳頁後填完 email ${pct(created.length, clicks)}` : undefined} />
         <StatTile label="付款成功" value={orderList ? paid.length : "–"} hint={views ? `整體轉換 ${pct(paid.length, views)}` : undefined} />
       </KpiGrid>
 
@@ -115,7 +106,7 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
           <DailyChart
             series={[
               { key: "views", label: "定價頁瀏覽", values: viewSeries },
-              { key: "clicks", label: "點結帳", values: clickSeries },
+              { key: "clicks", label: "進到結帳頁", values: clickSeries },
             ]}
           />
         </Section>
@@ -124,7 +115,7 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
           <Funnel
             steps={[
               { label: "定價頁瀏覽", value: views, source: "本站" },
-              { label: "點結帳", value: clicks, source: "本站" },
+              { label: "進到結帳頁", value: clicks, source: "本站" },
               { label: "填完 email 前往付款", value: orderList ? created.length : undefined, source: "結帳頁" },
               { label: "付款成功", value: orderList ? paid.length : undefined, source: "金流通知" },
             ]}
@@ -135,7 +126,7 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
       <Section
         className="mt-4"
         title="結帳頁裡發生什麼事"
-        description={`點了結帳之後，在結帳頁每一步還剩多少人。${STEPS_SINCE} 起才有資料；按付款之後的「前往付款」是實際建立的訂單。`}
+        description={`進到結帳頁之後，每一步還剩多少人。${STEPS_SINCE} 起才有資料；按付款之後的「前往付款」是實際建立的訂單。`}
       >
         {steps.view === 0 ? (
           <Notice>還沒有資料。部署後，有人打開結帳頁就會出現。</Notice>
@@ -166,14 +157,14 @@ export default async function AdminFunnel({ searchParams }: { searchParams: Prom
         />
       </Section>
 
-      <Section className="mt-4" title="各方案" description="點結帳後有多少人真的付款，看哪個方案卡在結帳頁。" flush>
+      <Section className="mt-4" title="各方案" description="進到結帳頁後有多少人真的付款，看哪個方案卡在結帳頁。" flush>
         <DataTable
           columns={[
             { label: "方案" },
-            { label: "點結帳", num: true },
+            { label: "進到結帳頁", num: true },
             { label: "前往付款", num: true },
             { label: "付款成功", num: true },
-            { label: "點擊到付款", num: true, hideOnMobile: true },
+            { label: "結帳頁到付款", num: true, hideOnMobile: true },
           ]}
           rows={planRows.map(([plan, r]) => [PLAN_LABEL[plan as Plan] ?? plan, r.clicks, r.created, r.paid, r.clicks ? pct(r.paid, r.clicks) : "–"])}
           empty={{ title: "還沒有結帳紀錄", description: "有人在定價頁點購買後就會出現。", icon: "funnel" }}

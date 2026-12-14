@@ -24,7 +24,7 @@ export default async function AdminProBlocks({ searchParams }: { searchParams: P
   const header = (
     <PageHeader
       title="Pro 區塊"
-      description={`近 ${days} 天，日期為 UTC。意圖 = 沒帶授權碼想安裝 Pro 的次數（401）；意圖高、安裝低代表有興趣但被價格或說明擋住。`}
+      description={`近 ${days} 天，日期為 UTC。意圖 = 沒帶授權碼想安裝 Pro 的次數（401），12-14 起只算 shadcn CLI 與 agent，更早的含 curl 與部署檢查；意圖高、安裝低代表有興趣但被價格或說明擋住。`}
       actions={redisEnabled() ? <RangeTabs value={days} basePath="/admin/pro-blocks" /> : undefined}
     />
   );
