@@ -36,12 +36,12 @@
   },
   "dependencies": {
     "@sunui-design/core": "0.0.55",
-    "framer-motion": "^12.4.12"
+    "framer-motion": "^15.0.2"
   },
   "devDependencies": {
     "@types/react": "^19.0.10",
     "rimraf": "^6.0.1",
-    "typescript": "^5.8.2"
+    "typescript": "^7.0.2"
   },
   "gitHead": "58bfcfac3ed232049343d3f3fec26d10e6cdce22",
   "publishConfig": {
