@@ -727,5 +727,8 @@
   },
   "shred-delete": {
     "av1": true
+  },
+  "hold-delete": {
+    "av1": true
   }
 }

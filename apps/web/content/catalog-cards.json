@@ -998,6 +998,56 @@
         }
       ]
     },
+    "hold-delete": {
+      "crop": [
+        0.5,
+        0.5,
+        0.8
+      ],
+      "seconds": 7,
+      "settle": 400,
+      "demo": [
+        {
+          "move": [
+            0.82,
+            0.86
+          ],
+          "ms": 60
+        },
+        {
+          "wait": 550
+        },
+        {
+          "sel": "button.touch-none",
+          "ms": 450,
+          "hold": 1650
+        },
+        {
+          "move": [
+            0.82,
+            0.86
+          ],
+          "ms": 500
+        },
+        {
+          "wait": 250
+        },
+        {
+          "sel": "button.font-semibold",
+          "ms": 450
+        },
+        {
+          "move": [
+            0.82,
+            0.86
+          ],
+          "ms": 450
+        },
+        {
+          "wait": 4000
+        }
+      ]
+    },
     "shred-delete": {
       "crop": [
         0.5,

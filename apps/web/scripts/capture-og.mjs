@@ -11,6 +11,7 @@
 // --theme light|dark 指定預覽主題（寫進 localStorage 的 sunui-theme）；省略時照網站預設。
 // --spot ink 拍黑白版（專色換成墨色），其他值見 lib/spot.ts。
 // 型錄縮圖要整批同一個主題，只重截一部分時記得指定，免得和舊圖混色。
+// --hold <ms> 按住主按鈕 ms 毫秒後、還沒放開時截圖：靜止時看不出特色的按住類按鈕用（例如 hold-delete 用 750）。
 // --out <資料夾> 存到別處（相對 apps/web），例如試另一種主題時不要蓋掉正式的分享圖。
 // Pro block 也截（registry/pro 存在時）：分享圖只有畫面，沒有原始碼。
 // 裁切：取 block 內容的外框，四周留白，再補成 OG 右側畫框的比例（640 : 550）；太高的 block 取上半部。
@@ -43,6 +44,8 @@ if (theme && theme !== "light" && theme !== "dark") fail("--theme 只能是 ligh
 const out = path.resolve(root, opt("--out", path.join("public", "og", "blocks")));
 // --spot ink|wine|… 換示範專色（同 /preview 的 ?spot=，見 lib/spot.ts）。ink 就是黑白版：專色退回主題的墨色
 const spot = opt("--spot", "");
+
+const hold = Number(opt("--hold", 0)) || 0;
 
 const VIEWPORT = { width: 1280, height: 900 };
 const ASPECT = 640 / 550; // OG 右側畫框
@@ -262,6 +265,13 @@ async function capture(browser, name) {
   }
   await sleep(SETTLE);
   const box = await browser.evaluate(measure);
+  if (hold) {
+    // 先量框再按：按住時按鈕會變形，畫框要照靜止時的樣子
+    const at = await browser.evaluate(`(() => { const r = document.querySelector("[data-preview-stage] button.touch-none")?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    if (!at) throw new Error("--hold 找不到可以按住的按鈕（button.touch-none）");
+    await browser.page("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", buttons: 1, clickCount: 1 });
+    await sleep(hold);
+  }
   const { data } = await browser.page("Page.captureScreenshot", {
     format: "jpeg",
     quality: 86,
