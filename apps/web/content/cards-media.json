@@ -730,5 +730,8 @@
   },
   "hold-delete": {
     "av1": true
+  },
+  "story-dock": {
+    "av1": true
   }
 }
