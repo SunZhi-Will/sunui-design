@@ -278,7 +278,7 @@ const en: Copy = {
   priceGuard: (date, founding) => `Buying before ${date}? If you would rather have the ${founding} founding price, ask for the difference back once founding opens.`,
 
   chargedInTwd: (twd, usd) => `Charged in New Taiwan dollars: NT$${twd} (about US$${usd}). Your bank converts the amount.`,
-  billedInTwd: "Paid in New Taiwan dollars. US$ prices are approximate; your bank converts the amount.",
+  billedInTwd: "Paid in New Taiwan dollars. Cards issued outside Taiwan work too; US$ prices are approximate, your bank converts the amount and may add a foreign transaction fee.",
   emailLabel: "Email",
   emailHint: "Your license key is sent here and shown on the next page.",
   nameLabel: "Name",
@@ -480,7 +480,7 @@ const zhTW: Copy = {
   priceGuard: (date, founding) => `${date}前購買 Pro，創始會員開賣後可申請退差價（創始價 ${founding}）。`,
 
   chargedInTwd: (twd) => `以新台幣結帳：NT$${twd}。`,
-  billedInTwd: "以新台幣結帳，美金價格僅供參考。",
+  billedInTwd: "以新台幣結帳，美金價格僅供參考。海外發行的信用卡也能付，由發卡銀行換算，部分銀行會另收海外交易手續費。",
   emailLabel: "Email",
   emailHint: "授權碼會寄到這裡，下一頁也會直接顯示。",
   nameLabel: "名字",
@@ -683,7 +683,7 @@ const zhCN: Copy = {
   priceGuard: (date, founding) => `${date}前购买 Pro，创始会员开售后可申请退差价（创始价 ${founding}）。`,
 
   chargedInTwd: (twd, usd) => `以新台币结账：NT$${twd}（约 US$${usd}），由你的银行换算。`,
-  billedInTwd: "以新台币结账，美元价格仅供参考，由你的银行换算。",
+  billedInTwd: "以新台币结账，美元价格仅供参考，由你的银行换算。海外发行的信用卡也能付，部分银行会另收境外交易手续费。",
   emailHint: "授权码会寄到这里，下一页也会直接显示。",
   nameLabel: "名字",
   nameOptional: "选填",
@@ -884,7 +884,7 @@ const ja: Copy = {
   priceGuard: (date, founding) => `${date}より前に Pro を購入した方は、創設メンバーの販売開始後に差額の返金を申請できます（創設価格 ${founding}）。`,
 
   chargedInTwd: (twd, usd) => `新台湾ドルで決済されます：NT$${twd}（約 US$${usd}）。換算はカード会社が行います。`,
-  billedInTwd: "お支払いは新台湾ドルです。米ドル表示は目安で、換算はカード会社が行います。",
+  billedInTwd: "お支払いは新台湾ドルです。台湾以外で発行されたカードも使えます。米ドル表示は目安で、換算はカード会社が行い、海外事務手数料がかかる場合があります。",
   emailLabel: "メールアドレス",
   emailHint: "ライセンスキーはここに届き、次のページにも表示されます。",
   nameLabel: "お名前",
