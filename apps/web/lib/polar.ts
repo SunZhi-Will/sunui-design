@@ -40,7 +40,7 @@ export function planForPolarProduct(productId: string): Plan | null {
 
 /**
  * 金鑰與月訂、年訂的商品 id 都設定好了（美金結帳可以用）。
- * 其他方案各自看 polarHasPlan：買斷 2027-01-12 停賣後可以不設；Team 年訂要另外在 Polar 建商品。
+ * 其他方案各自看 polarHasPlan：Founding 2027-01-20 停賣後可以不設；Team 年訂要另外在 Polar 建商品。
  */
 export function polarConfigured() {
   if (devPolar()) return true;

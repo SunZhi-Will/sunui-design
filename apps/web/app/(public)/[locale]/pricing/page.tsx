@@ -16,7 +16,7 @@ import { anyCheckoutReady, paymentOptions } from "@/lib/payments";
 import { getItems } from "@/lib/registry";
 import { seriesOf } from "@/lib/series";
 import { shoplineRecurringReady } from "@/lib/shopline";
-import { foundingState, foundingWindow, planPrice, prices, pricesTwd } from "@/lib/site";
+import { foundingState, foundingWindow, planPrice, prices } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { initLocale, localeAlternates, type LocaleParams } from "@/lib/locale-params";
 
@@ -74,14 +74,10 @@ export default async function PricingPage({ params }: { params: LocaleParams }) 
   const proPrice = planPrice("pro", locale);
   const teamPrice = planPrice("team", locale);
   const foundingPrice = planPrice("founding", locale);
-  const { billedInTwd, billedBoth, chargedInUsd, priceGuard, subscribe: sub, planName } = checkoutCopy(locale);
+  const { billedInTwd, billedBoth, chargedInUsd, priceGuard } = checkoutCopy(locale);
   const billingNote = pay.twd && pay.usd ? billedBoth : pay.usd ? chargedInUsd : billedInTwd;
 
-  // 年訂省多少依介面主要幣別計算，和畫面上的數字對得起來
   const twdFirst = locale === "zh-TW";
-  const yearlySave = twdFirst
-    ? Math.round((1 - pricesTwd.yearly / (pricesTwd.monthly * 12)) * 100)
-    : Math.round((1 - prices.yearly / (prices.monthly * 12)) * 100);
   const freePlan: Plan = {
     name: t.free.name,
     price: twdFirst ? "NT$0" : "$0",
@@ -89,49 +85,23 @@ export default async function PricingPage({ params }: { params: LocaleParams }) 
     features: t.free.features(freeCount, motionCount),
     cta: { label: m.common.browseBlocks, href: "/blocks" },
   };
-  const subscriptionFeatures = [...sub.features, t.pro.features[2], t.pro.features[3]];
   const monthly = planPrice("monthly", locale);
   const yearly = planPrice("yearly", locale);
   const teamYearly = planPrice("teamYearly", locale);
-  const subscriptionCards: Plan[] = [
-    freePlan,
-    {
-      name: planName.monthly,
-      price: monthly.primary,
-      per: sub.perMonth,
-      secondary: monthly.secondary,
-      note: sub.monthlyNote,
-      features: subscriptionFeatures,
-      cta: canSubscribe ? { label: sub.cta, href: "/go/checkout/monthly" } : waitlistCta,
-    },
-    {
-      name: planName.yearly,
-      price: yearly.primary,
-      per: sub.perYear,
-      // 劃線對照：月訂乘 12，是真的價格
-      anchor: twdFirst ? `NT$${(pricesTwd.monthly * 12).toLocaleString("en-US")}` : `US$${prices.monthly * 12}`,
-      secondary: yearly.secondary,
-      note: sub.yearlyNote,
-      badge: sub.yearlySave(yearlySave),
-      highlight: true,
-      features: subscriptionFeatures,
-      cta: canSubscribe ? { label: sub.cta, href: "/go/checkout/yearly" } : waitlistCta,
-    },
-    {
-      name: t.team.name,
-      price: teamYearly.primary,
-      per: sub.perYear,
-      secondary: teamYearly.secondary,
-      note: t.teamYearly.note,
-      features: [...t.team.features, sub.features[2]],
-      cta: canSubscribeTeam ? { label: t.teamYearly.cta, href: "/go/checkout/teamYearly" } : waitlistCta,
-    },
-  ];
 
   const proUpdatePrice = planPrice("proUpdate", locale).primary;
-  const oneTimeCards: Plan[] = [
-    freePlan,
-    {
+  // 2026-12-19 起定價頁只放兩個付費方案（reports/元件庫競品與商業決策研究.md 決定 2）：
+  // Founding 開賣中是 Founding + Team，結束後是 Pro + Team；訂閱改成卡片下方一行連結，程式與自動續訂保留。
+  const foundingCard: Plan = {
+    name: t.foundingEyebrow,
+    price: foundingPrice.primary,
+    secondary: foundingPrice.secondary,
+    note: t.foundingCard.note,
+    highlight: true,
+    features: [t.pro.features[0], t.foundingCard.updates, ...t.pro.features.slice(2)],
+    cta: canBuy ? { label: t.foundingCta, href: "/go/checkout/founding" } : waitlistCta,
+  };
+  const proCard: Plan = {
       name: t.pro.name,
       price: proPrice.primary,
       secondary: proPrice.secondary,
@@ -143,37 +113,33 @@ export default async function PricingPage({ params }: { params: LocaleParams }) 
           : undefined,
       features: t.pro.features,
       cta: canBuy ? { label: t.pro.cta, href: "/go/checkout/pro" } : waitlistCta,
-    },
-    {
+  };
+  const teamCard: Plan = {
       name: t.team.name,
       price: teamPrice.primary,
       secondary: teamPrice.secondary,
       note: t.team.note,
       features: t.team.features,
       cta: canBuy ? { label: t.team.cta, href: "/go/checkout/team" } : waitlistCta,
-    },
-  ];
+  };
 
   const cmp = t.compare;
   const v = cmp.values;
   const good = (text: string) => ({ text, good: true as const });
   const compareColumns = [
     { name: t.free.name, price: freePlan.price },
-    { name: planName.monthly, price: monthly.primary, per: sub.perMonth },
-    { name: planName.yearly, price: yearly.primary, per: sub.perYear, highlight: true },
-    { name: planName.teamYearly, price: teamYearly.primary, per: sub.perYear },
     { name: t.pro.name, price: proPrice.primary },
     { name: t.team.name, price: teamPrice.primary },
   ];
   const compareRows: CompareRow[] = [
-    { label: cmp.rows.billing, cells: [v.free, v.monthly, v.yearly, v.yearly, v.once, v.once] },
-    { label: cmp.rows.seats, cells: [good(v.anyone), "1", "1", good(String(prices.teamSeats)), "1", good(String(prices.teamSeats))] },
-    { label: cmp.rows.proBlocks, cells: [false, true, true, true, true, true] },
-    { label: cmp.rows.future, cells: [false, v.whileActive, v.whileActive, v.whileActive, v.yearIncluded, v.yearIncluded] },
-    { label: cmp.rows.registry, cells: [false, true, true, true, true, true] },
-    { label: cmp.rows.term, cells: [good(v.mit), v.afterEnd, v.afterEnd, v.afterEnd, good(v.forever), good(v.forever)] },
-    { label: cmp.rows.keySwap, cells: [false, false, false, true, false, true] },
-    { label: cmp.rows.support, cells: [false, false, false, true, false, true] },
+    { label: cmp.rows.billing, cells: [v.free, v.once, v.once] },
+    { label: cmp.rows.seats, cells: [good(v.anyone), "1", good(String(prices.teamSeats))] },
+    { label: cmp.rows.proBlocks, cells: [false, true, true] },
+    { label: cmp.rows.future, cells: [false, v.yearIncluded, v.yearIncluded] },
+    { label: cmp.rows.registry, cells: [false, true, true] },
+    { label: cmp.rows.term, cells: [good(v.mit), good(v.forever), good(v.forever)] },
+    { label: cmp.rows.keySwap, cells: [false, false, true] },
+    { label: cmp.rows.support, cells: [false, false, true] },
   ];
 
   // 已售席次：賣出 10 席以上才顯示剩幾席，0 席的進度條只會讓人卻步
@@ -189,6 +155,8 @@ export default async function PricingPage({ params }: { params: LocaleParams }) 
     compareRows.forEach((row, i) => row.cells.splice(at, 0, foundingCells[i]));
   }
   const showSeats = sold >= 10;
+  const foundingOnSale = state === "open" && seatsLeft > 0;
+  const planCards: Plan[] = [freePlan, foundingOnSale ? foundingCard : proCard, teamCard];
   const closesLabel = dateFormat.format(new Date(foundingWindow.closesAt.getTime() - 1));
   const primaryCta = canBuy ? { label: t.pro.cta, href: "/go/checkout/pro" } : waitlistCta;
 
@@ -287,21 +255,40 @@ export default async function PricingPage({ params }: { params: LocaleParams }) 
         </Reveal>
       )}
 
+      {/* 只有一組卡片：不給 oneTime，切換鈕就不會出現 */}
       <PricingPlans
-        subscription={subscriptionCards}
-        oneTime={oneTimeCards}
-        subscriptionNote={sub.lead}
-        oneTimeNote={t.oneTimeNote(proUpdatePrice)}
-        defaultMode={twdFirst ? "oneTime" : "subscription"}
+        subscription={planCards}
+        oneTime={[]}
+        subscriptionNote={t.oneTimeNote(proUpdatePrice)}
         labels={{
           group: t.billingToggle.label,
           subscription: t.billingToggle.subscription,
           oneTime: t.billingToggle.oneTime,
           recommended: t.recommended,
           plans: t.plansLabel,
-          subscriptionHint: `-${yearlySave}%`,
         }}
       />
+      {canSubscribe && (
+        <p className="mx-auto mt-3 max-w-xl text-center text-sm text-pretty text-subtle">
+          {t.subscribeLine.lead}{" "}
+          <a href="/go/checkout/monthly" className="text-fg underline underline-offset-4 hover:text-[var(--tone)]">
+            {t.subscribeLine.monthly(monthly.primary)}
+          </a>
+          {" · "}
+          <a href="/go/checkout/yearly" className="text-fg underline underline-offset-4 hover:text-[var(--tone)]">
+            {t.subscribeLine.yearly(yearly.primary)}
+          </a>
+          {canSubscribeTeam && (
+            <>
+              {" · "}
+              <a href="/go/checkout/teamYearly" className="text-fg underline underline-offset-4 hover:text-[var(--tone)]">
+                {t.subscribeLine.team(teamYearly.primary)}
+              </a>
+            </>
+          )}
+          {t.subscribeLine.cancel}
+        </p>
+      )}
 
       {/* 保障：退款、立即拿到授權碼、看不到卡號、不限專案 */}
       <ul className="mx-auto mt-14 grid max-w-5xl grid-cols-2 gap-3 md:grid-cols-4">

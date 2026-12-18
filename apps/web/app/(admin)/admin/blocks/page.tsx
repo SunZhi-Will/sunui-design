@@ -164,7 +164,7 @@ export default async function AdminBlocks({ searchParams }: { searchParams: Prom
         </div>
 
         <div className="grid gap-4">
-          <Section title="MCP 零結果查詢" description="agent 來找但 SunUI 沒有的東西。型錄 2027-01-12 解凍後，先看這份決定下一批區塊。">
+          <Section title="MCP 零結果查詢" description="agent 來找但 SunUI 沒有的東西。型錄 2027-01-16 解凍後，先看這份決定下一批區塊。">
             <BarList
               items={top(usage?.mcpZero ?? {}).map(([field, n]) => ({ label: queryLabel(field), value: n }))}
               empty={{ title: "還沒有零結果查詢", icon: "spark" }}

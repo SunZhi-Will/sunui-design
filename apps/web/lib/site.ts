@@ -12,7 +12,9 @@ export const githubUrl = "https://github.com/SunZhi-Will/sunui-design";
 /** Founding member 只在這段期間販售（台北時間）。 */
 export const foundingWindow = {
   opensAt: new Date("2026-11-27T00:00:00+08:00"),
-  closesAt: new Date("2027-01-12T00:00:00+08:00"),
+  // 2026-12-19 從 01-12 延到 01-21 00:00（賣到 01-20 23:59）：涵蓋 Product Hunt（01-16）與 Show HN（01-18）那一週。
+  // 只延這一次，新日期是最終日。依據：reports/元件庫競品與商業決策研究.md
+  closesAt: new Date("2027-01-21T00:00:00+08:00"),
   // 2026-11-28 從 150 降到 100：終身更新是長期成本，名額少一點稀缺感也比較真實。
   // 檢查與計數都在 orders.ts（seats:founding），每個 email 限一席
   seats: 100,
@@ -29,7 +31,7 @@ export function foundingState(now = new Date()): FoundingState {
 /**
  * 定價（美元）。pricing 頁、401 訊息與 agent 說明都從這裡取。
  * 2026-11-27 定案（reports/限量買斷轉訂閱商業模式深度分析-2026-11-27.md 第 8 節）：
- * - founding：真正的終身，含之後所有更新。限 100 席（每個 email 一席）、不可轉讓、只賣到 2027-01-12，是唯一終身更新的方案。
+ * - founding：真正的終身，含之後所有更新。限 100 席（每個 email 一席）、不可轉讓、只賣到 2027-01-20，是唯一終身更新的方案。
  * - pro / team：買斷，永久擁有，含一年內的新區塊與更新（授權的 expiresAt = 購買後一年，不自動續扣）。
  *   一年後已經下載的照常可用，想拿新東西再買 proUpdate / teamUpdate（再一年，一樣不自動扣款）。
  *   2026-11-27 以前買的 pro / team 沒有 expiresAt，照當時的承諾永久更新。

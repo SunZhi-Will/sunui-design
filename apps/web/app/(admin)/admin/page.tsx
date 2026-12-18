@@ -34,8 +34,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-// 決策門檻：reports/商業模式深度分析-2026-11-06.md
-const FOUNDING_GATE = 50;
+// 2026-12-19 起不再有上線前 50 筆門檻，改成 2027-02-15 檢查點：付費 10 筆以上才加碼英文通路
+// （reports/元件庫競品與商業決策研究.md 決定 1c）。
+const FOUNDING_GATE = 10;
 
 type Daily = { day: string; value: number };
 type ByDay = { day: string; values: Record<string, number> }[];
@@ -190,7 +191,7 @@ export default async function AdminOverview({
     },
     {
       label: "Founding 進度落後",
-      hint: `剩 ${daysLeft} 天，距門檻 ${FOUNDING_GATE} 筆`,
+      hint: `剩 ${daysLeft} 天，距 02-15 檢查點 ${FOUNDING_GATE} 筆`,
       count: behind ? FOUNDING_GATE - founding : 0,
       tone: "bad",
     },
@@ -267,7 +268,7 @@ export default async function AdminOverview({
               </span>
             </>
           }
-          hint={`門檻 ${FOUNDING_GATE} 筆，截止還有 ${daysLeft} 天`}
+          hint={`02-15 檢查點 ${FOUNDING_GATE} 筆，截止還有 ${daysLeft} 天`}
           tone={behind ? "warn" : undefined}
           href="/admin/orders"
         >

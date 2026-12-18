@@ -44,8 +44,8 @@ test("team plans and billing terms", () => {
 });
 
 test("only Founding has a sales window; one-time Pro and Team stay on sale", () => {
-  const before = new Date("2027-01-11T15:59:59.000Z"); // 2027-01-11 23:59:59 Taipei
-  const after = new Date("2027-01-11T16:00:00.000Z"); // 2027-01-12 00:00 Taipei
+  const before = new Date("2027-01-20T15:59:59.000Z"); // 2027-01-20 23:59:59 Taipei
+  const after = new Date("2027-01-20T16:00:00.000Z"); // 2027-01-21 00:00 Taipei
   const early = new Date("2026-11-20T00:00:00.000Z");
   assert.equal(planOnSale("founding", early), false);
   assert.equal(planOnSale("founding", before), true);
