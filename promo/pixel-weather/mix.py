@@ -1,4 +1,5 @@
 """旁白、配樂、音效混進成片：python -I mix.py <無聲影片> <輸出>。音效全部用程式合成，沒有外部素材。
+MUTE_VOICE=1 時不放旁白，只留配樂和音效。
 時間點對應 apps/web/scripts/reel/promo-pixel-weather.plan.mjs：改了分鏡長度就要改這裡。"""
 import os, subprocess, sys
 import numpy as np
@@ -57,7 +58,7 @@ def say(k, t):
     assert end <= S[-1], "旁白超出片長"
     put(voice, t, x, 1.0); return end
 e = 0.0
-for k, i in zip("1234567", (0, 0, 1, 3, 5, 7, 8)): e = say(k, max(S[i] + 0.08, e + 0.25))
+for k, i in [] if os.environ.get("MUTE_VOICE") else zip("1234567", (0, 0, 1, 3, 5, 7, 8)): e = say(k, max(S[i] + 0.08, e + 0.25))
 
 music = f"{HERE}/../recent/music/buoyant-groove.mp3"
 raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(0.221 + 24 * 4 * B), "-t", str(S[-1]), "-i", music, "-ac", "1", "-ar", str(SR), "-f", "f64le", "-"], capture_output=True, check=True).stdout
