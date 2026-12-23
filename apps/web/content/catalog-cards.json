@@ -18,6 +18,10 @@
         { "wait": 2000 }
       ]
     },
+    "pixel-password": { "demo": [{ "wait": 900 }, { "sel": "[data-preview-stage] input", "nth": 0, "ms": 300 }, { "type": "K", "ms": 60 }, { "wait": 1100 }, { "type": "!", "ms": 60 }, { "wait": 1400 }, { "sel": "[data-preview-stage] button", "nth": 1, "ms": 400 }, { "wait": 2600 }], "seconds": 7, "settle": 800 },
+    "pixel-submit": { "demo": [{ "wait": 300 }, { "sel": "[data-preview-stage] button", "nth": 0, "ms": 300 }, { "wait": 900 }, { "type": "Mina", "ms": 80 }, { "wait": 300 }, { "sel": "[data-preview-stage] input", "nth": 1, "ms": 250 }, { "type": "mina@tea.co", "ms": 45 }, { "wait": 250 }, { "sel": "[data-preview-stage] input", "nth": 2, "ms": 300 }, { "wait": 500 }, { "sel": "[data-preview-stage] button", "nth": 0, "ms": 300 }, { "wait": 3000 }, { "sel": "[data-preview-stage] button", "nth": 0, "ms": 100 }, { "wait": 2600 }], "seconds": 12, "settle": 800 },
+    "pixel-refresh": { "demo": [{ "wait": 400 }, { "sel": "[data-preview-stage] button", "nth": 0, "ms": 400 }, { "wait": 5200 }], "seconds": 6, "settle": 800 },
+    "pixel-signup": { "crop": [0.5, 0.62, 0.77], "demo": [{ "wait": 200 }, { "sel": "[data-preview-stage] input", "nth": 0, "ms": 250 }, { "type": "mina@tea.co", "ms": 40 }, { "wait": 200 }, { "sel": "[data-preview-stage] input", "nth": 1, "ms": 250 }, { "type": "castle2027K!", "ms": 90 }, { "wait": 900 }, { "sel": "[data-preview-stage] [data-pixel-send] button", "nth": 0, "ms": 300 }, { "wait": 900 }, { "sel": "[data-preview-stage] input", "nth": 2, "ms": 250 }, { "wait": 500 }, { "sel": "[data-preview-stage] [data-pixel-send] button", "nth": 0, "ms": 250 }, { "wait": 3200 }], "seconds": 11, "settle": 800 },
     "playful-stage": {
       "seconds": 10,
       "settle": 0,

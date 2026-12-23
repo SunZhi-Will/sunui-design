@@ -733,5 +733,17 @@
   },
   "story-dock": {
     "av1": true
+  },
+  "pixel-password": {
+    "av1": false
+  },
+  "pixel-submit": {
+    "av1": true
+  },
+  "pixel-refresh": {
+    "av1": true
+  },
+  "pixel-signup": {
+    "av1": false
   }
 }
