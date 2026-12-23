@@ -745,5 +745,8 @@
   },
   "pixel-signup": {
     "av1": false
+  },
+  "pixel-weather": {
+    "av1": true
   }
 }
