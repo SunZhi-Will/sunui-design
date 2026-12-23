@@ -10,7 +10,7 @@ export const MAX_CHARGE_ATTEMPTS = RETRY_GAPS_MS.length;
 const HOUR = 60 * 60 * 1000;
 
 export type RenewalState = {
-  status: "active" | "revoked";
+  status: "active" | "suspended" | "revoked";
   expiresAt?: string;
   autoRenew?: boolean;
   renewVia?: "shopline" | "polar";

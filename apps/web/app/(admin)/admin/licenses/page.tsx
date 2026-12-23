@@ -5,8 +5,10 @@ import { customerNames, DORMANT_DAYS, licenseOverview } from "@/lib/admin-data";
 import { eventStats } from "@/lib/events";
 import { licenseExpired } from "@/lib/orders";
 import { redisEnabled } from "@/lib/redis";
+import { isTeamPlan } from "@/lib/site";
 
 import { ReissueButton } from "./reissue-button";
+import { SuspendButton } from "./suspend-button";
 import { Customer, DataTable, KpiGrid, Notice, PageHeader, parseRange, pct, RangeTabs, Section, setupItems, SetupRequired, StatTile, StatusDot } from "../ui";
 
 export const dynamic = "force-dynamic";
@@ -114,7 +116,7 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
         />
       </Section>
 
-      <Section className="mt-4" title="全部授權" description={ok ? `共 ${ok.rows.length} 把` : undefined} flush>
+      <Section className="mt-4" title="全部授權" description={ok ? `共 ${ok.rows.length} 把。重發：換一把新的寄給買家。停權：違反條款時用，不發新的，可以恢復。` : undefined} flush>
         <DataTable
           columns={[
             { label: "授權碼" },
@@ -142,7 +144,13 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
             </span>,
             <Customer key="c" email={k.email} name={customers.get(k.email.toLowerCase())} />,
             <span key="s" className="whitespace-nowrap">
-              {k.status !== "active" ? (
+              {k.status === "suspended" ? (
+                <>
+                  <StatusDot tone="bad">已停權</StatusDot>
+                  {k.suspendedAt && <span className="ml-1.5 text-xs text-subtle">{formatDate(k.suspendedAt)}</span>}
+                  {k.suspendReason && <span className="mt-0.5 block max-w-56 text-xs break-words whitespace-normal text-subtle">{k.suspendReason}</span>}
+                </>
+              ) : k.status !== "active" ? (
                 <StatusDot tone="idle">已撤銷</StatusDot>
               ) : licenseExpired(k) ? (
                 <StatusDot tone="idle">已到期</StatusDot>
@@ -172,7 +180,14 @@ export default async function AdminLicenses({ searchParams }: { searchParams: Pr
             <span key="b" className="text-xs text-subtle">
               {k.usage.blocks.join("、")}
             </span>,
-            k.status === "active" ? <ReissueButton key="r" licenseId={k.id} label={k.display} /> : "",
+            k.status === "revoked" ? (
+              ""
+            ) : (
+              <div key="r" className="flex items-start gap-1.5">
+                {k.status === "active" && <ReissueButton licenseId={k.id} label={k.display} />}
+                <SuspendButton key="s" licenseId={k.id} label={k.display} suspended={k.status === "suspended"} billingSeat={isTeamPlan(k.plan) && (k.seat ?? 1) === 1} />
+              </div>
+            ),
           ])}
           empty={{ title: "還沒有授權", description: "有人付款完成後，SunUI 發出的授權碼會列在這裡。", icon: "license" }}
         />

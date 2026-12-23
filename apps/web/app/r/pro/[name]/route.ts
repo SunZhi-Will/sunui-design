@@ -61,7 +61,7 @@ export async function GET(
   const banner = [
     "/**",
     ` * SunUI Pro: ${item.title}`,
-    ` * Licensed copy (${license.displayKey}). Do not redistribute or publish this source.`,
+    ` * Licensed copy (${license.displayKey}). Do not redistribute or publish this source except as the license allows.`,
     ` * License terms: ${siteUrl()}/license`,
     " */",
   ].join("\n");

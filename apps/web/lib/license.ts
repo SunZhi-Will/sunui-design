@@ -138,6 +138,13 @@ async function validateKey(key: string): Promise<LicenseResult> {
   try {
     const license = await lookupLicense(key);
     if (!license) return { ok: false, status: 401, message: invalidKeyMessage() };
+    if (license.status === "suspended") {
+      return {
+        ok: false,
+        status: 403,
+        message: `This license key is suspended because the SunUI license terms were not followed. See ${siteUrl()}/license, then reply to your purchase email to sort it out.`,
+      };
+    }
     if (license.status !== "active") {
       return { ok: false, status: 403, message: "This license key has been disabled or revoked." };
     }

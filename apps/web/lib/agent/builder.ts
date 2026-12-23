@@ -110,7 +110,7 @@ export async function builderPrompt(item: RegistryItem, licensed?: { displayKey:
       `This is a finished, hand-tuned React + Tailwind component from SunUI (${base}/blocks/${item.name}). Create the files below exactly as written. Do not redesign it, rename its classes, swap the animation library or "simplify" the motion: the look and the motion are the reason I picked it.`,
       `Live preview to compare with: ${base}/preview/${item.name}`,
       licensed
-        ? `License: SunUI Pro, licensed copy (${licensed.displayKey}). It may be used in the license holder's own and client sites. Do not publish or redistribute this text or the source. Terms: ${base}/license`
+        ? `License: SunUI Pro, licensed copy (${licensed.displayKey}). It may be used in the license holder's own and client sites. Do not publish or redistribute this text or the source except as the license allows. Terms: ${base}/license`
         : `License: MIT.`,
     ]
       .filter(Boolean)

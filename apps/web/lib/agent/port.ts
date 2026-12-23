@@ -233,7 +233,7 @@ export async function portPrompt(item: RegistryItem, platform: PortPlatform, lic
       `**Port status.** ${levelSentence(item, platform, main[0]?.code)}`,
       `**Reference.** Live original: ${base}/blocks/${item.name} (preview only: ${base}/preview/${item.name}). Recording: ${absoluteMediaUrl(`/cards/${item.name}.mp4`)}.`,
       licensed
-        ? `**License.** SunUI Pro, licensed copy (${licensed.displayKey}). The ported code may ship in the license holder's own and client projects. Do not publish or redistribute this document or the ported source. Terms: ${base}/license`
+        ? `**License.** SunUI Pro, licensed copy (${licensed.displayKey}). The ported code may ship in the license holder's own and client projects. Do not publish or redistribute this document or the ported source except as the license allows. Terms: ${base}/license`
         : null,
     ]
       .filter(Boolean)

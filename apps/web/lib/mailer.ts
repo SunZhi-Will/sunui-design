@@ -183,7 +183,7 @@ export function notifyOwnerSharing(license: License, ips: number) {
       `授權碼 ${license.display}${seat}，方案 ${PLAN_NAME[license.plan]}，訂單 ${license.orderId}。`,
       `今天從大約 ${ips} 個不同 IP 安裝 Pro block。超過 20 個會自動擋下。`,
       "",
-      "換網路、出差、VPN 也會多幾個 IP，不一定是分享。如果確定外流，到後台「授權使用」按「重發」換掉這一把：",
+      "換網路、出差、VPN 也會多幾個 IP，不一定是分享。授權碼不小心流出去：到後台「授權使用」按「重發」，買家會收到新的一把。買家自己公開或轉分享：按「停權」，不會寄新的：",
       `${siteUrl()}/admin/licenses`,
     ].join("\n"),
   );

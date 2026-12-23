@@ -41,6 +41,11 @@ export default async function LicensePage({ params }: { params: LocaleParams }) 
       </section>
 
       <section className="mt-10 grid gap-3">
+        <h2 className="text-xl font-semibold tracking-tight">{t.breachTitle}</h2>
+        <p className="text-pretty text-subtle">{t.breachBody}</p>
+      </section>
+
+      <section className="mt-10 grid gap-3">
         <h2 className="text-xl font-semibold tracking-tight">{t.questionsTitle}</h2>
         <p className="text-pretty text-subtle">{t.questionsBody}</p>
       </section>

@@ -12,7 +12,8 @@
 // ordersession:{sid}  string：SHOPLINE sessionId 或 Polar checkout id → 訂單編號
 // ordertrade:{tid}    string：SHOPLINE tradeOrderId → 訂單編號（退款、爭議的通知只帶這個）
 // order:{id}:fulfill  string：入帳鎖（SET NX），重複的付款通知不會發兩把授權碼
-// license:{hash}      hash：id、orderId、plan、status（active / revoked）、email、createdAt、display、
+// license:{hash}      hash：id、orderId、plan、status（active / suspended / revoked）、email、createdAt、display、
+//                     suspendedAt、suspendReason（後台停權：違反授權條款，可恢復；revoked 是退款、拒付或重發，不可恢復）、
 //                     expiresAt（只有訂閱有）、remindedFor（已寄過到期提醒的 expiresAt）、seat（Team 的席位編號）、
 //                     autoRenew（1 = 到期自動扣款，0 = 已取消）、renewVia（polar / shopline）、polarSubscription、polarCustomer、
 //                     slpCustomer、slpInstrument（SHOPLINE 會員 id 與綁定的卡）、chargeFails、lastChargeAt、pastDueSince、
@@ -129,7 +130,10 @@ export type License = {
   id: string;
   orderId: string;
   plan: Plan;
-  status: "active" | "revoked";
+  status: "active" | "suspended" | "revoked";
+  /** 後台停權的時間與原因（只給後台看） */
+  suspendedAt?: string;
+  suspendReason?: string;
   email: string;
   createdAt: string;
   display: string;
@@ -182,12 +186,12 @@ async function foundingKey(email: string) {
   return `licfound:${(await sha256(`licfound:${email.trim().toLowerCase()}`)).slice(0, 32)}`;
 }
 
-/** 這個 email 是否已經有一把有效的 Founding 授權（退款撤銷的不算，可以再買）。 */
+/** 這個 email 是否已經有一把 Founding 授權（退款撤銷的不算，可以再買；停權中的算，不能用再買一席繞過）。 */
 export async function hasFoundingLicense(email: string) {
   const [r] = await run([["GET", await foundingKey(email)]]);
   if (typeof r.result !== "string") return false;
   const license = await getLicense(r.result);
-  return license?.status === "active";
+  return license?.status === "active" || license?.status === "suspended";
 }
 
 /**
@@ -260,6 +264,8 @@ function toLicense(raw: Record<string, string>): License | null {
     orderId: raw.orderId,
     plan: raw.plan as Plan,
     status: raw.status as License["status"],
+    suspendedAt: raw.suspendedAt || undefined,
+    suspendReason: raw.suspendReason || undefined,
     email: raw.email ?? "",
     createdAt: raw.createdAt,
     display: raw.display,
@@ -647,6 +653,29 @@ export async function reissueLicense(licenseId: string, secret: string) {
   }
   await run(commands);
   return { key, license, old, order };
+}
+
+/**
+ * 停權：違反授權條款（例如公開 Pro 原始碼）時，讓這一把立刻不能安裝，不發新碼。
+ * 自動續扣一併關掉（Polar 那邊由呼叫端先取消），不能一邊停權一邊扣款。只處理有效的授權。
+ */
+export async function suspendLicense(licenseId: string, reason: string, now = new Date()) {
+  const found = await licenseById(licenseId);
+  if (!found || found.license.status !== "active") return null;
+  await run([["HSET", `license:${found.hash}`, "status", "suspended", "suspendedAt", now.toISOString(), "suspendReason", reason]]);
+  if (found.license.autoRenew) await setAutoRenew(licenseId, false);
+  return found.license;
+}
+
+/** 恢復停權中的授權。退款、拒付、重發而撤銷的不能恢復。自動續扣維持關閉，由客戶自己在帳戶頁打開。 */
+export async function restoreLicense(licenseId: string) {
+  const found = await licenseById(licenseId);
+  if (!found || found.license.status !== "suspended") return null;
+  await run([
+    ["HSET", `license:${found.hash}`, "status", "active"],
+    ["HDEL", `license:${found.hash}`, "suspendedAt", "suspendReason"],
+  ]);
+  return found.license;
 }
 
 async function setLicenseStatus(licenseId: string | undefined, status: License["status"]) {
