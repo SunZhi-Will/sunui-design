@@ -1,7 +1,4 @@
 import {
-  notifyOwner,
-  notifyOwnerOrphan,
-  sendLicenseEmail,
   sendPaymentFailed,
   sendRenewalReminder,
   sendSubscriptionEnded,
@@ -11,6 +8,7 @@ import {
   sendUpdatesRenewalStopped,
   sendUpdatesRenewing,
 } from "@/lib/mailer";
+import { deliverOrderMail } from "@/lib/order-mail";
 import {
   chargeDue,
   clearShoplineCard,
@@ -141,17 +139,17 @@ async function chargeShopline(license: License, secret: string): Promise<"charge
   const outcome = await chargeRecurring(order, plan, { customerId: license.slpCustomer ?? "", instrumentId: license.slpInstrument ?? "" });
 
   if (outcome.outcome === "succeeded") {
-    const issued = await fulfillOrder(order, outcome.tradeOrderId, secret);
-    if (issued) {
-      await sendLicenseEmail(order, issued);
-      await notifyOwner(order, issued);
-    } else {
-      // 扣到錢卻沒有延長（授權在這段時間被撤銷）：關掉續扣避免再扣，通知站長退款
-      const orphaned = await getOrder(order.id).catch(() => null);
-      if (orphaned?.orphan) {
-        await setAutoRenew(license.id, false);
-        await notifyOwnerOrphan(orphaned);
-      }
+    try {
+      const credited = await fulfillOrder(order, outcome.tradeOrderId, secret);
+      if (credited.outcome === "busy" || credited.outcome === "stuck") throw new Error(`fulfilment ${credited.outcome}`);
+      // 扣到錢卻沒有延長（授權在這段時間被撤銷）：關掉續扣避免再扣，信是通知站長退款
+      if (credited.outcome === "orphan") await setAutoRenew(license.id, false);
+      await deliverOrderMail(order.id, secret);
+    } catch (error) {
+      // 錢已經扣到，只是還沒入帳：由 SHOPLINE 的付款通知補完。先記成處理中，入帳前不會再扣同一期
+      console.error(`[cron] charged but not credited ${order.id}`, error);
+      await markChargePending(license.id, order.id);
+      return "processing";
     }
     return "charged";
   }
@@ -160,7 +158,8 @@ async function chargeShopline(license: License, secret: string): Promise<"charge
     await markChargePending(license.id, order.id);
     return "processing";
   }
-  await markOrderFailed(order, outcome.tradeOrderId);
+  // 付款通知已經先入帳了：以入帳為準，不記失敗
+  if (!(await markOrderFailed(order, outcome.tradeOrderId))) return "processing";
   const firstFailure = !license.pastDueSince;
   const updated = await recordChargeAttempt(license.id, true);
   if (firstFailure && updated) await sendPaymentFailed(updated);

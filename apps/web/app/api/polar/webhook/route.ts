@@ -1,20 +1,20 @@
 import { after } from "next/server";
 
-import { notifyOwner, sendLicenseEmail, sendPaymentFailed } from "@/lib/mailer";
+import { sendPaymentFailed } from "@/lib/mailer";
+import { deliverOrderMail } from "@/lib/order-mail";
 import {
-  claimTrade,
-  createOrder,
   endSubscription,
   expectedMinor,
   fulfillOrder,
   getOrder,
   licenseForPolarSubscription,
-  linkPolarSubscription,
   logWebhook,
   markAmountMismatch,
   markPastDue,
+  orderSettled,
+  polarRenewalOrder,
   refundOrder,
-  releaseTrade,
+  repairRenewalLink,
   setAutoRenew,
   syncSubscriptionPlan,
   type Order,
@@ -22,7 +22,7 @@ import {
 import { planForPolarProduct } from "@/lib/polar";
 import { parsePolarEvent, verifyPolarSignature, type ParsedPolarEvent } from "@/lib/polar-core";
 import { pipeline } from "@/lib/redis";
-import { isSubscription, prices } from "@/lib/site";
+import { isSubscription } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export const dynamic = "force-dynamic";
 // 拿到的 whsec_… 填進 POLAR_WEBHOOK_SECRET。
 // 月訂、年訂是 Polar 的訂閱商品：第一期 order.paid（billing_reason = subscription_create）照一般訂單入帳並記下訂閱 id；
 // 之後每一期 order.paid（subscription_cycle）沒有我們的訂單編號，用訂閱 id 找到授權，新建一筆續扣訂單後延長到期日。
-// 回應碼：驗簽失敗 403；找不到訂單 404、儲存失敗 500，Polar 會重送（最多 10 次，連續失敗 10 次會停用這個 webhook）。
+// 回應碼：驗簽失敗 403；找不到訂單 404、儲存失敗 500、另一個通知還在處理 503，Polar 會重送（最多 10 次，連續失敗 10 次會停用這個 webhook）。
 // 其他事件回 202，Polar 不會重送。
 
 const accepted = (extra: Record<string, unknown> = {}) => Response.json({ ok: true, ...extra }, { status: 202 });
@@ -93,37 +93,19 @@ export async function POST(request: Request) {
       return accepted();
     }
 
-    if (order.status === "paid" || order.status === "refunded") {
-      // 重送的通知：訂閱 id 可能上一次還沒記到，補記一次（冪等）
-      if (order.status === "paid" && parsed.subscriptionId && order.licenseId) {
-        await linkPolarSubscription(order.licenseId, parsed.subscriptionId, parsed.customerId);
-      }
-      record(order.id, "duplicate");
-      return accepted({ duplicate: true });
-    }
+    if (orderSettled(order)) return await alreadyDone(order.id, parsed, secret, record);
     if (!parsed.paid || parsed.currency !== "usd" || parsed.netAmount !== expectedMinor(order)) {
       await markAmountMismatch(order, parsed.polarOrderId);
       record(order.id, "amount_mismatch");
       return accepted({ mismatch: true });
     }
 
-    const issued = await fulfillOrder(order, parsed.polarOrderId, secret, { periodEnd: parsed.periodEnd });
-    if (!issued) {
-      record(order.id, "duplicate");
-      return accepted({ duplicate: true });
-    }
-    if (isSubscription(order.plan) && parsed.subscriptionId) {
-      await linkPolarSubscription(issued.licenseId, parsed.subscriptionId, parsed.customerId);
-    }
-    const paidOrder = order;
-    after(async () => {
-      await sendLicenseEmail(paidOrder, issued);
-      await notifyOwner(paidOrder, issued);
-    });
-    record(order.id, "paid");
-    return accepted();
-  } catch {
-    record(null, "store_failed");
+    return await credit(order, parsed, secret, record, "paid");
+  } catch (error) {
+    // Redis 出問題時 webhook:log 也可能寫不進去，所以另外留在伺服器紀錄
+    const reference = parsed.orderId || parsed.polarOrderId || null;
+    console.error(`[polar webhook] store_failed ${parsed.type} ${reference ?? "unknown order"}`, error);
+    record(reference, "store_failed");
     return Response.json({ error: "server_error" }, { status: 500 });
   }
 }
@@ -148,40 +130,49 @@ async function handleRenewal(parsed: ParsedPolarEvent, secret: string, record: R
     record(license.orderId, "ignored");
     return accepted({ ignored: true });
   }
-  if (!(await claimTrade("polar", parsed.polarOrderId))) {
-    record(license.orderId, "duplicate");
-    return accepted({ duplicate: true });
+  const fromProduct = planForPolarProduct(parsed.productId);
+  const plan = fromProduct && isSubscription(fromProduct) ? fromProduct : license.plan;
+  if (!isSubscription(plan)) {
+    record(license.orderId, "not_subscription");
+    return accepted({ ignored: true });
   }
+  // 同一個 Polar 交易編號永遠對到同一筆訂單：重送時接著處理那一筆，不會再延長一期
+  const order = await polarRenewalOrder(plan, license, parsed.polarOrderId);
+  if (!order) return retryLater(license.orderId, "stuck", record);
+  if (orderSettled(order)) return await alreadyDone(order.id, parsed, secret, record);
+  if (parsed.currency !== "usd" || parsed.netAmount !== expectedMinor(order)) {
+    await markAmountMismatch(order, parsed.polarOrderId);
+    record(order.id, "amount_mismatch");
+    return accepted({ mismatch: true });
+  }
+  return await credit(order, parsed, secret, record, "renewed");
+}
 
-  try {
-    const fromProduct = planForPolarProduct(parsed.productId);
-    const plan = fromProduct && isSubscription(fromProduct) ? fromProduct : license.plan;
-    if (!isSubscription(plan)) {
-      record(license.orderId, "not_subscription");
-      return accepted({ ignored: true });
-    }
-    const order = await createOrder(plan, license.email, { provider: "polar", recurring: true, target: license.id });
-    if (parsed.currency !== "usd" || parsed.netAmount !== prices[plan] * 100) {
-      await markAmountMismatch(order, parsed.polarOrderId);
-      record(order.id, "amount_mismatch");
-      return accepted({ mismatch: true });
-    }
-    const issued = await fulfillOrder(order, parsed.polarOrderId, secret, { periodEnd: parsed.periodEnd });
-    if (!issued) {
-      record(order.id, "duplicate");
-      return accepted({ duplicate: true });
-    }
-    after(async () => {
-      await sendLicenseEmail(order, issued);
-      await notifyOwner(order, issued);
-    });
-    record(order.id, "renewed");
-    return accepted();
-  } catch (error) {
-    // 沒入帳成功就放掉鎖，Polar 重送時可以再試
-    await releaseTrade("polar", parsed.polarOrderId).catch(() => {});
-    throw error;
-  }
+/** 入帳一筆 Polar 訂單。訂閱 id 和授權在同一次寫入，之後的續扣才找得到授權。 */
+async function credit(order: Order, parsed: ParsedPolarEvent, secret: string, record: Recorder, label: "paid" | "renewed") {
+  const { outcome } = await fulfillOrder(order, parsed.polarOrderId, secret, { periodEnd: parsed.periodEnd, link: linkOf(parsed) });
+  if (outcome === "settled") return await alreadyDone(order.id, parsed, secret, record);
+  if (outcome === "busy" || outcome === "stuck") return retryLater(order.id, outcome, record);
+  // orphan：付了錢但目標授權已不能延長，信是通知站長退款
+  record(order.id, outcome === "orphan" ? "orphan" : label);
+  after(() => deliverOrderMail(order.id, secret));
+  return accepted(outcome === "orphan" ? { orphan: true } : {});
+}
+
+const linkOf = (parsed: ParsedPolarEvent) => ({ polarSubscription: parsed.subscriptionId || undefined, polarCustomer: parsed.customerId || undefined });
+
+/** 重送的通知：上一次可能入帳了但沒記到訂閱 id、沒寄出信，補完才算重複。 */
+async function alreadyDone(orderId: string, parsed: ParsedPolarEvent, secret: string, record: Recorder) {
+  await repairRenewalLink(orderId, linkOf(parsed));
+  after(() => deliverOrderMail(orderId, secret));
+  record(orderId, "duplicate");
+  return accepted({ duplicate: true });
+}
+
+/** 還沒入帳就不能回 2xx，不然 Polar 不會再送。busy：另一個通知處理中；stuck：舊版留下的鎖，要人工確認。 */
+function retryLater(orderId: string, reason: "busy" | "stuck", record: Recorder) {
+  record(orderId, reason === "busy" ? "busy" : "stuck_lock");
+  return Response.json({ error: reason }, { status: 503, headers: { "Retry-After": "60" } });
 }
 
 /** 訂閱狀態：取消（用到這期結束）、恢復、扣款失敗（寬限期）、真正結束。 */

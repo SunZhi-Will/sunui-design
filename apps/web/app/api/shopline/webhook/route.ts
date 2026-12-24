@@ -1,6 +1,7 @@
 import { after } from "next/server";
 
-import { notifyOwner, notifyOwnerOrphan, sendLicenseEmail, sendPaymentFailed } from "@/lib/mailer";
+import { sendPaymentFailed } from "@/lib/mailer";
+import { deliverOrderMail } from "@/lib/order-mail";
 import {
   clearChargePending,
   disputeOrder,
@@ -8,19 +9,18 @@ import {
   findOrder,
   fulfillOrder,
   getLicense,
-  getOrder,
-  linkShoplineCustomer,
   logWebhook,
   markAmountMismatch,
   markOrderFailed,
+  orderSettled,
   recordChargeAttempt,
   refundOrder,
   rememberPendingCard,
+  repairRenewalLink,
   subscriptionLicenseFor,
 } from "@/lib/orders";
 import { shoplineCustomerRef, unbindCard } from "@/lib/shopline";
-import { isForeignReference, parseWebhook, verifyShoplineSignature } from "@/lib/shopline-core";
-import { isSubscription } from "@/lib/site";
+import { isForeignReference, ORDER_PATTERN, parseWebhook, verifyShoplineSignature } from "@/lib/shopline-core";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,8 @@ export const dynamic = "force-dynamic";
 // 與 customer.instrument.binded（訂閱綁卡、換卡），
 // 這一列專屬的 Sign Key 填進 SHOPLINE_SIGN_KEY。
 // 流程照作者 VideoAligner 的 webhook：別家產品的訂單回 200、找不到訂單回 404 讓對方重送、入帳冪等。
-// 回應碼：驗簽失敗 401；儲存失敗 500（SHOPLINE 會照排程重送，最多 16 次）。
+// 回應碼：驗簽失敗 401；儲存失敗 500、另一個通知還在處理 503（SHOPLINE 會照排程重送，最多 16 次）。
+// 只有訂單真的處理完才回 200。
 
 const ok = (extra: Record<string, unknown> = {}) => Response.json({ ok: true, ...extra });
 
@@ -99,8 +100,7 @@ export async function POST(request: Request) {
     // 續扣失敗（cron 送出時還在處理中，之後才失敗）：記一次失敗，cron 照重試排程再扣
     if (type === "trade.failed" || type === "trade.expired" || type === "trade.cancelled") {
       const order = await findOrder(ids);
-      if (order?.recurring && order.status === "pending") {
-        await markOrderFailed(order, ids.tradeOrderId);
+      if (order?.recurring && order.status === "pending" && (await markOrderFailed(order, ids.tradeOrderId))) {
         // 扣的是哪一把記在訂單上（訂閱或刷卡買斷都一樣）；沒有 target 的舊訂單才用 email 找訂閱
         const charged = order.target ? await getLicense(order.target) : await subscriptionLicenseFor(order.email);
         if (charged && charged.status === "active") {
@@ -130,41 +130,38 @@ export async function POST(request: Request) {
       record(null, "order_not_found");
       return Response.json({ error: "not_found" }, { status: 404 });
     }
-    if (order.status === "paid" || order.status === "refunded") {
-      record(order.id, "duplicate");
+    // 新台幣訂閱、刷卡買斷的第一筆是綁卡付款：卡和授權在同一次寫入，之後由 cron 續扣（買斷是一年後續購更新）
+    const link = { card: card.instrumentId ? card : undefined, customerRef: customerRef || (await shoplineCustomerRef(order.email)) };
+    // 重送的通知：上一次可能入帳了但沒接到卡、沒寄出信，補完才算重複
+    const alreadyDone = async (orderId: string) => {
+      await repairRenewalLink(orderId, link);
+      after(() => deliverOrderMail(orderId, secret));
+      record(orderId, "duplicate");
       return ok({ duplicate: true });
-    }
+    };
+    if (orderSettled(order)) return await alreadyDone(order.id);
     if (paid !== null && paid !== order.amountTwd * 100) {
       await markAmountMismatch(order, ids.tradeOrderId);
       record(order.id, "amount_mismatch");
       return ok({ mismatch: true });
     }
 
-    const issued = await fulfillOrder(order, ids.tradeOrderId, secret);
-    if (!issued) {
-      // 付了錢但目標授權已不能延長：記下來並通知站長退款（後台訂單會標 orphan）
-      const orphaned = await getOrder(order.id).catch(() => null);
-      if (orphaned?.orphan) {
-        record(order.id, "orphan");
-        after(() => notifyOwnerOrphan(orphaned).then(() => undefined));
-        return ok({ orphan: true });
-      }
-      record(order.id, "duplicate");
-      return ok({ duplicate: true });
+    const { outcome } = await fulfillOrder(order, ids.tradeOrderId, secret, { link });
+    if (outcome === "settled") return await alreadyDone(order.id);
+    if (outcome === "busy" || outcome === "stuck") {
+      // 還沒入帳就不能回 200，不然 SHOPLINE 不會再送。busy：另一個通知處理中；stuck：舊版留下的鎖，要人工確認
+      record(order.id, outcome === "busy" ? "busy" : "stuck_lock");
+      return Response.json({ error: outcome }, { status: 503, headers: { "Retry-After": "60" } });
     }
-    // 新台幣訂閱、刷卡買斷：第一筆是綁卡付款，把卡接到這筆訂單的授權上，之後由 cron 續扣（買斷是一年後續購更新）
-    if ((isSubscription(order.plan) || order.bindCard) && !order.recurring) {
-      await linkShoplineCustomer(issued.licenseId, customerRef || (await shoplineCustomerRef(order.email)), card.instrumentId ? card : undefined, order);
-    }
-    // 只有第一次入帳會走到這裡，重送的通知不會多寄
-    after(async () => {
-      await sendLicenseEmail(order, issued);
-      await notifyOwner(order, issued);
-    });
-    record(order.id, "paid");
-    return ok();
-  } catch {
-    record(null, "store_failed");
+    // orphan：付了錢但目標授權已不能延長，通知站長退款（後台訂單會標 orphan）
+    record(order.id, outcome === "orphan" ? "orphan" : "paid");
+    after(() => deliverOrderMail(order.id, secret));
+    return ok(outcome === "orphan" ? { orphan: true } : {});
+  } catch (error) {
+    // Redis 出問題時 webhook:log 也可能寫不進去，所以另外留在伺服器紀錄
+    const orderId = ORDER_PATTERN.test(ids.referenceOrderId) ? ids.referenceOrderId : null;
+    console.error(`[shopline webhook] store_failed ${type} ${orderId ?? "unknown order"}`, error);
+    record(orderId, "store_failed");
     return Response.json({ error: "server_error" }, { status: 500 });
   }
 }

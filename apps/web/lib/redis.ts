@@ -31,6 +31,61 @@ export async function pipeline(commands: RedisCommand[]): Promise<RedisReply[] |
 }
 
 /**
+ * 條件都成立才一次寫入全部指令。pipeline 不是原子操作（中間可能插進別人的指令，也可能只做到一半），
+ * 帳務的最後寫入要用這個：Lua 腳本在 Redis 裡一次跑完，中間不會有別的指令。
+ *
+ * ARGV 的格式（不用 cjson，Upstash 文件沒有列它）：條件數，接著每個條件是「長度、指令、期望值」，再來每個寫入是「長度、指令」。
+ * 沒有這個 key 或欄位時當成空字串。回傳 0 = 全部寫入；n = 第 n 個條件不成立，什麼都沒寫。
+ */
+export const ATOMIC_SCRIPT = `
+local i = 1
+local function take()
+  local n = tonumber(ARGV[i])
+  local command = {}
+  for j = 1, n do command[j] = ARGV[i + j] end
+  i = i + n + 1
+  return command
+end
+local guards = tonumber(ARGV[i])
+i = i + 1
+for g = 1, guards do
+  local value = redis.call(unpack(take()))
+  local expected = ARGV[i]
+  i = i + 1
+  if (value or '') ~= expected then return g end
+end
+while i <= #ARGV do redis.call(unpack(take())) end
+return 0
+`;
+
+/** 條件：GET 或 HGET 讀到的值要等於 expected（沒有值是空字串）。 */
+export type Guard = { read: ["GET", string] | ["HGET", string, string]; expected: string };
+
+/** ATOMIC_SCRIPT 的 EVAL 指令。用到的 key 全部列在 KEYS，Upstash 開了嚴格鎖定也能跑。 */
+export function atomicCommand(guards: Guard[], commands: RedisCommand[]): RedisCommand {
+  const keys = [...new Set([...guards.map((g) => g.read[1]), ...commands.map((c) => String(c[1]))])];
+  const args = [guards.length, ...guards.flatMap((g) => [g.read.length, ...g.read, g.expected]), ...commands.flatMap((c) => [c.length, ...c])];
+  return ["EVAL", ATOMIC_SCRIPT, keys.length, ...keys, ...args.map(String)];
+}
+
+export async function atomic(guards: Guard[], commands: RedisCommand[]): Promise<number> {
+  const config = redisConfig();
+  if (!config) throw new Error("Redis is not configured");
+  // 單一指令走根路徑（Upstash 文件示範的 EVAL 用法），不放進 pipeline
+  const response = await fetch(config.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(atomicCommand(guards, commands)),
+    cache: "no-store",
+  });
+  const reply = (await response.json().catch(() => ({}))) as RedisReply;
+  if (!response.ok || reply.error) throw new Error(`Redis script failed: ${reply.error ?? response.status}`);
+  const failed = Number(reply.result);
+  if (!Number.isInteger(failed) || reply.result === null) throw new Error("Redis script returned an unexpected reply");
+  return failed;
+}
+
+/**
  * 讀一個字串 key，可以被 Next.js 快取 revalidate 秒。給靜態頁（ISR）用：pipeline 是 no-store 的 POST，
  * 靜態頁在執行時重新產生時呼叫它會報 "Page changed from static to dynamic"，重新產生失敗。
  * 用 Upstash REST 的 GET /get/<key>，未設定時回 null。

@@ -70,3 +70,14 @@ node apps/web/scripts/sync-media.mjs
 ## 本機模擬正式環境
 
 `.claude/launch.json` 的 `web-standalone`：用和 Docker 相同的 standalone 輸出建置並跑在 3118 埠，媒體讀 R2。
+
+## 付款入帳出問題時怎麼查（2026-12-24 起）
+
+入帳的所有寫入在一個 Redis 腳本裡一次完成（`lib/orders.ts` 的 `fulfillOrder`，`lib/redis.ts` 的 `atomic`）。沒有入帳就不會回成功，金流會重送。後台「訂單」頁的付款通知紀錄：
+
+- `store_failed`：Redis 讀寫失敗，等重送。Redis 整個連不上時這裡也寫不進去，要看 Cloud Run 紀錄裡的 `store_failed`。
+- `busy`：另一個通知正在處理同一筆，等重送。
+- `stuck_lock`：2026-12-24 以前的流程中斷留下的鎖，不會自動入帳，要人工確認。
+- `orphan`：收到款但沒有授權可以延長，要退款。
+
+`node scripts/stuck-orders.mjs` 列出卡住、沒接到卡、信沒寄出的訂單，預設只讀。補入帳的用法寫在檔案開頭。
