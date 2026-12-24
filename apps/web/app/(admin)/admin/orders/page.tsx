@@ -34,6 +34,9 @@ const RESULT_TONE: Record<string, "ok" | "warn" | "bad" | "idle"> = {
   order_not_found: "bad",
   bad_signature: "bad",
   store_failed: "bad",
+  orphan: "bad",
+  busy: "warn",
+  stuck_lock: "bad",
 };
 
 const TABLE_LIMIT = 500;

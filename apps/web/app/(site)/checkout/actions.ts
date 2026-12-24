@@ -12,7 +12,7 @@ import { userSecret } from "@/lib/user-session";
 import { upsertUser } from "@/lib/users";
 import { getLocale } from "@/lib/i18n-server";
 import { clientIp } from "@/lib/license";
-import { notifyOwner, sendLicenseEmail } from "@/lib/mailer";
+import { deliverOrderMail } from "@/lib/order-mail";
 import {
   attachSession,
   buyoutLicenseFor,
@@ -22,8 +22,6 @@ import {
   getOrder,
   hasActiveAutoRenew,
   hasFoundingLicense,
-  linkPolarSubscription,
-  linkShoplineCustomer,
   ORDER_COOKIE,
   rememberOrderCard,
   subscriptionLicenseFor,
@@ -35,7 +33,6 @@ import {
   createCardBindPayment,
   createCheckoutSession,
   devCheckout,
-  shoplineCustomerRef,
   shoplineRecurringReady,
 } from "@/lib/shopline";
 import { foundingWindow, isBuyoutWithUpdates, isPlan, isSubscription, isTeamPlan, isUpdatePlan, planOnSale } from "@/lib/site";
@@ -136,19 +133,11 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
 
   // 本機開發模式：不經過 SHOPLINE / Polar，直接入帳，方便測完整流程
   if (provider === "shopline" ? devCheckout() : devPolar()) {
-    const issued = await fulfillOrder(order, "", process.env.SUNUI_ADMIN_TOKEN ?? "dev-secret");
     // 訂閱：假裝綁好卡 / 建好 Polar 訂閱，續扣流程（cron、/account）在本機也能走一遍
-    if (issued && (isSubscription(plan) || bindCard)) {
-      if (provider === "shopline") {
-        await linkShoplineCustomer(issued.licenseId, await shoplineCustomerRef(email), { customerId: "dev", instrumentId: `dev_${order.id}` });
-      } else {
-        await linkPolarSubscription(issued.licenseId, `dev_${order.id}`, "dev");
-      }
-    }
-    if (issued) {
-      await sendLicenseEmail(order, issued);
-      await notifyOwner(order, issued);
-    }
+    const secret = process.env.SUNUI_ADMIN_TOKEN ?? "dev-secret";
+    const link = provider === "shopline" ? { card: { customerId: "dev", instrumentId: `dev_${order.id}` } } : { polarSubscription: `dev_${order.id}`, polarCustomer: "dev" };
+    await fulfillOrder(order, "", secret, { link });
+    await deliverOrderMail(order.id, secret);
     redirect(`/checkout/done?o=${order.id}`);
   }
 
