@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./registry/**/*", "./content/**/*", "./lib/**/*", "./registry.json"],
   },
+  // 記憶體（2026-12-24）：Next 在每個預先產好的頁面第一次被讀取時，會把整份頁面再抄一份到 .next/server/app/route-cache。
+  // Cloud Run 的檔案寫入算在記憶體裡，爬蟲逛過上千頁就會超過 1 GiB 被強制重啟。關掉寫入磁碟，
+  // 頁面照樣從映像讀、常用的留在記憶體快取（上限 50 MB）。首頁與定價頁重新產生的結果只留在記憶體，
+  // 被擠掉時下一位訪客會先看到一次部署當時的版本，幾秒內自動更新：價格或開賣狀態變動當天要重新部署。
+  // 量測見 reports/正式站記憶體超限原因與修正-2026-12-24.md
+  experimental: { isrFlushToDisk: false },
   // 不走 Vercel 圖片優化：Hobby 每月 5,000 次轉換，超過就整個團隊停權（2026-11-25 已因 CPU 停過一次）。
   // 用到 next/image 的都是 public/ 裡預先截好、尺寸固定的海報與卡片圖，直接送原檔即可。
   // 見 reports/部署平台流量爆量與是否換平台深度分析-2026-11-26.md 第 7 節
