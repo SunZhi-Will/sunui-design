@@ -34,24 +34,12 @@ const nextConfig: NextConfig = {
   // 純設定、不經 middleware，靜態頁照樣直接回應、可以快取。見 reports/全站改可快取免費部署規劃-2026-11-28.md
   async rewrites() {
     return {
-      // 型錄卡片就地展開的面板（攔截路由 @modal/(.)blocks/[slug]）：Next 自動產生的攔截改寫只認
-      // /<語言>/blocks/<名稱>，英文網址沒有前綴就不會被攔截、變成跳到完整頁面。站內換頁（帶 Next-Url 標頭）
-      // 從英文頁面點進 /blocks/<名稱> 時，自己改寫到英文的攔截路由。直接開網址沒有這個標頭，照常是完整頁面。
-      beforeFiles: [
-        {
-          source: "/blocks/:slug",
-          // 中文、日文頁面的連結都帶前綴，不會走到這條
-          has: [{ type: "header", key: "next-url" }],
-          destination: "/en/%28.%29blocks/:slug",
-        },
-      ],
       afterFiles: [
         { source: "/", destination: "/en" },
         { source: `/:section(${PUBLIC_SECTIONS})`, destination: "/en/:section" },
         { source: `/:section(${PUBLIC_SECTIONS})/:rest*`, destination: "/en/:section/:rest*" },
         { source: "/:file(opengraph-image.*)", destination: "/en/:file" },
       ],
-      fallback: [],
     };
   },
   async redirects() {

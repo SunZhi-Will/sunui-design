@@ -10,10 +10,12 @@ export default [
     {
         // 這份規則只管舊的 npm 套件（packages/、src/）。網站 apps/web 由 CI 的 web job 檢查：型別、測試、建置。
         // reports/、research_notes/ 是分析用的附件，不是產品程式。
+        // promo/ 是在本機錄宣傳片的 Node 腳本，同樣不屬於 npm 套件。
         ignores: [
             'apps/**',
             'reports/**',
             'research_notes/**',
+            'promo/**',
             'public/**',
             'storybook-static/**',
             'coverage/**',
