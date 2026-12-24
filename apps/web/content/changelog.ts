@@ -49,6 +49,24 @@ export const launchEntry: Pick<ChangelogEntry, "title" | "body"> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: "2026-12-25",
+    kind: "improved",
+    tier: "free",
+    blocks: ["micro-interactions"],
+    title: {
+      en: "Micro Interactions: eight more controls that push back",
+      "zh-TW": "微互動：再加八個有手感的控制項",
+      "zh-CN": "微交互：再加八个有手感的控件",
+      ja: "マイクロインタラクション：手応えのあるコントロールを 8 個追加",
+    },
+    body: {
+      en: "A slider that holds at every stop, a segmented control that stretches as it moves, a send button that becomes its own progress bar, pull to refresh and more. Hold to confirm now lands in solid red.",
+      "zh-TW": "每一格都會吸住的滑桿、移動時會拉伸的分段控制、變成進度條的送出鍵、下拉更新等等。長按確認完成時會落定成實心紅色。",
+      "zh-CN": "每一格都会吸住的滑块、移动时会拉伸的分段控件、变成进度条的发送键、下拉刷新等等。长按确认完成时会落定成实心红色。",
+      ja: "目盛りごとに吸い付くスライダー、動くと伸びるセグメント、進捗バーに変わる送信ボタン、プル更新など。長押しの確定は赤い塗りで収まるようになりました。",
+    },
+  },
+  {
     date: "2026-12-13",
     kind: "new",
     tier: "pro",

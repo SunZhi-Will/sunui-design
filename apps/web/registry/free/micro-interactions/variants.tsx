@@ -30,10 +30,10 @@ export const featured = "slide-to-confirm";
 
 // Operation hints below the card (the demo has no such copy, all four languages are here); the button text of swipe and long press is itself the hint, so it is not labeled separately
 const hintCopy = {
-  en: { click: "Click", type: "Click and type", swipe: "Swipe a row left", drag: "Drag the handle" },
-  "zh-TW": { click: "點一下", type: "點進去輸入", swipe: "把一列往左滑", drag: "拖曳把手" },
-  "zh-CN": { click: "点一下", type: "点进去输入", swipe: "把一行向左滑", drag: "拖动把手" },
-  ja: { click: "クリック", type: "クリックして入力", swipe: "行を左にスワイプ", drag: "ハンドルをドラッグ" },
+  en: { click: "Click", type: "Click and type", swipe: "Swipe a row left", drag: "Drag the handle", pull: "Pull the list down" },
+  "zh-TW": { click: "點一下", type: "點進去輸入", swipe: "把一列往左滑", drag: "拖曳把手", pull: "把清單往下拉" },
+  "zh-CN": { click: "点一下", type: "点进去输入", swipe: "把一行向左滑", drag: "拖动把手", pull: "把列表往下拉" },
+  ja: { click: "クリック", type: "クリックして入力", swipe: "行を左にスワイプ", drag: "ハンドルをドラッグ", pull: "リストを下に引く" },
 };
 
 type Hint = keyof (typeof hintCopy)["en"];
@@ -66,6 +66,14 @@ const hints: Record<MicroInteractionId, Hint | null> = {
   "crop-frame": "click",
   "sort-handle": "drag",
   "resize-frame": "drag",
+  "segment-stretch": "click",
+  "detent-slider": "drag",
+  "check-morph": "click",
+  "copy-morph": "click",
+  "send-morph": "click",
+  "audio-pill": "click",
+  "pull-refresh": "pull",
+  "theme-eclipse": "click",
 };
 
 /** Home catalog: one card per micro-interaction, with the same content as that cell in the demo. */

@@ -8,8 +8,10 @@ import {
   useAnimate,
   useDragControls,
   useMotionValue,
+  useMotionValueEvent,
   useReducedMotion,
   useTransform,
+  type MotionValue,
   type PanInfo,
   type Variants,
 } from "framer-motion";
@@ -22,6 +24,7 @@ import {
   useState,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 
@@ -55,6 +58,14 @@ export const microInteractions = [
   "crop-frame",
   "sort-handle",
   "resize-frame",
+  "segment-stretch",
+  "detent-slider",
+  "check-morph",
+  "copy-morph",
+  "send-morph",
+  "audio-pill",
+  "pull-refresh",
+  "theme-eclipse",
 ] as const;
 
 export type MicroInteractionId = (typeof microInteractions)[number];
@@ -807,8 +818,10 @@ export interface HoldToConfirmProps {
 }
 
 export function HoldToConfirm({ label = "Hold to delete", doneLabel = "Deleted", duration = 1.2, onConfirm, resetAfter = 1800, className }: HoldToConfirmProps) {
+  const reduce = useReducedMotion() ?? false;
   const progress = useMotionValue(0);
   const [done, setDone] = useState(false);
+  const [held, setHeld] = useState(false);
   const holding = useRef<ReturnType<typeof animate> | null>(null);
 
   useEffect(() => {
@@ -824,6 +837,7 @@ export function HoldToConfirm({ label = "Hold to delete", doneLabel = "Deleted",
 
   const start = () => {
     if (done) return;
+    setHeld(true);
     holding.current?.stop();
     // Progress is information, so the linear fill stays with reduced motion
     holding.current = animate(progress, 1, {
@@ -836,18 +850,29 @@ export function HoldToConfirm({ label = "Hold to delete", doneLabel = "Deleted",
     });
   };
   const cancel = () => {
+    setHeld(false);
     if (done || progress.get() >= 1) return;
     holding.current?.stop();
     holding.current = animate(progress, 0, { duration: 0.3, ease: "easeOut" });
   };
 
+  const face = (finished: boolean) => (
+    <span className="inline-flex items-center justify-center gap-2">
+      <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {finished ? <path d="M3 8.5l3 3 7-7" /> : <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5" />}
+      </svg>
+      {finished ? doneLabel : label}
+    </span>
+  );
+
   return (
-    <button
+    <motion.button
       type="button"
       onPointerDown={start}
       onPointerUp={cancel}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
+      onBlur={cancel}
       onKeyDown={(e) => {
         if ((e.key === " " || e.key === "Enter") && !e.repeat) {
           e.preventDefault();
@@ -858,22 +883,41 @@ export function HoldToConfirm({ label = "Hold to delete", doneLabel = "Deleted",
         if (e.key === " " || e.key === "Enter") cancel();
       }}
       onContextMenu={(e) => e.preventDefault()}
+      // The key sinks under the finger and springs back the moment the hold lands
+      animate={{ scale: held && !done && !reduce ? 0.97 : 1 }}
+      transition={done ? pop : snappy}
       className={cn(
         "relative inline-flex h-10 select-none items-center overflow-hidden rounded-md border border-border bg-background px-5 text-sm font-medium text-foreground touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className,
       )}
     >
-      <motion.span aria-hidden="true" className="absolute inset-0 origin-left bg-destructive/15" style={{ scaleX: progress }} />
-      <span className="relative inline-flex items-center gap-2">
-        <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {done ? <path d="M3 8.5l3 3 7-7" /> : <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5" />}
-        </svg>
-        {done ? doneLabel : label}
+      <motion.span aria-hidden="true" className="absolute inset-0 origin-left bg-destructive/20" style={{ scaleX: progress }} />
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-0 bg-destructive"
+        initial={false}
+        animate={{ opacity: done ? 1 : 0 }}
+        transition={{ duration: reduce ? 0 : 0.14 }}
+      />
+      {/* Both labels share one cell, so the key keeps its width when the words change */}
+      <span className="relative grid">
+        {[false, true].map((finished) => (
+          <motion.span
+            key={String(finished)}
+            aria-hidden={finished !== done}
+            className={cn("[grid-area:1/1]", finished && "text-white dark:text-neutral-950")}
+            initial={false}
+            animate={{ opacity: finished === done ? 1 : 0, y: finished === done || reduce ? 0 : finished ? 14 : -14 }}
+            transition={reduce ? { duration: 0 } : { ...snappy, opacity: { duration: 0.12 } }}
+          >
+            {face(finished)}
+          </motion.span>
+        ))}
       </span>
       <span className="sr-only" aria-live="polite">
         {done ? doneLabel : ""}
       </span>
-    </button>
+    </motion.button>
   );
 }
 
@@ -1900,45 +1944,7 @@ export function CropFrame({ ratios = defaultRatios, label = "Aspect ratio", src,
           ))}
         </motion.div>
       </div>
-      <SegmentedChoice label={label} options={ratios.map((x) => x.label)} value={ri} onChange={setRi} />
-    </div>
-  );
-}
-
-/** Small segmented control with a sliding pill; arrow keys move the choice */
-function SegmentedChoice({ label, options, value, onChange }: { label: string; options: string[]; value: number; onChange: (i: number) => void }) {
-  const base = useId();
-  const t = useSpring(snappy);
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const move = (e: KeyboardEvent, d: number) => {
-    e.preventDefault();
-    const n = (value + d + options.length) % options.length;
-    onChange(n);
-    refs.current[n]?.focus();
-  };
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-full bg-muted p-0.5">
-      {options.map((o, i) => (
-        <button
-          key={o}
-          ref={(el) => {
-            refs.current[i] = el;
-          }}
-          type="button"
-          role="radio"
-          aria-checked={i === value}
-          tabIndex={i === value ? 0 : -1}
-          onClick={() => onChange(i)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowRight" || e.key === "ArrowDown") move(e, 1);
-            if (e.key === "ArrowLeft" || e.key === "ArrowUp") move(e, -1);
-          }}
-          className={cn("relative h-7 rounded-full px-3 text-xs tabular-nums", i === value ? "text-foreground" : "text-muted-foreground hover:text-foreground", ring)}
-        >
-          {i === value && <motion.span layoutId={`${base}-pill`} transition={t} className="absolute inset-0 rounded-full bg-background shadow-sm" />}
-          <span className="relative">{o}</span>
-        </button>
-      ))}
+      <SegmentStretch label={label} options={ratios.map((x) => x.label)} value={ri} onValueChange={setRi} />
     </div>
   );
 }
@@ -2118,11 +2124,927 @@ export function ResizeFrame({ label = "Resize", defaultSize = { w: 160, h: 96 },
 }
 
 /* ------------------------------------------------------------------ */
+/* Control feel (added 2026-12-25): controls that push back, stretch or change shape under the hand */
+
+const spotText = "text-[color:var(--sunui-spot,var(--primary))]";
+const raised =
+  "bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.08)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_0_0_1px_rgb(255_255_255/0.1)]";
+const limit = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/* ---- Segment stretch: the leading edge of the pill leaves first, the trailing edge catches up ---- */
+
+export interface SegmentStretchProps {
+  label: string;
+  options: string[];
+  /** Index of the chosen option */
+  value?: number;
+  defaultValue?: number;
+  onValueChange?: (index: number) => void;
+  className?: string;
+}
+
+const lead = { type: "spring", stiffness: 760, damping: 44 } as const;
+const trail = { type: "spring", stiffness: 260, damping: 32 } as const;
+
+export function SegmentStretch({ label, options, value, defaultValue = 0, onValueChange, className }: SegmentStretchProps) {
+  const reduce = useReducedMotion() ?? false;
+  const [inner, setInner] = useState(defaultValue);
+  const current = limit(value ?? inner, 0, options.length - 1);
+  const track = useRef<HTMLDivElement>(null);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const placed = useRef(false);
+  const left = useMotionValue(0);
+  const right = useMotionValue(0);
+  // Written on the spot instead of derived with useTransform, which can drop the very first measurement
+  const width = useMotionValue(0);
+  const sync = () => width.set(Math.max(0, right.get() - left.get()));
+  useMotionValueEvent(left, "change", sync);
+  useMotionValueEvent(right, "change", sync);
+
+  useLayoutEffect(() => {
+    const el = refs.current[current];
+    if (!el || !track.current) return;
+    const l = el.offsetLeft;
+    const r = l + el.offsetWidth;
+    if (!placed.current || reduce) {
+      left.jump(l);
+      right.jump(r);
+    } else {
+      const forward = l > left.get();
+      animate(left, l, forward ? trail : lead);
+      animate(right, r, forward ? lead : trail);
+    }
+    placed.current = true;
+  }, [current, reduce, left, right]);
+
+  // Late fonts, translated labels and resizes move the options, so the pill follows without a spring
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => {
+      const on = refs.current[current];
+      if (!on || left.isAnimating() || right.isAnimating()) return;
+      left.jump(on.offsetLeft);
+      right.jump(on.offsetLeft + on.offsetWidth);
+    });
+    watch.observe(el);
+    refs.current.forEach((b) => b && watch.observe(b));
+    return () => watch.disconnect();
+  }, [current, left, right]);
+
+  const choose = (i: number) => {
+    if (i === current) return;
+    if (value === undefined) setInner(i);
+    onValueChange?.(i);
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    const n = options.length;
+    const next = { ArrowRight: (current + 1) % n, ArrowDown: (current + 1) % n, ArrowLeft: (current - 1 + n) % n, ArrowUp: (current - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    choose(next);
+    refs.current[next]?.focus();
+  };
+
+  return (
+    <div
+      ref={track}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className={cn("relative inline-flex overflow-hidden rounded-lg bg-muted p-1 shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)]", className)}
+    >
+      <motion.span aria-hidden="true" style={{ x: left, width }} className={cn("absolute inset-y-1 left-0 rounded-[5px] dark:bg-foreground/15", raised)} />
+      {options.map((o, i) => (
+        <button
+          key={o}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={i === current}
+          tabIndex={i === current ? 0 : -1}
+          onClick={() => choose(i)}
+          className={cn(
+            "relative h-8 rounded-[5px] px-3.5 text-sm font-medium tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            i === current ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---- Detent slider: every stop holds the handle, then lets go of it halfway to the next ---- */
+
+export interface DetentStop {
+  value: number;
+  /** Shown above the track and read by screen readers */
+  label: string;
+}
+
+export interface DetentSliderProps {
+  label: string;
+  stops: DetentStop[];
+  value?: number;
+  defaultValue?: number;
+  onValueChange?: (value: number) => void;
+  /** A short vibration on each stop, on phones that support it */
+  haptics?: boolean;
+  className?: string;
+}
+
+export function DetentSlider({ label, stops, value, defaultValue, onValueChange, haptics = false, className }: DetentSliderProps) {
+  const reduce = useReducedMotion() ?? false;
+  const last = stops.length - 1;
+  const indexOf = (v: number | undefined) => Math.max(0, stops.findIndex((s) => s.value === v));
+  const [inner, setInner] = useState(() => indexOf(defaultValue));
+  const current = value === undefined ? inner : indexOf(value);
+  const latest = useRef(current);
+  latest.current = current;
+  const track = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(false);
+  const id = useId();
+  // Position in stops: 1.5 is halfway between the second and the third
+  const pos = useMotionValue(current);
+  const left = useTransform(pos, (p) => `${limit(p / Math.max(1, last), -0.03, 1.03) * 100}%`);
+  const fill = useTransform(pos, (p) => limit(p / Math.max(1, last), 0, 1));
+
+  const go = useCallback(
+    (to: number) => {
+      if (reduce) pos.jump(to);
+      else animate(pos, to, { type: "spring", stiffness: 620, damping: 30, mass: 0.7 });
+    },
+    [pos, reduce],
+  );
+  const choose = (i: number) => {
+    const next = limit(i, 0, last);
+    if (next === latest.current) return;
+    latest.current = next;
+    if (value === undefined) setInner(next);
+    if (haptics) navigator.vibrate?.(5);
+    onValueChange?.(stops[next].value);
+  };
+  useEffect(() => {
+    if (!held) go(current);
+  }, [current, held, go]);
+
+  const pull = (clientX: number) => {
+    const box = track.current!.getBoundingClientRect();
+    const raw = limit((clientX - box.left) / box.width, 0, 1) * last;
+    const near = Math.round(raw);
+    const off = (raw - near) * 2; // -1 to 1 across the reach of this stop
+    choose(near);
+    // Cubed, so the handle barely leaves the stop at first and then breaks free
+    go(near + (off * off * off) / 2);
+  };
+  const release = () => {
+    setHeld(false);
+    go(latest.current);
+  };
+
+  return (
+    <div className={cn("w-60 max-w-full select-none", className)}>
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+        <span id={id} className="font-medium">
+          {label}
+        </span>
+        <span aria-hidden="true" className="tabular-nums text-muted-foreground">
+          {stops[current]?.label}
+        </span>
+      </div>
+      <div
+        className="group relative mx-2.5 cursor-pointer touch-pan-y pb-1 pt-0.5"
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          track.current?.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true });
+          setHeld(true);
+          pull(e.clientX);
+        }}
+        onPointerMove={(e) => held && pull(e.clientX)}
+        onPointerUp={release}
+        onPointerCancel={release}
+      >
+        <div ref={track} className="relative h-7">
+          <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-foreground/10 shadow-[inset_0_1px_2px_rgb(0_0_0/0.1)]">
+            <motion.div style={{ scaleX: fill }} className="h-full origin-left bg-[color:var(--sunui-spot,var(--primary))]" />
+          </div>
+          <motion.div
+            role="slider"
+            tabIndex={0}
+            aria-labelledby={id}
+            aria-valuemin={0}
+            aria-valuemax={last}
+            aria-valuenow={current}
+            aria-valuetext={stops[current]?.label}
+            onKeyDown={(e) => {
+              const next = { ArrowRight: current + 1, ArrowUp: current + 1, ArrowLeft: current - 1, ArrowDown: current - 1, PageUp: current + 1, PageDown: current - 1, Home: 0, End: last }[e.key];
+              if (next === undefined) return;
+              e.preventDefault();
+              choose(next);
+            }}
+            style={{ left, x: "-50%", y: "-50%" }}
+            animate={{ scale: held && !reduce ? 1.12 : 1 }}
+            transition={snappy}
+            className="absolute top-1/2 grid size-6 place-items-center rounded-full bg-background shadow-[0_0_0_1px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground dark:shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_1px_3px_rgb(0_0_0/0.5)]"
+          >
+            <span className="size-2 rounded-full bg-[color:var(--sunui-spot,var(--primary))]" />
+          </motion.div>
+        </div>
+        <div aria-hidden="true" className="relative h-2">
+          {stops.map((s, i) => (
+            <DetentDot key={s.value} pos={pos} index={i} last={Math.max(1, last)} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Lights as the handle arrives and swells while it sits on the stop */
+function DetentDot({ pos, index, last }: { pos: MotionValue<number>; index: number; last: number }) {
+  const opacity = useTransform(pos, [index - 0.35, index - 0.05], [0, 1]);
+  const scale = useTransform(pos, [index - 0.4, index, index + 0.4], [1, 1.5, 1]);
+  return (
+    <motion.span style={{ left: `${(index / last) * 100}%`, x: "-50%", scale }} className="absolute top-0.5 size-1 rounded-full bg-foreground/25">
+      <motion.span style={{ opacity }} className="absolute inset-0 rounded-full bg-[color:var(--sunui-spot,var(--primary))]" />
+    </motion.span>
+  );
+}
+
+/* ---- Check morph: the square box rounds into a disc and the check draws ---- */
+
+export interface CheckMorphProps {
+  label: ReactNode;
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
+  className?: string;
+}
+
+export function CheckMorph({ label, checked, defaultChecked = false, onChange, className }: CheckMorphProps) {
+  const reduce = useReducedMotion() ?? false;
+  const [on, set] = useToggle(checked, defaultChecked, onChange);
+  const t = reduce ? instant : { type: "spring" as const, stiffness: 420, damping: 24 };
+  return (
+    <label className={cn("group inline-flex cursor-pointer select-none items-center gap-3 text-sm", className)}>
+      <input type="checkbox" className="peer sr-only" checked={on} onChange={(e) => set(e.target.checked)} />
+      <motion.span
+        aria-hidden="true"
+        initial={false}
+        animate={{ borderRadius: on ? 14 : 8 }}
+        transition={t}
+        className={cn(
+          "relative grid size-7 shrink-0 place-items-center overflow-hidden shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--foreground)_30%,transparent),inset_0_2px_3px_rgb(0_0_0/0.06)] transition-[scale] duration-150 group-hover:bg-foreground/[0.04] motion-safe:group-active:scale-[0.88]",
+          "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+        )}
+      >
+        {/* The colour floods out from the middle, a touch behind the corners */}
+        <motion.span
+          initial={false}
+          animate={{ scale: on ? 1 : 0, opacity: on ? 1 : 0 }}
+          transition={reduce ? instant : on ? { type: "spring", stiffness: 480, damping: 30 } : { duration: 0.16 }}
+          className={cn("absolute -inset-1 rounded-full", spotBg)}
+        />
+        <svg viewBox="0 0 16 16" className="relative size-4 text-[color:var(--sunui-spot-foreground,var(--primary-foreground))]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <motion.path
+            d="M3.5 8.5l3 3 6-7"
+            initial={false}
+            animate={{ pathLength: on ? 1 : 0, opacity: on ? 1 : 0 }}
+            transition={reduce ? instant : on ? { duration: 0.24, ease: "easeOut", delay: 0.09 } : { duration: 0.1 }}
+          />
+        </svg>
+      </motion.span>
+      <span>{label}</span>
+    </label>
+  );
+}
+
+/* ---- Copy morph: the key widens to fit the answer while the words roll ---- */
+
+export interface CopyMorphProps {
+  text: string;
+  label?: string;
+  copiedLabel?: string;
+  failedLabel?: string;
+  resetAfter?: number;
+  onCopy?: (ok: boolean) => void;
+  className?: string;
+}
+
+export function CopyMorph({ text, label = "Copy", copiedLabel = "Copied", failedLabel = "Copy failed", resetAfter = 1800, onCopy, className }: CopyMorphProps) {
+  const reduce = useReducedMotion() ?? false;
+  const [state, setState] = useState<{ is: "idle" | "copied" | "failed"; run: number }>({ is: "idle", run: 0 });
+  const sizer = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number>();
+  const words = { idle: label, copied: copiedLabel, failed: failedLabel }[state.is];
+
+  useEffect(() => {
+    if (state.is === "idle") return;
+    const id = setTimeout(() => setState((s) => ({ ...s, is: "idle" })), resetAfter);
+    return () => clearTimeout(id);
+  }, [state, resetAfter]);
+
+  // The hidden twin is always the final size, so the key knows where it is going before it moves
+  useLayoutEffect(() => {
+    const el = sizer.current;
+    if (!el) return;
+    const measure = () => setWidth(el.offsetWidth);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  const inside = (
+    <>
+      {state.is === "copied" && (
+        <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <motion.path d="M3 8.5l3 3 7-7" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, delay: 0.1 }} />
+        </svg>
+      )}
+      {words}
+    </>
+  );
+  const row = "inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-4 text-sm font-medium";
+
+  return (
+    <span className={cn("relative inline-flex", className)}>
+      <span ref={sizer} aria-hidden="true" className={cn(row, "invisible absolute left-0 top-0")}>
+        {state.is === "copied" && <span className="size-4" />}
+        {words}
+      </span>
+      <motion.button
+        type="button"
+        onClick={async () => {
+          const ok = await copyText(text);
+          onCopy?.(ok);
+          setState((s) => ({ is: ok ? "copied" : "failed", run: s.run + 1 }));
+        }}
+        initial={false}
+        animate={{ width }}
+        transition={reduce ? instant : { type: "spring", stiffness: 420, damping: 26 }}
+        className={cn(
+          "relative h-10 overflow-hidden rounded-lg transition-[color,background-color,box-shadow,scale] duration-150 motion-safe:active:scale-[0.97]",
+          raised,
+          ring,
+          state.is === "copied" && cn(spotText, "shadow-[0_0_0_1.5px_var(--sunui-spot,var(--primary))] dark:shadow-[0_0_0_1.5px_var(--sunui-spot,var(--primary))]"),
+          state.is === "failed" && "text-destructive",
+          state.is === "idle" && "hover:bg-muted",
+        )}
+      >
+        <AnimatePresence initial={false}>
+          <motion.span
+            key={state.is}
+            initial={reduce ? false : { y: 18, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={reduce ? { opacity: 0, transition: instant } : { y: -18, opacity: 0, transition: { duration: 0.12 } }}
+            transition={snappy}
+            style={{ x: "-50%" }}
+            className={cn(row, "absolute left-1/2 top-0")}
+          >
+            {inside}
+          </motion.span>
+        </AnimatePresence>
+      </motion.button>
+      <span className="sr-only" aria-live="polite">
+        {state.is === "idle" ? "" : words}
+      </span>
+    </span>
+  );
+}
+
+/* ---- Send morph: the round key flattens into its own progress bar and rounds up again as a check ---- */
+
+export interface SendMorphProps {
+  /** Do the work here. Call report(0 to 1) as it goes; without it the bar shows a travelling segment */
+  onSend: (report: (progress: number) => void) => Promise<unknown>;
+  label?: string;
+  sendingLabel?: string;
+  sentLabel?: string;
+  failedLabel?: string;
+  /** Milliseconds the check stays */
+  resetAfter?: number;
+  className?: string;
+}
+
+export function SendMorph({ onSend, label = "Send", sendingLabel = "Sending", sentLabel = "Sent", failedLabel = "Not sent. Try again", resetAfter = 1800, className }: SendMorphProps) {
+  const reduce = useReducedMotion() ?? false;
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const [known, setKnown] = useState<number | null>(null);
+  const bar = useMotionValue(0);
+  const fill = useTransform(bar, (v) => `${limit(v, 0, 1) * 100}%`);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (state !== "sent") return;
+    const id = setTimeout(() => setState("idle"), resetAfter);
+    return () => clearTimeout(id);
+  }, [state, resetAfter]);
+
+  const send = async () => {
+    if (state === "sending" || state === "sent") return;
+    bar.jump(0);
+    setKnown(null);
+    setState("sending");
+    try {
+      await onSend((p) => {
+        if (!alive.current) return;
+        const next = limit(p, 0, 1);
+        setKnown(next);
+        if (reduce) bar.jump(next);
+        else animate(bar, next, { type: "spring", stiffness: 180, damping: 28 });
+      });
+      if (!alive.current) return;
+      setKnown(1);
+      // The bar always reaches the end before it closes up
+      if (!reduce) await animate(bar, 1, { duration: 0.22, ease: "easeOut" });
+      if (alive.current) setState("sent");
+    } catch {
+      if (alive.current) setState("failed");
+    }
+  };
+
+  const flat = state === "sending";
+  const name = { idle: label, sending: sendingLabel, sent: sentLabel, failed: failedLabel }[state];
+  return (
+    <span className={cn("relative inline-grid h-11 w-40 place-items-center", className)}>
+      <motion.button
+        type="button"
+        aria-label={name}
+        aria-disabled={flat || state === "sent" || undefined}
+        onClick={send}
+        initial={false}
+        animate={{ width: flat ? 160 : 44, height: flat ? 12 : 44 }}
+        whileTap={flat || reduce ? undefined : press}
+        transition={reduce ? instant : { type: "spring", stiffness: 340, damping: 27 }}
+        style={{ borderRadius: 22 }}
+        className={cn(
+          "relative grid place-items-center overflow-hidden transition-colors duration-200",
+          ring,
+          flat ? "cursor-progress bg-foreground/10" : state === "failed" ? "bg-destructive text-white dark:text-neutral-950" : state === "sent" ? spotBg : "bg-foreground text-background hover:bg-foreground/85",
+        )}
+      >
+        {flat &&
+          (known === null ? (
+            <motion.span
+              className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-[color:var(--sunui-spot,var(--primary))]"
+              initial={{ x: "-100%" }}
+              animate={reduce ? { x: "100%" } : { x: ["-100%", "300%"] }}
+              transition={reduce ? instant : { duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+            />
+          ) : (
+            <motion.span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--sunui-spot,var(--primary))]" style={{ width: fill }} />
+          ))}
+        <AnimatePresence initial={false}>
+          {!flat && (
+            <motion.svg
+              key={state}
+              viewBox="0 0 16 16"
+              className="absolute size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              initial={reduce ? false : state === "idle" ? { y: 12, opacity: 0 } : { opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={reduce ? { opacity: 0, transition: instant } : { y: state === "idle" ? -14 : 0, opacity: 0, transition: { duration: 0.12 } }}
+              transition={snappy}
+            >
+              {state === "sent" ? (
+                <motion.path d="M3 8.5l3 3 7-7" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.26, delay: 0.12 }} />
+              ) : state === "failed" ? (
+                <path d="M8 3.5v5.5M8 12.2v.1" />
+              ) : (
+                <path d="M8 13V3.5M4 7.2l4-4 4 4" />
+              )}
+            </motion.svg>
+          )}
+        </AnimatePresence>
+      </motion.button>
+      {flat && <span className="sr-only" role="progressbar" aria-label={sendingLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={known === null ? undefined : Math.round(known * 100)} />}
+      <span className="sr-only" role="status">
+        {state === "idle" ? "" : name}
+      </span>
+    </span>
+  );
+}
+
+/* ---- Audio pill: a play key that opens into its waveform, then closes when the clip ends ---- */
+
+export interface AudioPillProps {
+  /** Name of the clip, read by screen readers */
+  title: string;
+  /** Audio file. Without it the pill runs on its own clock, for drafts and demos */
+  src?: string;
+  /** Length in seconds; read from the file when src is set */
+  duration?: number;
+  /** Levels from 0 to 1, one per bar */
+  peaks?: number[];
+  playLabel?: string;
+  pauseLabel?: string;
+  seekLabel?: string;
+  className?: string;
+}
+
+const defaultPeaks = [0.3, 0.55, 0.85, 0.5, 0.7, 1, 0.65, 0.35, 0.2, 0.45, 0.8, 0.95, 0.6, 0.4, 0.7, 0.9, 0.5, 0.75, 0.4, 0.25];
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+export function AudioPill({ title, src, duration, peaks = defaultPeaks, playLabel = "Play", pauseLabel = "Pause", seekLabel = "Position", className }: AudioPillProps) {
+  const reduce = useReducedMotion() ?? false;
+  const audio = useRef<HTMLAudioElement>(null);
+  const key = useRef<HTMLButtonElement>(null);
+  const [fileLength, setFileLength] = useState(0);
+  const total = duration ?? (fileLength || 12);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const now = useRef(0);
+  const open = playing || time > 0;
+
+  const seek = useCallback(
+    (to: number) => {
+      now.current = limit(to, 0, total);
+      if (audio.current) audio.current.currentTime = now.current;
+      setTime(now.current);
+    },
+    [total],
+  );
+  const stop = useCallback(() => {
+    audio.current?.pause();
+    setPlaying(false);
+    seek(0);
+  }, [seek]);
+
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    let before = performance.now();
+    const tick = (at: number) => {
+      now.current = audio.current ? audio.current.currentTime : now.current + (at - before) / 1000;
+      before = at;
+      if (now.current >= total) return stop();
+      setTime(now.current);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, total, stop]);
+
+  const toggle = async () => {
+    if (playing) {
+      audio.current?.pause();
+      setPlaying(false);
+      return;
+    }
+    try {
+      await audio.current?.play();
+      setPlaying(true);
+    } catch {
+      // Blocked or missing file: stay closed instead of pretending to play
+      setPlaying(false);
+    }
+  };
+  const played = (time / total) * peaks.length;
+  const scrub = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    // Never 0, so scrubbing to the start does not close the pill under the finger
+    seek(Math.max(0.01, limit((e.clientX - box.left) / box.width, 0, 0.999) * total));
+  };
+
+  return (
+    <div
+      role="group"
+      aria-label={title}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        e.stopPropagation();
+        stop();
+        key.current?.focus();
+      }}
+      className={cn("inline-flex h-12 items-center rounded-full p-1.5 pr-4", raised, className)}
+    >
+      {src && <audio ref={audio} src={src} preload="metadata" onLoadedMetadata={(e) => setFileLength(e.currentTarget.duration)} onEnded={stop} />}
+      <motion.button
+        ref={key}
+        type="button"
+        aria-label={`${playing ? pauseLabel : playLabel}: ${title}`}
+        whileTap={reduce ? undefined : press}
+        transition={snappy}
+        onClick={toggle}
+        className={cn("grid size-9 shrink-0 place-items-center rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:brightness-105", spotBg, ring)}
+      >
+        <svg viewBox="0 0 16 16" className="size-4" fill="currentColor" aria-hidden="true">
+          {playing ? <path d="M4.5 3.5h2.4v9H4.5zM9.1 3.5h2.4v9H9.1z" /> : <path d="M5.2 3.3v9.4l7.6-4.7z" />}
+        </svg>
+      </motion.button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: peaks.length * 6 + 14 }}
+            exit={{ width: 0 }}
+            transition={reduce ? instant : { type: "spring", stiffness: 300, damping: 27 }}
+            className="overflow-hidden"
+          >
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label={seekLabel}
+              aria-valuemin={0}
+              aria-valuemax={Math.round(total)}
+              aria-valuenow={Math.round(time)}
+              aria-valuetext={`${clock(time)} / ${clock(total)}`}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                scrub(e);
+              }}
+              onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && scrub(e)}
+              onKeyDown={(e) => {
+                const to = { ArrowRight: time + 1, ArrowUp: time + 1, ArrowLeft: time - 1, ArrowDown: time - 1, Home: 0, End: total - 0.5 }[e.key];
+                if (to === undefined) return;
+                e.preventDefault();
+                seek(Math.max(0.01, to));
+              }}
+              className="ml-2.5 mr-1 flex h-9 w-max cursor-pointer touch-none items-center gap-[3px] rounded-md px-0.5 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+            >
+              {peaks.map((p, i) => {
+                const near = playing && !reduce ? Math.max(0, 1 - Math.abs(i + 0.5 - played) / 2.2) : 0;
+                return (
+                  <motion.span
+                    key={i}
+                    aria-hidden="true"
+                    initial={reduce ? false : { scaleY: 0.12 }}
+                    animate={{ scaleY: 1 }}
+                    exit={reduce ? undefined : { scaleY: 0.12 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 20, delay: i * 0.012 }}
+                    className="flex h-7 w-[3px] items-center"
+                  >
+                    {/* The bars around the playhead swell as it passes */}
+                    <span className={cn("w-full rounded-full", i < played ? "bg-[color:var(--sunui-spot,var(--primary))]" : "bg-foreground/25")} style={{ height: `${Math.min(100, p * (68 + near * 32))}%` }} />
+                  </motion.span>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <span className="ml-2.5 min-w-8 text-right text-xs tabular-nums text-muted-foreground">{clock(open ? total - time : total)}</span>
+    </div>
+  );
+}
+
+/* ---- Pull refresh: the panel resists the pull, the ring closes as it arms, and the panel waits for the data ---- */
+
+export interface PullRefreshProps {
+  title: ReactNode;
+  /** The list; it scrolls inside the panel when it is taller than maxHeight */
+  children: ReactNode;
+  /** Load the new content. A rejection keeps the old list and says so */
+  onRefresh: () => Promise<unknown>;
+  refreshLabel?: string;
+  loadingLabel?: string;
+  doneLabel?: string;
+  failedLabel?: string;
+  maxHeight?: number;
+  className?: string;
+}
+
+const PULL_ARM = 52;
+const PULL_MAX = 92;
+
+export function PullRefresh({ title, children, onRefresh, refreshLabel = "Refresh", loadingLabel = "Refreshing", doneLabel = "Up to date", failedLabel = "Could not refresh", maxHeight = 220, className }: PullRefreshProps) {
+  const reduce = useReducedMotion() ?? false;
+  const [state, setState] = useState<"idle" | "loading" | "done" | "failed">("idle");
+  const [armed, setArmed] = useState(false);
+  const y = useMotionValue(0);
+  const ringLength = useTransform(y, [8, PULL_ARM], [0, 0.82]);
+  const ringTurn = useTransform(y, [0, PULL_MAX], [-120, 90]);
+  const ringShow = useTransform(y, [6, 26], [0, 1]);
+  const area = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (state !== "done" && state !== "failed") return;
+    const id = setTimeout(() => setState("idle"), 2400);
+    return () => clearTimeout(id);
+  }, [state]);
+
+  const settle = useCallback((to: number) => void (reduce ? y.jump(to) : animate(y, to, { type: "spring", stiffness: 380, damping: 26 })), [reduce, y]);
+  const refresh = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setState("loading");
+    settle(PULL_ARM);
+    let ok = true;
+    try {
+      await onRefresh();
+    } catch {
+      ok = false;
+    }
+    busy.current = false;
+    if (!alive.current) return;
+    setState(ok ? "done" : "failed");
+    settle(0);
+  }, [onRefresh, settle]);
+  const run = useRef(refresh);
+  run.current = refresh;
+
+  // Native listeners: a touch pull has to cancel page scrolling, which React's passive listeners cannot do
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    let from: { x: number; y: number } | null = null;
+    let pulling = false;
+    const begin = (x: number, at: number) => {
+      from = busy.current || (list.current?.scrollTop ?? 0) > 0 ? null : { x, y: at };
+      pulling = false;
+    };
+    const move = (x: number, at: number) => {
+      if (!from) return false;
+      const dy = at - from.y;
+      if (!pulling) {
+        if (Math.hypot(dy, x - from.x) < 5) return false;
+        if (dy <= Math.abs(x - from.x)) {
+          from = null; // sideways or up: leave it to the page
+          return false;
+        }
+        pulling = true;
+      }
+      const next = PULL_MAX * (1 - Math.exp(-Math.max(0, dy) / 105));
+      y.stop();
+      y.set(next);
+      setArmed(next >= PULL_ARM);
+      return true;
+    };
+    const end = () => {
+      if (pulling) {
+        if (y.get() >= PULL_ARM) void run.current();
+        else settle(0);
+      }
+      from = null;
+      pulling = false;
+      setArmed(false);
+    };
+    const onTouchStart = (e: TouchEvent) => begin(e.touches[0].clientX, e.touches[0].clientY);
+    const onTouchMove = (e: TouchEvent) => {
+      if (move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault();
+    };
+    const onMouseMove = (e: MouseEvent) => {
+      if (move(e.clientX, e.clientY)) e.preventDefault();
+    };
+    const onMouseUp = () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      end();
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      begin(e.clientX, e.clientY);
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", onMouseUp);
+    };
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    el.addEventListener("mousedown", onMouseDown);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+      el.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [settle, y]);
+
+  const loading = state === "loading";
+  const message = { idle: "", loading: loadingLabel, done: doneLabel, failed: failedLabel }[state];
+  return (
+    <div className={cn("w-64 max-w-full overflow-hidden rounded-xl text-sm", raised, className)}>
+      <div className="relative z-10 flex h-11 items-center gap-2 border-b border-foreground/10 bg-card pl-4 pr-1.5">
+        <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
+        <span role="status" className={cn("truncate text-xs", state === "failed" ? "text-destructive" : "text-muted-foreground")}>
+          {message}
+        </span>
+        <button
+          type="button"
+          aria-label={refreshLabel}
+          aria-disabled={loading || undefined}
+          onClick={refresh}
+          className={cn("grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-[color,background-color,scale] hover:bg-muted hover:text-foreground motion-safe:active:scale-[0.94]", ring)}
+        >
+          <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.8h-2.8" />
+          </svg>
+        </button>
+      </div>
+      <div ref={area} aria-busy={loading || undefined} className="relative cursor-grab select-none overflow-hidden bg-muted/60 shadow-[inset_0_2px_4px_rgb(0_0_0/0.06)] active:cursor-grabbing">
+        <motion.div aria-hidden="true" style={{ opacity: ringShow }} className={cn("absolute inset-x-0 top-0 grid place-items-center", spotText)}>
+          <span className="grid place-items-center" style={{ height: PULL_ARM }}>
+            <motion.span animate={{ scale: armed && !reduce ? 1.18 : 1 }} transition={pop} className="block">
+              <span className={cn("block", loading && "motion-safe:animate-spin")}>
+                <motion.svg viewBox="0 0 24 24" className="block size-6" style={{ rotate: ringTurn }} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                  <motion.circle cx="12" cy="12" r="8.5" style={{ pathLength: ringLength }} />
+                </motion.svg>
+              </span>
+            </motion.span>
+          </span>
+        </motion.div>
+        <motion.div style={{ y }} className="relative bg-card shadow-[0_-1px_0_rgb(0_0_0/0.08)] dark:shadow-[0_-1px_0_rgb(255_255_255/0.1)]">
+          <div ref={list} className="overflow-y-auto" style={{ maxHeight }}>
+            {children}
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Theme eclipse: the rays draw in and a shadow crosses the sun until a crescent is left ---- */
+
+export interface ThemeEclipseProps {
+  dark?: boolean;
+  defaultDark?: boolean;
+  onDarkChange?: (dark: boolean) => void;
+  label?: string;
+  className?: string;
+}
+
+export function ThemeEclipse({ dark, defaultDark = false, onDarkChange, label = "Dark mode", className }: ThemeEclipseProps) {
+  const reduce = useReducedMotion() ?? false;
+  const [on, set] = useToggle(dark, defaultDark, onDarkChange);
+  const id = `eclipse-${useId().replace(/[^\w-]/g, "")}`;
+  // Going dark the rays leave first and the shadow follows; going light it is the other way round
+  const disc = reduce ? instant : { type: "spring" as const, stiffness: 170, damping: 21, delay: on ? 0.05 : 0 };
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => set(!on)}
+      className={cn("grid size-12 place-items-center rounded-full text-foreground transition-[background-color,scale] duration-150 hover:bg-muted motion-safe:active:scale-[0.94]", raised, ring, className)}
+    >
+      <svg viewBox="0 0 24 24" className="size-6 overflow-visible" aria-hidden="true">
+        <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+          <rect width="24" height="24" fill="white" />
+          <motion.circle r="7" fill="black" initial={false} animate={{ cx: on ? 16 : 27, cy: on ? 8.5 : -1 }} transition={disc} />
+        </mask>
+        <motion.circle cx="12" cy="12" fill="currentColor" mask={`url(#${id})`} initial={false} animate={{ r: on ? 8 : 4.6 }} transition={disc} />
+        <motion.g
+          initial={false}
+          animate={{ rotate: on ? -50 : 0, scale: on ? 0.55 : 1, opacity: on ? 0 : 1 }}
+          transition={reduce ? instant : { type: "spring", stiffness: 300, damping: 22, delay: on ? 0 : 0.12, opacity: { duration: 0.12, delay: on ? 0 : 0.12 } }}
+          style={{ transformBox: "view-box", transformOrigin: "50% 50%" }}
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        >
+          {Array.from({ length: 8 }, (_, i) => (
+            <path key={i} d="M12 2.4v2" transform={`rotate(${i * 45} 12 12)`} />
+          ))}
+        </motion.g>
+      </svg>
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Main component: switch with effect, comes with default content for quick previews */
 
 export interface MicroInteractionProps {
   effect: MicroInteractionId;
   className?: string;
+}
+
+/** Stand-in work for the quick preview: five steps, then done */
+async function demoSend(report: (progress: number) => void) {
+  for (let i = 1; i <= 5; i++) {
+    await new Promise((next) => setTimeout(next, 260));
+    report(i / 5);
+  }
 }
 
 export function MicroInteraction({ effect, className }: MicroInteractionProps) {
@@ -2199,5 +3121,29 @@ export function MicroInteraction({ effect, className }: MicroInteractionProps) {
       return <SortHandle items={rows} className={className} />;
     case "resize-frame":
       return <ResizeFrame className={className} />;
+    case "segment-stretch":
+      return <SegmentStretch label="Range" options={["1D", "7D", "1Y"]} defaultValue={1} className={className} />;
+    case "detent-slider":
+      return <DetentSlider label="Text size" stops={["S", "M", "L", "XL", "XXL"].map((label, value) => ({ value, label }))} defaultValue={2} className={className} />;
+    case "check-morph":
+      return <CheckMorph label="Ship it" className={className} />;
+    case "copy-morph":
+      return <CopyMorph text="npx shadcn add micro-interactions" className={className} />;
+    case "send-morph":
+      return <SendMorph onSend={demoSend} className={className} />;
+    case "audio-pill":
+      return <AudioPill title="Voice memo" className={className} />;
+    case "pull-refresh":
+      return (
+        <PullRefresh title="Inbox" onRefresh={() => new Promise((done) => setTimeout(done, 1200))} className={className}>
+          {rows.map((r) => (
+            <p key={r} className="border-b border-foreground/10 px-4 py-2.5 last:border-0">
+              {r}
+            </p>
+          ))}
+        </PullRefresh>
+      );
+    case "theme-eclipse":
+      return <ThemeEclipse className={className} />;
   }
 }

@@ -6,6 +6,8 @@ import { useDemoText } from "@/lib/demo-locale";
 
 import {
   AnimatedCheckbox,
+  AudioPill,
+  CheckMorph,
   ClearInput,
   ConfettiBurst,
   CropFrame,
@@ -16,21 +18,27 @@ import {
   MuteSwitch,
   PermissionGate,
   PinToggle,
+  PullRefresh,
   QuickReply,
   RadioSelect,
   ReactionTray,
   ResizeFrame,
   SortHandle,
   CopyFeedback,
+  CopyMorph,
+  DetentSlider,
   FloatingLabelInput,
   HoldToConfirm,
   LikeBurst,
   NotificationBadge,
   PasswordToggle,
+  SegmentStretch,
+  SendMorph,
   SendPlaneButton,
   SlideToConfirm,
   SuccessCheck,
   SwipeToDelete,
+  ThemeEclipse,
   ToggleSwitch,
   type MicroInteractionId,
 } from "./micro-interactions";
@@ -91,6 +99,25 @@ export const copy = {
     sortItems: ["Shipping address", "Payment", "Review order"],
     move: "Move",
     resize: "Resize",
+    range: "Range",
+    spans: ["1D", "7D", "1Y"],
+    textSize: "Text size",
+    sizes: ["Small", "Default", "Large", "Larger", "Largest"],
+    goal: "Finish the release notes",
+    copyFailed: "Copy failed",
+    sending: "Sending",
+    sendFailed: "Not sent. Try again",
+    memo: "Voice memo",
+    play: "Play",
+    pause: "Pause",
+    position: "Position",
+    inbox: "Orders",
+    orders: ["#1048 Canvas tote", "#1047 Stone mug", "#1046 Desk lamp", "#1045 Wool socks"],
+    refresh: "Refresh",
+    refreshing: "Refreshing",
+    fresh: "Up to date",
+    refreshFailed: "Could not refresh",
+    dark: "Dark mode",
   },
   "zh-TW": {
     replay: "重播",
@@ -147,6 +174,25 @@ export const copy = {
     sortItems: ["收件地址", "付款方式", "確認訂單"],
     move: "移動",
     resize: "調整大小",
+    range: "區間",
+    spans: ["1 天", "7 天", "1 年"],
+    textSize: "文字大小",
+    sizes: ["小", "標準", "大", "更大", "最大"],
+    goal: "寫完這次的更新說明",
+    copyFailed: "複製失敗",
+    sending: "傳送中",
+    sendFailed: "沒有送出，再試一次",
+    memo: "語音備忘",
+    play: "播放",
+    pause: "暫停",
+    position: "播放位置",
+    inbox: "訂單",
+    orders: ["#1048 帆布托特包", "#1047 石陶馬克杯", "#1046 桌燈", "#1045 羊毛襪"],
+    refresh: "重新整理",
+    refreshing: "更新中",
+    fresh: "已是最新",
+    refreshFailed: "沒有更新成功",
+    dark: "深色模式",
   },
   "zh-CN": {
     replay: "重播",
@@ -203,6 +249,25 @@ export const copy = {
     sortItems: ["收货地址", "付款方式", "确认订单"],
     move: "移动",
     resize: "调整大小",
+    range: "区间",
+    spans: ["1 天", "7 天", "1 年"],
+    textSize: "文字大小",
+    sizes: ["小", "标准", "大", "更大", "最大"],
+    goal: "写完这次的更新说明",
+    copyFailed: "复制失败",
+    sending: "发送中",
+    sendFailed: "没有发出，再试一次",
+    memo: "语音备忘",
+    play: "播放",
+    pause: "暂停",
+    position: "播放位置",
+    inbox: "订单",
+    orders: ["#1048 帆布托特包", "#1047 石陶马克杯", "#1046 台灯", "#1045 羊毛袜"],
+    refresh: "刷新",
+    refreshing: "更新中",
+    fresh: "已是最新",
+    refreshFailed: "没有更新成功",
+    dark: "深色模式",
   },
   ja: {
     replay: "再生",
@@ -259,10 +324,29 @@ export const copy = {
     sortItems: ["お届け先", "お支払い", "注文の確認"],
     move: "移動",
     resize: "サイズ変更",
+    range: "期間",
+    spans: ["1日", "7日", "1年"],
+    textSize: "文字サイズ",
+    sizes: ["小", "標準", "大", "特大", "最大"],
+    goal: "リリースノートを書き終える",
+    copyFailed: "コピーできませんでした",
+    sending: "送信中",
+    sendFailed: "送信できませんでした。もう一度",
+    memo: "ボイスメモ",
+    play: "再生",
+    pause: "一時停止",
+    position: "再生位置",
+    inbox: "注文",
+    orders: ["#1048 キャンバストート", "#1047 ストーンマグ", "#1046 デスクランプ", "#1045 ウールソックス"],
+    refresh: "更新",
+    refreshing: "更新中",
+    fresh: "最新の状態です",
+    refreshFailed: "更新できませんでした",
+    dark: "ダークモード",
   },
 };
 
-/** The everyday moments added 2026-11-26, shared by the demo grid and the catalog cards */
+/** The everyday moments (2026-11-26) and the control feel set (2026-12-25), shared by the demo grid and the catalog cards */
 export const moments = [
   "clear-input",
   "radio-select",
@@ -278,6 +362,14 @@ export const moments = [
   "crop-frame",
   "sort-handle",
   "resize-frame",
+  "segment-stretch",
+  "detent-slider",
+  "check-morph",
+  "copy-morph",
+  "send-morph",
+  "audio-pill",
+  "pull-refresh",
+  "theme-eclipse",
 ] as const satisfies readonly MicroInteractionId[];
 
 export type MomentId = (typeof moments)[number];
@@ -317,7 +409,57 @@ export function Moment({ id, t }: { id: MomentId; t: (typeof copy)["en"] }): Rea
       return <SortHandle items={t.sortItems} moveLabel={t.move} />;
     case "resize-frame":
       return <ResizeFrame label={t.resize} />;
+    case "segment-stretch":
+      return <SegmentStretch label={t.range} options={t.spans} defaultValue={1} />;
+    case "detent-slider":
+      return <DetentSlider label={t.textSize} defaultValue={1} stops={t.sizes.map((label, value) => ({ value, label }))} />;
+    case "check-morph":
+      return <CheckMorph label={t.goal} />;
+    case "copy-morph":
+      return <CopyMorph text="SUN-2026-OFF" label={t.copy} copiedLabel={t.copied} failedLabel={t.copyFailed} />;
+    case "send-morph":
+      return <SendMorph onSend={upload} label={t.send} sendingLabel={t.sending} sentLabel={t.sent} failedLabel={t.sendFailed} />;
+    case "audio-pill":
+      return <AudioPill title={t.memo} duration={9} playLabel={t.play} pauseLabel={t.pause} seekLabel={t.position} />;
+    case "pull-refresh":
+      return <Orders t={t} />;
+    case "theme-eclipse":
+      return <ThemeEclipse label={t.dark} />;
   }
+}
+
+/** An upload that arrives in uneven steps, the way a real one does */
+async function upload(report: (progress: number) => void) {
+  for (const step of [0.12, 0.3, 0.38, 0.66, 0.84, 1]) {
+    await new Promise((next) => setTimeout(next, 240));
+    report(step);
+  }
+}
+
+/** Every refresh brings the next order to the top */
+function Orders({ t }: { t: (typeof copy)["en"] }) {
+  const [first, setFirst] = useState(1);
+  return (
+    <PullRefresh
+      title={t.inbox}
+      refreshLabel={t.refresh}
+      loadingLabel={t.refreshing}
+      doneLabel={t.fresh}
+      failedLabel={t.refreshFailed}
+      onRefresh={async () => {
+        await new Promise((done) => setTimeout(done, 1300));
+        setFirst((n) => (n + t.orders.length - 1) % t.orders.length);
+      }}
+    >
+      <ul className="divide-y divide-foreground/10">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className="px-4 py-2.5 tabular-nums">
+            {t.orders[(first + i) % t.orders.length]}
+          </li>
+        ))}
+      </ul>
+    </PullRefresh>
+  );
 }
 
 function Tile({ name, children, onReplay, replayLabel }: { name: MicroInteractionId; children: ReactNode; onReplay?: () => void; replayLabel: string }) {
