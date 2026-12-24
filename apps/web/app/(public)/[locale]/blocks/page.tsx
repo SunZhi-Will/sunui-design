@@ -31,7 +31,7 @@ export default async function BlocksPage({ params }: { params: LocaleParams }) {
         <Catalog
           items={items}
           locale={locale}
-          messages={{ catalog: m.catalog, collections: m.collections, interactions: m.interactions, series: m.series, tier: m.tier }}
+          messages={{ catalog: m.catalog, collections: m.collections, interactions: m.interactions, series: m.series, tier: m.tier, groups: m.block.sidebarGroups }}
         />
       </div>
     </div>

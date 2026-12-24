@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+import { blockGroupOf } from "@/lib/block-groups";
 import { orderCatalog } from "@/lib/catalog-order";
 import type { Locale } from "@/lib/i18n";
 import { usesSpot, type RegistryItem } from "@/lib/registry";
@@ -31,6 +32,8 @@ export function buildCatalogItems(all: RegistryItem[], locale: Locale) {
       description,
       meta,
       categories,
+      // 用途分類，跟區塊頁左側清單同一套（lib/block-groups.ts）
+      group: blockGroupOf(item),
       search: `${item.title} ${item.description}`,
       en: { title: item.title, description: item.description },
       spot: usesSpot(item) || undefined,

@@ -12,7 +12,9 @@ export function isPublicPath(path: string) {
 /** 把 /zh-TW/blocks 拆成 { locale: "zh-TW", path: "/blocks" }；沒有前綴的就是英文。 */
 export function splitLocale(pathname: string): { locale: Locale; path: string } {
   const first = pathname.split("/")[1];
-  if (isLocale(first) && first !== defaultLocale) {
+  // 英文網址沒有前綴，但建置時產生靜態頁的路徑是 rewrites 後的 /en/...，也要拆掉，
+  // 否則伺服器端以為不在首頁或定價頁，多畫出公告條，瀏覽器接手時對不起來（React #418）
+  if (isLocale(first)) {
     const rest = pathname.slice(first.length + 1);
     return { locale: first, path: rest || "/" };
   }

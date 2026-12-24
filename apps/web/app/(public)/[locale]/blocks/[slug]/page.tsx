@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { CodeBlock } from "@/components/code-block";
 import { Command } from "@/components/command";
+import { CopyButton } from "@/components/copy-button";
 import { PreviewFrame } from "@/components/preview-frame";
 import { RelatedBlocks as RelatedGrid } from "@/components/related-blocks";
 import { RichText } from "@/components/rich-text";
@@ -20,13 +21,13 @@ import { propsSignature } from "@/lib/agent/props";
 import { getI18n } from "@/lib/i18n-server";
 import { initLocale, localeAlternates } from "@/lib/locale-params";
 import type { Locale } from "@/lib/i18n";
-import type { Messages } from "@/lib/messages";
+import { intlLocale, type Messages } from "@/lib/messages";
 import { fileLang, getItem, getItems, installCommand, isInteraction, proRegistryConfig, readRegistryFile, usesSpot } from "@/lib/registry";
 import { localizeItem } from "@/lib/registry-i18n";
 import { relatedItems } from "@/lib/related";
 import { seriesOf } from "@/lib/series";
 import { blockGroupIds, blockGroupOf } from "@/lib/block-groups";
-import { prices } from "@/lib/site";
+import { foundingState, foundingWindow, planPrice } from "@/lib/site";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -145,23 +146,29 @@ export default async function BlockPage({ params }: Props) {
           </div>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
           <p className="mt-3 text-lg text-pretty text-fg/85">{lede}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {isPro && (
+          {isPro ? (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link href="/pricing" className="rounded-md px-4 py-2 text-sm font-medium btn-primary">
                 {m.common.seePricing}
               </Link>
-            )}
-            <a
-              href="#install"
-              className={
-                isPro
-                  ? "rounded-md px-4 py-2 text-sm font-medium btn-secondary"
-                  : "rounded-md px-4 py-2 text-sm font-medium btn-primary"
-              }
-            >
-              {isPro ? m.block.proInstallTitle : m.block.cliTitle}
-            </a>
-          </div>
+              <a href="#install" className="rounded-md px-4 py-2 text-sm font-medium btn-secondary">
+                {m.block.proInstallTitle}
+              </a>
+            </div>
+          ) : (
+            // 免費區塊：安裝指令與 prompt 放第一個畫面，不用往下捲才複製得到（2026-12-25）。手動安裝仍在下面的 #install
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="min-w-0 sm:flex-1">
+                <Command value={installCommand(item)} track={{ block: item.name, action: "copy" }} />
+              </div>
+              <CopyButton
+                value={prompt}
+                labels={{ copy: m.block.agentCopy, copied: m.block.agentCopied }}
+                track={{ block: item.name, action: "prompt" }}
+                className="bg-fg px-4 py-2.5 text-sm text-bg shadow-btn hover:bg-fg hover:text-bg hover:opacity-90"
+              />
+            </div>
+          )}
         </header>
 
         <PreviewFrame name={item.name} spot={usesSpot(item)} locale={locale} labels={m.preview} />
@@ -192,7 +199,7 @@ export default async function BlockPage({ params }: Props) {
         />
 
         {isPro ? (
-          <ProInstall item={item} t={m.block} seePricing={m.common.seePricing} />
+          <ProInstall item={item} t={m.block} locale={locale} seePricing={m.common.seePricing} />
         ) : (
           <FreeInstall item={item} manualDeps={manualDeps} sources={sources} t={m.block} />
         )}
@@ -331,18 +338,32 @@ function FreeInstall({
   );
 }
 
-function ProInstall({ item, t, seePricing }: { item: Item; t: Messages["block"]; seePricing: string }) {
+function ProInstall({ item, t, locale, seePricing }: { item: Item; t: Messages["block"]; locale: Locale; seePricing: string }) {
+  const pro = planPrice("pro", locale).primary;
+  const terms = t.proTerms(pro, planPrice("monthly", locale).primary);
+  const closes = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", day: "numeric", timeZone: "Asia/Taipei" }).format(
+    new Date(foundingWindow.closesAt.getTime() - 1),
+  );
   return (
     <section id="install" className="mt-12 grid scroll-mt-24 gap-10">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-fg/80 bg-card p-6">
-        <div>
+        <div className="min-w-0 flex-1 basis-72">
           <h2 className="text-lg font-semibold tracking-tight">{t.proTitle}</h2>
           <p className="mt-1 text-sm text-subtle">{t.proBody}</p>
           <p className="mt-2 flex items-center gap-2 text-sm font-medium text-fg">
             <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-fg" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m5 12 4.5 4.5L19 7" />
             </svg>
-            {t.proTerms(prices.pro, prices.monthly)}
+            {/* 創始價還在賣就寫創始價，跟頁首公告條一致。這頁是部署時產生的靜態檔，截止後由公告條的內嵌腳本標上
+                data-founding-closed，換回一般價（見 components/founding-bar.tsx） */}
+            {foundingState() === "open" ? (
+              <>
+                <span className="[[data-founding-closed]_&]:hidden">{t.proFoundingTerms(planPrice("founding", locale).primary, closes, pro)}</span>
+                <span className="hidden [[data-founding-closed]_&]:inline">{terms}</span>
+              </>
+            ) : (
+              <span>{terms}</span>
+            )}
           </p>
         </div>
         <Link

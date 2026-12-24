@@ -29,6 +29,7 @@ export function CatalogBand({
   copy,
   more,
   extra,
+  lead = false,
 }: {
   id: string;
   eyebrow: string;
@@ -41,6 +42,8 @@ export function CatalogBand({
   more: { href: string; label: string };
   /** 「全部」時插在第六格的卡（例如創始會員） */
   extra?: ReactNode;
+  /** 接在首頁開場正下方的那一段：標題與篩選收成一排，讓第一個畫面就看得到卡片 */
+  lead?: boolean;
 }) {
   const [kind, setKind] = useState("all");
   const reduce = useReducedMotion();
@@ -51,18 +54,26 @@ export function CatalogBand({
   const chips = [["all", copy.all], ...present.map((k) => [k, kinds[k]])];
 
   return (
-    <section aria-labelledby={id} className="mt-28 sm:mt-40">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+    <section aria-labelledby={id} className={lead ? "mt-6" : "mt-28 sm:mt-40"}>
+      <div className={cn("flex flex-col lg:flex-row lg:items-end lg:justify-between", lead ? "gap-2" : "gap-6")}>
         <div>
-          <p className="font-mono text-[11px] tracking-[0.14em] text-subtle uppercase">{eyebrow}</p>
-          <h2 id={id} className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-[40px] sm:leading-[1.1]">
+          {!lead && <p className="font-mono text-[11px] tracking-[0.14em] text-subtle uppercase">{eyebrow}</p>}
+          <h2
+            id={id}
+            className={cn("font-semibold text-balance", lead ? "text-2xl tracking-[-0.025em] sm:text-[28px] sm:leading-tight" : "mt-3 text-3xl tracking-[-0.03em] sm:text-[40px] sm:leading-[1.1]")}
+          >
             {title}
           </h2>
         </div>
-        <p className="max-w-sm text-[15px] leading-relaxed text-pretty text-subtle lg:text-right">{sub}</p>
+        {!lead && <p className="max-w-sm text-[15px] leading-relaxed text-pretty text-subtle lg:text-right">{sub}</p>}
+        {lead && <p className="font-mono text-[11px] tracking-[0.14em] text-subtle uppercase max-lg:hidden">{eyebrow}</p>}
       </div>
 
-      <div role="group" aria-label={copy.filter} className="mt-8 flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={copy.filter}
+        className={cn("flex gap-2", lead ? "mt-4 overflow-x-auto p-px [scrollbar-width:none] max-sm:-mx-4 max-sm:px-4 [&::-webkit-scrollbar]:hidden" : "mt-8 flex-wrap")}
+      >
         {chips.map(([key, label]) => (
           <button
             key={key}
@@ -73,7 +84,7 @@ export function CatalogBand({
               setTouched(true);
             }}
             className={cn(
-              "inline-flex h-8 items-center rounded-full px-3.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               kind === key ? "bg-fg font-medium text-bg" : "text-subtle shadow-[0_0_0_1px_var(--line)] hover:text-fg",
             )}
           >
@@ -82,7 +93,7 @@ export function CatalogBand({
         ))}
       </div>
 
-      <ul className="mt-8 grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className={cn("grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3", lead ? "mt-5" : "mt-8")}>
         {shown.map((card, i) => (
           <Fragment key={card.name}>
             {kind === "all" && extra && i === 5 && <li>{extra}</li>}

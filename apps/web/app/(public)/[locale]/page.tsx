@@ -93,7 +93,8 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
   const freeCount = all.length - proCount;
   const bandCopy = { all: b.all, preview: b.preview, pro: m.tier.pro, free: m.tier.free, filter: b.filter };
   const founding = foundingState();
-  const salesOpen = anyCheckoutReady();
+  // 部署時產生頁面的環境沒有金流金鑰，會誤判成還沒開賣而留著候補表單：建置時一律當作已開賣（同 pricing/page.tsx）
+  const salesOpen = process.env.NEXT_PHASE === "phase-production-build" || anyCheckoutReady();
   const day = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", day: "numeric", timeZone: "Asia/Taipei" });
   const chip =
     founding === "closed"
@@ -109,8 +110,8 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
   return (
     <>
       {/* 開場：標題後面是一整團會轉、會變形、可以拖的點雲（免費區塊 point-cloud）。文字那一層不接事件，讓點雲拖得到 */}
-      <section aria-labelledby="home-title" className="relative mx-[calc(50%-50vw)] flex min-h-[max(calc(92svh-3.5rem),640px)] flex-col items-center justify-center overflow-hidden px-4 py-16 text-center sm:px-6">
-        <div className="absolute top-1/2 left-1/2 aspect-square w-[185vw] max-w-none sm:w-[max(150vh,900px)] -translate-x-1/2 -translate-y-1/2">
+      <section aria-labelledby="home-title" className="relative mx-[calc(50%-50vw)] flex min-h-[560px] flex-col items-center justify-center overflow-hidden px-4 pt-8 pb-14 text-center sm:px-6">
+        <div className="absolute top-1/2 left-1/2 aspect-square w-[185vw] max-w-none sm:w-[max(110vh,900px)] -translate-x-1/2 -translate-y-1/2">
           <HeroCloud label={s.cloud} />
         </div>
         {/* 文字後面的暗區：點雲在標題四周，不壓在字上 */}
@@ -126,11 +127,11 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
               <Arrow className="size-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
           )}
-          <h1 id="home-title" className="mx-auto mt-7 max-w-4xl text-[clamp(40px,5.4vw,72px)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance [word-break:auto-phrase]">
+          <h1 id="home-title" className="mx-auto mt-5 max-w-4xl text-[clamp(40px,5.4vw,72px)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance [word-break:auto-phrase]">
             {m.home.title}
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-pretty text-subtle">{m.home.hero.sub}</p>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+          <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-pretty text-subtle">{m.home.hero.sub}</p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link href="/blocks" className="inline-flex h-11 items-center gap-2 rounded-lg px-5 text-[15px] font-semibold btn-primary">
               {browseLabel}
               <Arrow className="size-4" />
@@ -140,12 +141,12 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
             </Link>
           </div>
           {firstFree && (
-            <div className="pointer-events-auto mx-auto mt-8 max-w-xl text-left" aria-label={m.home.hero.install}>
+            <div className="pointer-events-auto mx-auto mt-5 max-w-xl text-left" aria-label={m.home.hero.install}>
               <Command value={installCommand(firstFree)} />
             </div>
           )}
           {/* 2026-12-10（參考 Kites Motion）：說清楚能直接交給哪些 AI 工具。都是實際支援的：MCP 與 skill 給寫程式的 agent，建站提示詞給 Lovable、v0、Bolt */}
-          <div className="mt-6">
+          <div className="mt-5">
             <p className="text-[11px] font-medium tracking-[0.12em] text-subtle uppercase">{m.home.hero.aiTools}</p>
             <ul className="mt-2.5 flex flex-wrap justify-center gap-1.5">
               {aiTools.map((tool) => (
@@ -167,24 +168,11 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
         </Link>
       </section>
 
-      {/* 數字：一排四個 */}
-      <section aria-label={m.home.stats.label} className="mt-6 sm:mt-10">
-        <dl className="grid grid-cols-2 gap-y-10 border-y border-line py-10 md:grid-cols-4 md:divide-x md:divide-line md:py-12">
-          {stats.map((value, i) => (
-            <div key={i} className="flex flex-col items-center gap-2 px-4 text-center">
-              <dt className="order-2 text-sm text-subtle">{s.stats[i]}</dt>
-              <dd className="order-1 text-4xl font-semibold tracking-[-0.03em] tabular-nums sm:text-5xl">
-                <CountUp value={value} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
       {/* 帶狀型錄：Pro 一段、免費一段，同一個公式（眉標、標題、篩選、三欄卡片、看全部）。見 components/home/catalog-band.tsx */}
       {proCards.length > 0 && (
         <CatalogBand
           id="pro-band-title"
+          lead
           eyebrow={format(b.proEyebrow, { n: proCount })}
           title={
             <>
@@ -227,6 +215,20 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
         copy={bandCopy}
         more={{ href: "/blocks?tier=free", label: format(b.freeMore, { n: freeCount }) }}
       />
+
+      {/* 數字：一排四個。2026-12-25 從開場下方移到兩段型錄後面，讓第一個畫面先看到成品 */}
+      <section aria-label={m.home.stats.label} className="mt-28 sm:mt-40">
+        <dl className="grid grid-cols-2 gap-y-10 border-y border-line py-10 md:grid-cols-4 md:divide-x md:divide-line md:py-12">
+          {stats.map((value, i) => (
+            <div key={i} className="flex flex-col items-center gap-2 px-4 text-center">
+              <dt className="order-2 text-sm text-subtle">{s.stats[i]}</dt>
+              <dd className="order-1 text-4xl font-semibold tracking-[-0.03em] tabular-nums sm:text-5xl">
+                <CountUp value={value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       {/* 動效庫：每一格是一套免費動效庫正在跑，直接引入元件 */}
       <section aria-labelledby="motion-title" className={SECTION}>

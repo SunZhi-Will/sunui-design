@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { useLocalizeHref } from "@/components/locale-link";
 
 /** save 有給才顯示書籤，例如「收藏 {title}」；copy 有給，免費卡片多一顆複製安裝指令 */
-export type BlockCardLabels = { livePreview: string; expand: string; pro: string; save?: string; copy?: string };
+export type BlockCardLabels = { livePreview: string; expand: string; pro: string; free?: string; save?: string; copy?: string };
 
 const media = cardsMedia as Record<string, { av1?: boolean }>;
 
@@ -36,6 +36,7 @@ export function BlockCard({
   poster,
   title,
   note,
+  group,
   tier,
   locale,
   labels,
@@ -54,6 +55,8 @@ export function BlockCard({
   title: string;
   /** 標題旁的小字，例如效果庫收合時的樣式數 */
   note?: string;
+  /** 用途分類的名稱，標題下面一行「用途 · 免費」，不點進去也知道是什麼、要不要錢 */
+  group?: string;
   tier: Tier;
   locale: Locale;
   labels: BlockCardLabels;
@@ -115,7 +118,8 @@ export function BlockCard({
         </Link>
       </div>
       <div className="mt-3 flex items-start justify-between gap-2 px-1">
-        <h3 className="min-w-0 text-sm font-medium tracking-tight">
+        <div className="min-w-0">
+        <h3 className="text-sm font-medium tracking-tight">
           <Link
             href={href}
            
@@ -125,6 +129,12 @@ export function BlockCard({
           </Link>
           {note && <span className="ml-2 text-xs font-normal text-subtle">{note}</span>}
         </h3>
+        {group && (
+          <p className="mt-0.5 text-[13px] text-subtle">
+            {group} · {tier === "pro" ? labels.pro : labels.free}
+          </p>
+        )}
+        </div>
         <div className="flex shrink-0 items-center">
           {/* 不點進去也能複製（2026-12-10，參考 Kites Motion）。效果庫的單一樣式裝的也是整個庫 */}
           {labels.copy && tier === "free" && <CopyInstall name={name} title={title} label={labels.copy} />}
