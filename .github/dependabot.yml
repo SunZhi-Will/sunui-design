@@ -10,16 +10,16 @@ updates:
     # Specify labels for pull requests
     labels:
       - "dependencies"
-    # Add reviewers
-    reviewers:
-      - "sunui-design/core-team"
     # Add assignees
     assignees:
-      - "sunui-design/core-team"
+      - "SunZhi-Will"
     # Limit to 5 open pull requests for version updates
     open-pull-requests-limit: 5
-    # Group all updates together
+    # Group only minor and patch updates; major updates open individual PRs
     groups:
       dependencies:
         patterns:
-          - "*" 
+          - "*"
+        update-types:
+          - "minor"
+          - "patch" 
