@@ -28,13 +28,13 @@
   "dependencies": {
     "autoprefixer": "^10.4.21",
     "postcss": "^8.5.3",
-    "react-icons": "^5.0.1",
+    "react-icons": "^5.7.0",
     "tailwindcss": "^4.0.12"
   },
   "devDependencies": {
-    "@types/node": "^22.13.13",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.10",
-    "typescript": "^5.8.2"
+    "typescript": "^7.1.2"
   },
   "gitHead": "58bfcfac3ed232049343d3f3fec26d10e6cdce22",
   "publishConfig": {

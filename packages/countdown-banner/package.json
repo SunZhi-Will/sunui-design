@@ -27,7 +27,7 @@
     },
     "dependencies": {
         "clsx": "^2.1.0",
-        "tailwind-merge": "^3.3.0"
+        "tailwind-merge": "^3.7.3"
     },
     "peerDependencies": {
         "framer-motion": "^12.4.12",
